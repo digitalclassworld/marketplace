@@ -152,6 +152,79 @@
         font-weight: 700;
         letter-spacing: 0.02em;
     }
+
+    /* Category Card Action Buttons (High contrast & crisp hover) */
+    .btn-cat-card-courses {
+        background-color: #ffffff !important;
+        border: 1.5px solid #ef4444 !important;
+        color: #dc2626 !important;
+        font-size: 0.75rem;
+        font-weight: 700;
+        transition: all 0.2s ease-in-out;
+        text-decoration: none;
+    }
+    .btn-cat-card-courses:hover,
+    .btn-cat-card-courses:focus,
+    .btn-cat-card-courses:active {
+        background-color: #dc2626 !important;
+        border-color: #dc2626 !important;
+        color: #ffffff !important;
+        box-shadow: 0 4px 12px rgba(220, 38, 38, 0.25);
+    }
+
+    .btn-cat-card-services {
+        background-color: #ffffff !important;
+        border: 1.5px solid #2563eb !important;
+        color: #2563eb !important;
+        font-size: 0.75rem;
+        font-weight: 700;
+        transition: all 0.2s ease-in-out;
+        text-decoration: none;
+    }
+    .btn-cat-card-services:hover,
+    .btn-cat-card-services:focus,
+    .btn-cat-card-services:active {
+        background-color: #2563eb !important;
+        border-color: #2563eb !important;
+        color: #ffffff !important;
+        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+    }
+
+    .btn-cat-card-products {
+        background-color: #ffffff !important;
+        border: 1.5px solid #16a34a !important;
+        color: #16a34a !important;
+        font-size: 0.75rem;
+        font-weight: 700;
+        transition: all 0.2s ease-in-out;
+        text-decoration: none;
+    }
+    .btn-cat-card-products:hover,
+    .btn-cat-card-products:focus,
+    .btn-cat-card-products:active {
+        background-color: #16a34a !important;
+        border-color: #16a34a !important;
+        color: #ffffff !important;
+        box-shadow: 0 4px 12px rgba(22, 163, 74, 0.25);
+    }
+
+    .btn-cat-card-listings {
+        background-color: #ffffff !important;
+        border: 1.5px solid #9333ea !important;
+        color: #9333ea !important;
+        font-size: 0.75rem;
+        font-weight: 700;
+        transition: all 0.2s ease-in-out;
+        text-decoration: none;
+    }
+    .btn-cat-card-listings:hover,
+    .btn-cat-card-listings:focus,
+    .btn-cat-card-listings:active {
+        background-color: #9333ea !important;
+        border-color: #9333ea !important;
+        color: #ffffff !important;
+        box-shadow: 0 4px 12px rgba(147, 51, 234, 0.25);
+    }
 </style>
 @endsection
 
@@ -511,7 +584,7 @@
                                 <p class="text-muted small mb-3 flex-grow-1" style="font-size: 0.725rem; line-height: 1.35;">
                                     Upload and sell online courses, batches and study material
                                 </p>
-                                <a href="{{ route('seller.courses.index') }}" class="btn btn-outline-danger btn-sm rounded-pill w-100 fw-bold mb-2 py-1" style="font-size: 0.75rem; border-color: #ef4444; color: #dc2626;">
+                                <a href="{{ route('seller.courses.index') }}" class="btn btn-cat-card-courses btn-sm rounded-pill w-100 fw-bold mb-2 py-1">
                                     Manage Courses &rarr;
                                 </a>
                                 <div class="text-muted small text-center" style="font-size: 0.725rem;">
@@ -530,7 +603,7 @@
                                 <p class="text-muted small mb-3 flex-grow-1" style="font-size: 0.725rem; line-height: 1.35;">
                                     List your professional services and get orders
                                 </p>
-                                <a href="{{ route('seller.services.index') }}" class="btn btn-outline-primary btn-sm rounded-pill w-100 fw-bold mb-2 py-1" style="font-size: 0.75rem; border-color: #3b82f6; color: #2563eb;">
+                                <a href="{{ route('seller.services.index') }}" class="btn btn-cat-card-services btn-sm rounded-pill w-100 fw-bold mb-2 py-1">
                                     Manage Services &rarr;
                                 </a>
                                 <div class="text-muted small text-center" style="font-size: 0.725rem;">
@@ -549,7 +622,7 @@
                                 <p class="text-muted small mb-3 flex-grow-1" style="font-size: 0.725rem; line-height: 1.35;">
                                     Add physical products and manage inventory
                                 </p>
-                                <a href="{{ route('seller.products.index') }}" class="btn btn-outline-success btn-sm rounded-pill w-100 fw-bold mb-2 py-1" style="font-size: 0.75rem; border-color: #22c55e; color: #16a34a;">
+                                <a href="{{ route('seller.products.index') }}" class="btn btn-cat-card-products btn-sm rounded-pill w-100 fw-bold mb-2 py-1">
                                     Manage Products &rarr;
                                 </a>
                                 <div class="text-muted small text-center" style="font-size: 0.725rem;">
@@ -568,7 +641,7 @@
                                 <p class="text-muted small mb-3 flex-grow-1" style="font-size: 0.725rem; line-height: 1.35;">
                                     Showcase your business with complete details
                                 </p>
-                                <a href="{{ route('seller.listings.index') }}" class="btn btn-outline-secondary btn-sm rounded-pill w-100 fw-bold mb-2 py-1" style="font-size: 0.75rem; border-color: #a855f7; color: #9333ea;">
+                                <a href="{{ route('seller.listings.index') }}" class="btn btn-cat-card-listings btn-sm rounded-pill w-100 fw-bold mb-2 py-1">
                                     Manage Listing &rarr;
                                 </a>
                                 <div class="text-muted small text-center" style="font-size: 0.725rem;">
