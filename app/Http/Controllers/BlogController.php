@@ -6,6 +6,8 @@ use App\Models\Category;
 use App\Models\Post;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
 class BlogController extends Controller
@@ -81,12 +83,11 @@ class BlogController extends Controller
     /**
      * Display individual blog post reader on the main website.
      */
-    public function show(string $slug): View
+    public function show(Request $request, string $slug): View
     {
         $post = Post::with('comments')->where('slug', $slug)->firstOrFail();
 
-        // Increment views count
-        $post->increment('views');
+        $this->recordRealView($request, $post);
 
         $relatedPosts = Post::where('status', 'Published')
             ->where('id', '!=', $post->id)
@@ -148,6 +149,75 @@ class BlogController extends Controller
         ]);
 
         return back()->with('success', 'Thank you! Your comment has been posted successfully.');
+    }
+
+    /**
+     * Record a unique daily view from a genuine non-admin, non-bot reader.
+     */
+    protected function recordRealView(Request $request, Post $post): void
+    {
+        if ($request->boolean('preview') || $post->status !== 'Published') {
+            return;
+        }
+
+        $user = auth()->user();
+        if ($user && in_array($user->role, ['admin', 'superadmin'], true)) {
+            return;
+        }
+
+        // Ignore link/browser prefetches and automated bots/CLI tools
+        if (
+            strtolower((string) $request->header('Sec-Purpose')) === 'prefetch' ||
+            strtolower((string) $request->header('X-Purpose')) === 'preview'
+        ) {
+            return;
+        }
+
+        $ua = (string) $request->userAgent();
+        if ($ua !== '' && preg_match('/bot|crawl|spider|slurp|curl|wget|python-requests|go-http-client|headlesschrome|lighthouse|facebookexternalhit|whatsapp|twitterbot|linkedinbot|slackbot/i', $ua)) {
+            return;
+        }
+
+        $viewedIds = $request->hasSession() ? $request->session()->get('viewed_post_ids', []) : [];
+        if (in_array($post->id, $viewedIds, true)) {
+            return;
+        }
+
+        try {
+            if (!Schema::hasTable('post_views')) {
+                Schema::create('post_views', function (\Illuminate\Database\Schema\Blueprint $table) {
+                    $table->id();
+                    $table->unsignedBigInteger('post_id')->index();
+                    $table->string('viewer_hash', 64);
+                    $table->date('viewed_date');
+                    $table->timestamps();
+                    $table->unique(['post_id', 'viewer_hash', 'viewed_date'], 'post_views_unique_daily');
+                });
+            }
+
+            $identity = $user ? 'user:' . $user->id : ($request->ip() . '|' . substr($ua, 0, 180));
+            $viewerHash = hash('sha256', $identity);
+            $today = now()->toDateString();
+
+            $inserted = DB::table('post_views')->insertOrIgnore([
+                'post_id'     => $post->id,
+                'viewer_hash' => $viewerHash,
+                'viewed_date' => $today,
+                'created_at'  => now(),
+                'updated_at'  => now(),
+            ]);
+
+            if ($inserted > 0) {
+                $post->increment('views');
+            }
+
+            if ($request->hasSession()) {
+                $viewedIds[] = $post->id;
+                $request->session()->put('viewed_post_ids', array_values(array_unique($viewedIds)));
+            }
+        } catch (\Throwable $e) {
+            // Do not fail article rendering if view tracking fails
+        }
     }
 }
 

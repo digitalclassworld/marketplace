@@ -7,6 +7,9 @@ use App\Models\Category;
 use App\Models\Post;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -16,7 +19,7 @@ class AdminCmsController extends Controller
     /**
      * Display Blog & CMS Management matching screenshot 1 pixel-for-pixel.
      */
-    public function index(Request $request): View
+    public function index(Request $request): View|Response
     {
         $tab = $request->query('tab', 'all');
         $search = $request->query('search');
@@ -81,11 +84,18 @@ class AdminCmsController extends Controller
         $pageCount  = Post::where('type', 'Page')->count();
         $totalViews = (int) Post::sum('views');
         $commentCount = \App\Models\PostComment::count();
+        $viewsToday = 0;
+        if (Schema::hasTable('post_views')) {
+            $viewsToday = (int) DB::table('post_views')
+                ->where('viewed_date', now()->toDateString())
+                ->count();
+        }
 
         $stats = [
             'total_posts'     => number_format($totalCount),
             'published_posts' => number_format($pubCount),
             'total_views'     => number_format($totalViews),
+            'views_today'     => number_format($viewsToday),
             'total_comments'  => number_format($commentCount),
             'draft_scheduled' => number_format($draftCount + $schedCount),
         ];
@@ -113,20 +123,22 @@ class AdminCmsController extends Controller
             ->orderBy('author_name')
             ->pluck('author_name');
 
-        return view('admin.cms.index', [
-            'posts'          => $posts,
-            'stats'          => $stats,
-            'counts'         => $counts,
-            'categories'     => $categories,
-            'authors'        => $authors,
-            'currentTab'     => $tab,
-            'search'         => $search,
-            'typeFilter'     => $typeFilter,
-            'categoryFilter' => $categoryFilter,
-            'authorFilter'   => $authorFilter,
-            'statusFilter'   => $statusFilter,
-            'perPage'        => $perPage,
-        ]);
+        return response()
+            ->view('admin.cms.index', [
+                'posts'          => $posts,
+                'stats'          => $stats,
+                'counts'         => $counts,
+                'categories'     => $categories,
+                'authors'        => $authors,
+                'currentTab'     => $tab,
+                'search'         => $search,
+                'typeFilter'     => $typeFilter,
+                'categoryFilter' => $categoryFilter,
+                'authorFilter'   => $authorFilter,
+                'statusFilter'   => $statusFilter,
+                'perPage'        => $perPage,
+            ])
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
     }
 
     /**

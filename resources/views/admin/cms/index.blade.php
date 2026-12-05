@@ -200,7 +200,7 @@
                     </div>
                 </div>
                 <h2 class="h3 fw-bold text-dark mb-1">{{ $stats['total_views'] ?? '0' }}</h2>
-                <span class="text-muted small">Across all articles</span>
+                <span class="text-muted small">{{ $stats['views_today'] ?? '0' }} unique {{ ($stats['views_today'] ?? '0') === '1' ? 'view' : 'views' }} today</span>
             </div>
         </div>
 
@@ -378,11 +378,11 @@
                             </td>
                             <td class="text-end pe-4">
                                 <div class="d-inline-flex align-items-center justify-content-end gap-1.5 flex-nowrap">
-                                    <a href="{{ route('blog.show', $post->slug) }}"
+                                    <a href="{{ route('blog.show', ['slug' => $post->slug, 'preview' => 1]) }}"
                                        target="_blank"
                                        rel="noopener noreferrer"
                                        class="btn btn-sm btn-outline-primary cms-action-btn"
-                                       title="View Live Post">
+                                       title="Preview Live Post (does not count as reader view)">
                                         <i class="fa-regular fa-eye"></i>
                                         <span>View</span>
                                     </a>
@@ -485,4 +485,14 @@
         </div>
     </div>
 </div>
+
+@push('scripts')
+<script>
+    window.addEventListener('pageshow', function (event) {
+        if (event.persisted) {
+            window.location.reload();
+        }
+    });
+</script>
+@endpush
 @endsection

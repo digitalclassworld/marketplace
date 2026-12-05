@@ -95,6 +95,47 @@ class CourseCouponAndBlogTest extends TestCase
         $missingShow->assertDontSee('images.unsplash.com/photo-1522202176988-66273c2fd55f');
     }
 
+    public function test_blog_tracks_unique_real_views_excluding_bots_and_admin_previews(): void
+    {
+        $post = Post::create([
+            'title'        => 'Unique View Tracking Test ' . uniqid(),
+            'slug'         => 'unique-view-tracking-' . uniqid(),
+            'excerpt'      => 'Testing genuine reader view counting.',
+            'content'      => '<p>Genuine article content.</p>',
+            'status'       => 'Published',
+            'published_at' => now(),
+            'category'     => 'Technology',
+            'author_name'  => 'Test Author',
+            'views'        => 0,
+        ]);
+
+        // 1. Preview flag from Admin CMS must not increment views
+        $this->get(route('blog.show', ['slug' => $post->slug, 'preview' => 1]))->assertStatus(200);
+        $this->assertSame(0, (int) $post->fresh()->views);
+
+        // 2. Bot / CLI User-Agent must not increment views
+        $this->withHeaders(['User-Agent' => 'curl/8.4.0'])
+            ->get(route('blog.show', $post->slug))
+            ->assertStatus(200);
+        $this->assertSame(0, (int) $post->fresh()->views);
+
+        // 3. First real public browser visit counts once (+1)
+        $this->withHeaders(['User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130.0.0.0'])
+            ->get(route('blog.show', $post->slug))
+            ->assertStatus(200);
+        $this->assertSame(1, (int) $post->fresh()->views);
+
+        // 4. Reloading by same visitor today does not artificially inflate views
+        $this->withHeaders(['User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130.0.0.0'])
+            ->get(route('blog.show', $post->slug))
+            ->assertStatus(200);
+        $this->assertSame(1, (int) $post->fresh()->views);
+
+        // Clean up test post
+        \Illuminate\Support\Facades\DB::table('post_views')->where('post_id', $post->id)->delete();
+        $post->delete();
+    }
+
     public function test_admin_cms_routes(): void
     {
         $post = Post::first();

@@ -101,7 +101,7 @@
 
             <div class="d-flex align-items-center gap-2">
                 {{-- View Live --}}
-                <a href="{{ route('blog.show', $post->slug) }}" target="_blank" class="btn btn-outline-info px-3 py-2 fw-medium shadow-sm">
+                <a href="{{ route('blog.show', ['slug' => $post->slug, 'preview' => 1]) }}" target="_blank" class="btn btn-outline-info px-3 py-2 fw-medium shadow-sm">
                     <i class="fa-regular fa-eye me-1.5"></i> View Live
                 </a>
 
