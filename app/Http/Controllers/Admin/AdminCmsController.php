@@ -167,34 +167,49 @@ class AdminCmsController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $request->validate([
-            'title'   => 'required|string|max:200',
-            'content' => 'required|string',
+            'title'               => 'required|string|max:200',
+            'slug'                => 'nullable|string|max:255',
+            'content'             => 'required|string',
+            'featured_image_file' => 'nullable|image|mimes:jpeg,png,jpg,webp,gif|max:5120',
+            'featured_image'      => 'nullable|string|max:1000',
         ]);
 
-        $slug = $request->input('slug') ? Str::slug($request->input('slug')) : Str::slug($request->input('title'));
-
-        // Handle unique slug collision
-        $count = Post::where('slug', 'like', "{$slug}%")->count();
-        if ($count > 0) {
-            $slug .= '-' . ($count + 1);
+        $baseSlug = $request->filled('slug') ? Str::slug($request->input('slug')) : Str::slug($request->input('title'));
+        if (empty($baseSlug)) {
+            $baseSlug = 'post-' . time();
+        }
+        $slug = $baseSlug;
+        $counter = 2;
+        while (Post::where('slug', $slug)->exists()) {
+            $slug = $baseSlug . '-' . $counter;
+            $counter++;
         }
 
         $status = $request->input('status', 'Published');
-        $publishedAt = $status === 'Published' ? now() : ($status === 'Scheduled' ? $request->input('published_at', now()->addDay()) : null);
+        if ($status === 'Published') {
+            $publishedAt = now();
+        } elseif ($status === 'Scheduled') {
+            $date = $request->input('published_date');
+            $time = $request->input('published_time', '10:30');
+            $publishedAt = $date ? \Illuminate\Support\Carbon::parse(trim($date . ' ' . $time)) : ($request->input('published_at') ?: now()->addDay());
+        } else {
+            $publishedAt = null;
+        }
 
         $tags = $request->input('tags');
         if (is_string($tags)) {
-            $tags = array_map('trim', explode(',', $tags));
+            $tags = array_values(array_filter(array_map('trim', explode(',', $tags))));
         }
 
         // Featured image upload handling
         $featuredImage = null;
-        if ($request->hasFile('featured_image_file')) {
+        if ($request->hasFile('featured_image_file') && $request->file('featured_image_file')->isValid()) {
             $file = $request->file('featured_image_file');
-            $fileName = time() . '_' . Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)) . '.' . $file->getClientOriginalExtension();
+            $baseName = Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)) ?: 'blog-image';
+            $fileName = time() . '_' . $baseName . '.' . $file->getClientOriginalExtension();
             $destinationPath = public_path('uploads/blog');
             if (!file_exists($destinationPath)) {
-                mkdir($destinationPath, 0755, true);
+                @mkdir($destinationPath, 0777, true);
             }
             $file->move($destinationPath, $fileName);
             $featuredImage = 'uploads/blog/' . $fileName;
@@ -251,16 +266,22 @@ class AdminCmsController extends Controller
         $post = Post::findOrFail($id);
 
         $request->validate([
-            'title'   => 'required|string|max:200',
-            'content' => 'required|string',
+            'title'               => 'required|string|max:200',
+            'slug'                => 'nullable|string|max:255',
+            'content'             => 'required|string',
+            'featured_image_file' => 'nullable|image|mimes:jpeg,png,jpg,webp,gif|max:5120',
+            'featured_image'      => 'nullable|string|max:1000',
         ]);
 
-        $slug = $request->input('slug') ? Str::slug($request->input('slug')) : Str::slug($request->input('title'));
-
-        // Handle unique slug collision excluding self
-        $count = Post::where('slug', 'like', "{$slug}%")->where('id', '!=', $post->id)->count();
-        if ($count > 0) {
-            $slug .= '-' . ($count + 1);
+        $baseSlug = $request->filled('slug') ? Str::slug($request->input('slug')) : Str::slug($request->input('title'));
+        if (empty($baseSlug)) {
+            $baseSlug = 'post-' . $post->id;
+        }
+        $slug = $baseSlug;
+        $counter = 2;
+        while (Post::where('slug', $slug)->where('id', '!=', $post->id)->exists()) {
+            $slug = $baseSlug . '-' . $counter;
+            $counter++;
         }
 
         $status = $request->input('status', $post->status);
@@ -268,17 +289,18 @@ class AdminCmsController extends Controller
 
         $tags = $request->input('tags');
         if (is_string($tags)) {
-            $tags = array_filter(array_map('trim', explode(',', $tags)));
+            $tags = array_values(array_filter(array_map('trim', explode(',', $tags))));
         }
 
         // Handle file upload
         $featuredImage = $post->featured_image;
-        if ($request->hasFile('featured_image_file')) {
+        if ($request->hasFile('featured_image_file') && $request->file('featured_image_file')->isValid()) {
             $file = $request->file('featured_image_file');
-            $fileName = time() . '_' . Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)) . '.' . $file->getClientOriginalExtension();
+            $baseName = Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)) ?: 'blog-image';
+            $fileName = time() . '_' . $baseName . '.' . $file->getClientOriginalExtension();
             $destinationPath = public_path('uploads/blog');
             if (!file_exists($destinationPath)) {
-                mkdir($destinationPath, 0755, true);
+                @mkdir($destinationPath, 0777, true);
             }
             $file->move($destinationPath, $fileName);
             $featuredImage = 'uploads/blog/' . $fileName;

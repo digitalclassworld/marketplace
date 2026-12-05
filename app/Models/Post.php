@@ -60,16 +60,11 @@ class Post extends Model
     public function getFeaturedImageUrlAttribute(): string
     {
         if (!empty($this->featured_image)) {
-            if (str_starts_with($this->featured_image, 'http://') || str_starts_with($this->featured_image, 'https://')) {
-                return $this->featured_image;
+            $img = preg_replace('/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//', '/', $this->featured_image);
+            if (str_starts_with($img, 'http://') || str_starts_with($img, 'https://')) {
+                return $img;
             }
-            if (file_exists(public_path($this->featured_image))) {
-                return asset($this->featured_image);
-            }
-            if (file_exists(public_path('storage/' . $this->featured_image))) {
-                return asset('storage/' . $this->featured_image);
-            }
-            return asset($this->featured_image);
+            return '/' . ltrim($img, '/');
         }
         return 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=1200&auto=format&fit=crop&q=80';
     }
@@ -80,13 +75,11 @@ class Post extends Model
     public function getAuthorAvatarUrlAttribute(): string
     {
         if (!empty($this->author_avatar)) {
-            if (str_starts_with($this->author_avatar, 'http://') || str_starts_with($this->author_avatar, 'https://')) {
-                return $this->author_avatar;
+            $avatar = preg_replace('/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//', '/', $this->author_avatar);
+            if (str_starts_with($avatar, 'http://') || str_starts_with($avatar, 'https://')) {
+                return $avatar;
             }
-            if (file_exists(public_path($this->author_avatar))) {
-                return asset($this->author_avatar);
-            }
-            return asset($this->author_avatar);
+            return '/' . ltrim($avatar, '/');
         }
         return 'https://ui-avatars.com/api/?name=' . urlencode($this->author_name ?: 'Admin') . '&background=0066ff&color=fff&size=100&bold=true';
     }

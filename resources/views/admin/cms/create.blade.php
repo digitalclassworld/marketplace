@@ -48,6 +48,11 @@
         line-height: 1.6;
         background: #ffffff;
     }
+    .editor-body:empty::before {
+        content: attr(data-placeholder);
+        color: #94a3b8;
+        pointer-events: none;
+    }
 
     .tag-chip {
         display: inline-flex;
@@ -127,6 +132,18 @@
             </div>
         </div>
 
+        @if ($errors->any())
+            <div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm rounded-3 mb-4" role="alert">
+                <strong class="d-block mb-1"><i class="fa-solid fa-triangle-exclamation me-1"></i> Please fix the following errors:</strong>
+                <ul class="mb-0 ps-3 small">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        @endif
+
         {{-- Main 2-Column Split matching screenshot 2 --}}
         <div class="row g-3">
             {{-- LEFT COLUMN (~70%) --}}
@@ -151,7 +168,7 @@
                         </div>
                         <div class="input-group">
                             <input type="text" name="slug" id="postSlug" class="form-control font-monospace"
-                                   value="{{ old('slug') }}" required oninput="updateUrlPreview(this.value)" placeholder="auto-generated-from-title">
+                                   value="{{ old('slug') }}" required oninput="handleManualSlugInput(this.value)" placeholder="auto-generated-from-title">
                             <button type="button" class="btn btn-outline-secondary" onclick="generateSlugFromTitle()">
                                 Generate
                             </button>
@@ -208,13 +225,11 @@
                         <textarea name="content" id="hiddenContent" style="display: none;">{{ old('content') }}</textarea>
 
                         {{-- Visual Editor Box matching screenshot 2 --}}
-                        <div class="editor-body" id="richEditor" contenteditable="true" oninput="syncEditorContent()">
-                            {!! old('content', '<p>Start typing your blog article here. You can use formatting, headings, bullet lists, blockquotes, and links from the toolbar above.</p>') !!}
-                        </div>
+                        <div class="editor-body" id="richEditor" contenteditable="true" data-placeholder="Start typing your blog article here. You can use formatting, headings, bullet lists, blockquotes, and links from the toolbar above." oninput="syncEditorContent()">{!! old('content', '') !!}</div>
 
                         <div class="d-flex justify-content-between text-muted small mt-1.5" style="font-size: 0.72rem;">
-                            <span id="editorStats">Words: 126 | Characters: 780</span>
-                            <span class="text-success"><i class="fa-solid fa-circle-check me-1"></i> Autosaved draft</span>
+                            <span id="editorStats">Words: 0 | Characters: 0</span>
+                            <span class="text-success"><i class="fa-solid fa-circle-check me-1"></i> Ready</span>
                         </div>
                     </div>
                 </div>
@@ -259,22 +274,22 @@
                     <input type="hidden" name="featured_image" id="featuredImageUrl" value="{{ old('featured_image', 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=1200&auto=format&fit=crop&q=80') }}">
                     <input type="file" name="featured_image_file" id="featuredImageFileInput" class="d-none" accept="image/*" onchange="previewSelectedImage(this)">
 
-                    {{-- Image Preview --}}
-                    <div class="position-relative mb-2 rounded-3 overflow-hidden border">
+                    {{-- Image Preview (Clickable to upload) --}}
+                    <label for="featuredImageFileInput" class="position-relative mb-2 rounded-3 overflow-hidden border d-block" style="cursor: pointer;" title="Click to upload featured image">
                         <img id="imagePreview" src="{{ old('featured_image', 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=1200&auto=format&fit=crop&q=80') }}" alt="Featured Preview" class="w-100" style="height: 160px; object-fit: cover;">
                         <div class="position-absolute bottom-0 start-0 end-0 bg-dark bg-opacity-75 text-white p-2 text-center" id="imageOverlayTitle" style="font-size: 0.8rem; font-weight: 700;">
                             Blog Preview
                         </div>
-                    </div>
+                    </label>
 
                     <div class="d-flex align-items-center gap-2 mb-2">
-                        <button type="button" class="btn btn-primary btn-sm flex-grow-1" style="font-size: 0.75rem; background-color: #0066ff;" onclick="document.getElementById('featuredImageFileInput').click()">
+                        <label for="featuredImageFileInput" class="btn btn-primary btn-sm flex-grow-1 mb-0" style="font-size: 0.75rem; background-color: #0066ff; cursor: pointer;">
                             <i class="fa-solid fa-arrow-up-from-bracket me-1"></i> Upload Image File
-                        </button>
+                        </label>
                         <button type="button" class="btn btn-outline-secondary btn-sm" style="font-size: 0.75rem;" onclick="promptImageChange()" title="Or paste image URL">
                             <i class="fa-solid fa-link"></i> URL
                         </button>
-                        <button type="button" class="btn btn-outline-danger btn-sm" style="font-size: 0.75rem;" onclick="removeImage()">
+                        <button type="button" class="btn btn-outline-danger btn-sm" style="font-size: 0.75rem;" onclick="removeImage()" title="Remove Image">
                             <i class="fa-regular fa-trash-can"></i>
                         </button>
                     </div>
@@ -368,28 +383,28 @@
                     <div class="mb-3">
                         <label class="form-label small fw-bold text-dark mb-1">Status</label>
                         <div class="form-check mb-1">
-                            <input class="form-check-input" type="radio" name="publish_choice" id="choiceImmediate" value="Published" checked onchange="toggleSchedule(false)">
+                            <input class="form-check-input" type="radio" name="publish_choice" id="choiceImmediate" value="Published" checked onchange="setPublishChoice('Published', false)">
                             <label class="form-check-label text-dark" for="choiceImmediate">Publish Immediately</label>
                         </div>
                         <div class="form-check mb-1">
-                            <input class="form-check-input" type="radio" name="publish_choice" id="choiceDraft" value="Draft" onchange="toggleSchedule(false)">
+                            <input class="form-check-input" type="radio" name="publish_choice" id="choiceDraft" value="Draft" onchange="setPublishChoice('Draft', false)">
                             <label class="form-check-label text-dark" for="choiceDraft">Save as Draft</label>
                         </div>
                         <div class="form-check">
-                            <input class="form-check-input" type="radio" name="publish_choice" id="choiceSchedule" value="Scheduled" onchange="toggleSchedule(true)">
+                            <input class="form-check-input" type="radio" name="publish_choice" id="choiceSchedule" value="Scheduled" onchange="setPublishChoice('Scheduled', true)">
                             <label class="form-check-label text-dark" for="choiceSchedule">Schedule for Later</label>
                         </div>
                     </div>
 
                     {{-- Publish Date & Time --}}
-                    <div class="mb-3" id="scheduleBox">
+                    <div class="mb-3" id="scheduleBox" style="opacity: 0.6;">
                         <label class="form-label small fw-bold text-dark mb-1">Publish Date</label>
                         <div class="row g-2">
                             <div class="col-7">
-                                <input type="date" name="published_date" class="form-control form-control-sm" value="2026-10-30">
+                                <input type="date" name="published_date" class="form-control form-control-sm" value="{{ old('published_date', date('Y-m-d')) }}">
                             </div>
                             <div class="col-5">
-                                <input type="time" name="published_time" class="form-control form-control-sm" value="10:30">
+                                <input type="time" name="published_time" class="form-control form-control-sm" value="{{ old('published_time', date('H:i')) }}">
                             </div>
                         </div>
                     </div>
@@ -417,38 +432,81 @@
 
 </div>
 
-@push('scripts')
+@section('scripts')
 <script>
     let activeTags = ['AI', 'Students', 'Education', 'Productivity', 'Tools'];
+    let slugManuallyEdited = false;
+    let metaTitleManuallyEdited = false;
+    const blogBaseUrl = "{{ url('/blog') }}/";
+
+    function toSlug(text) {
+        return String(text || '')
+            .toLowerCase()
+            .trim()
+            .replace(/[^a-z0-9\s-]/g, '')
+            .replace(/[\s_-]+/g, '-')
+            .replace(/^-+|-+$/g, '');
+    }
 
     function syncEditorContent() {
-        const html = document.getElementById('richEditor').innerHTML;
-        document.getElementById('hiddenContent').value = html;
-        const text = document.getElementById('richEditor').innerText;
-        const words = text.trim() ? text.trim().split(/\s+/).length : 0;
-        document.getElementById('editorStats').innerText = `Words: ${words} | Characters: ${text.length}`;
+        const editor = document.getElementById('richEditor');
+        const hidden = document.getElementById('hiddenContent');
+        if (!editor || !hidden) return;
+        const rawHtml = editor.innerHTML.trim();
+        const plainText = (editor.innerText || '').trim();
+        hidden.value = plainText.length > 0 || rawHtml.includes('<img') ? editor.innerHTML : '';
+        const words = plainText ? plainText.split(/\s+/).length : 0;
+        const stats = document.getElementById('editorStats');
+        if (stats) stats.innerText = `Words: ${words} | Characters: ${plainText.length}`;
+    }
+
+    function formatBlock(tag) {
+        document.execCommand('formatBlock', false, tag);
+        syncEditorContent();
+    }
+
+    function addLink() {
+        const url = prompt('Enter link URL:', 'https://');
+        if (url) {
+            document.execCommand('createLink', false, url);
+            syncEditorContent();
+        }
     }
 
     function updateTitleMeta(title) {
         document.getElementById('titleCount').innerText = `${title.length}/200`;
-        const slug = title.toLowerCase()
-            .replace(/[^\w ]+/g, '')
-            .replace(/ +/g, '-');
-        document.getElementById('postSlug').value = slug;
-        updateUrlPreview(slug);
-        document.getElementById('metaTitle').value = `${title} | Digital Class`;
-        document.getElementById('metaTitleCount').innerText = `${title.length + 16}/60`;
+        const overlay = document.getElementById('imageOverlayTitle');
+        if (overlay) overlay.textContent = title.trim() || 'Blog Preview';
+
+        if (!slugManuallyEdited) {
+            const slug = toSlug(title);
+            document.getElementById('postSlug').value = slug;
+            updateUrlPreview(slug);
+        }
+
+        const metaTitleEl = document.getElementById('metaTitle');
+        if (metaTitleEl && !metaTitleManuallyEdited) {
+            const candidate = title.trim() ? `${title.trim()} | Digital Class`.slice(0, 60) : '';
+            metaTitleEl.value = candidate;
+            document.getElementById('metaTitleCount').innerText = `${candidate.length}/60`;
+        }
+    }
+
+    function handleManualSlugInput(val) {
+        const cleaned = toSlug(val);
+        slugManuallyEdited = cleaned.length > 0;
+        updateUrlPreview(cleaned || '...');
     }
 
     function updateUrlPreview(slug) {
-        document.getElementById('urlPreview').innerText = `https://digitalclass.in/blog/${slug}`;
+        const cleanSlug = (slug || '').replace(/^\/+/, '');
+        document.getElementById('urlPreview').innerText = blogBaseUrl + (cleanSlug || '...');
     }
 
     function generateSlugFromTitle() {
         const title = document.getElementById('postTitle').value;
-        const slug = title.toLowerCase()
-            .replace(/[^\w ]+/g, '')
-            .replace(/ +/g, '-');
+        const slug = toSlug(title);
+        slugManuallyEdited = false;
         document.getElementById('postSlug').value = slug;
         updateUrlPreview(slug);
     }
@@ -468,27 +526,36 @@
 
     function previewSelectedImage(input) {
         if (input.files && input.files[0]) {
+            const file = input.files[0];
             const reader = new FileReader();
             reader.onload = function(e) {
                 document.getElementById('imagePreview').src = e.target.result;
                 const filenameEl = document.getElementById('selectedImageFileName');
-                if (filenameEl) filenameEl.textContent = input.files[0].name;
-            }
-            reader.readAsDataURL(input.files[0]);
+                if (filenameEl) filenameEl.textContent = file.name;
+            };
+            reader.readAsDataURL(file);
         }
     }
 
     function promptImageChange() {
         const url = prompt('Enter featured image URL:', document.getElementById('featuredImageUrl').value);
-        if (url) {
-            document.getElementById('featuredImageUrl').value = url;
-            document.getElementById('imagePreview').src = url;
+        if (url && url.trim()) {
+            const fileInput = document.getElementById('featuredImageFileInput');
+            if (fileInput) fileInput.value = '';
+            document.getElementById('featuredImageUrl').value = url.trim();
+            document.getElementById('imagePreview').src = url.trim();
+            const filenameEl = document.getElementById('selectedImageFileName');
+            if (filenameEl) filenameEl.textContent = 'External URL';
         }
     }
 
     function removeImage() {
+        const fileInput = document.getElementById('featuredImageFileInput');
+        if (fileInput) fileInput.value = '';
         document.getElementById('featuredImageUrl').value = '';
         document.getElementById('imagePreview').src = 'https://placehold.co/1200x630?text=Upload+Featured+Image';
+        const filenameEl = document.getElementById('selectedImageFileName');
+        if (filenameEl) filenameEl.textContent = 'None';
     }
 
     function handleTagKey(event) {
@@ -514,10 +581,15 @@
         activeTags.forEach(t => {
             const span = document.createElement('span');
             span.className = 'tag-chip';
-            span.innerHTML = `${t} <span class="remove-tag" onclick="removeTag(this, '${t}')">&times;</span>`;
+            span.innerHTML = `${t} <span class="remove-tag" onclick="removeTag(this, '${t.replace(/'/g, "\\'")}')">&times;</span>`;
             container.appendChild(span);
         });
         document.getElementById('tagsHiddenInput').value = activeTags.join(',');
+    }
+
+    function setPublishChoice(status, showSchedule) {
+        document.getElementById('postStatusInput').value = status;
+        toggleSchedule(showSchedule);
     }
 
     function toggleSchedule(show) {
@@ -525,15 +597,51 @@
     }
 
     function submitPostWithStatus(status) {
-        document.getElementById('postStatusInput').value = status;
+        const titleEl = document.getElementById('postTitle');
+        const slugEl = document.getElementById('postSlug');
+
+        if (!titleEl.value.trim()) {
+            titleEl.focus();
+            alert('Please enter a blog post title.');
+            return;
+        }
+
+        if (!slugEl.value.trim()) {
+            slugEl.value = toSlug(titleEl.value);
+        } else {
+            slugEl.value = toSlug(slugEl.value);
+        }
+
         syncEditorContent();
+        if (!document.getElementById('hiddenContent').value.trim()) {
+            document.getElementById('richEditor').focus();
+            alert('Please write some article content before publishing.');
+            return;
+        }
+
+        document.getElementById('postStatusInput').value = status;
         document.getElementById('createPostForm').submit();
     }
 
     document.addEventListener('DOMContentLoaded', function() {
+        const metaTitleEl = document.getElementById('metaTitle');
+        if (metaTitleEl) {
+            metaTitleEl.addEventListener('input', function() {
+                metaTitleManuallyEdited = this.value.trim().length > 0;
+            });
+        }
+        const initialSlug = document.getElementById('postSlug')?.value || '';
+        if (initialSlug) {
+            slugManuallyEdited = true;
+            updateUrlPreview(initialSlug);
+        }
+        const titleEl = document.getElementById('postTitle');
+        if (titleEl && titleEl.value) {
+            document.getElementById('titleCount').innerText = `${titleEl.value.length}/200`;
+        }
         syncEditorContent();
     });
 </script>
-@endpush
+@endsection
 @endsection
 

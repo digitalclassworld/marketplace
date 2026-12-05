@@ -308,6 +308,7 @@
         }
     </style>
     @yield('styles')
+    @stack('styles')
 </head>
 <body>
 
@@ -829,5 +830,6 @@ function previewAdminAvatar(input) {
 </script>
 
 @yield('scripts')
+@stack('scripts')
 </body>
 </html>

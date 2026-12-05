@@ -127,6 +127,18 @@
             </div>
         </div>
 
+        @if ($errors->any())
+            <div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm rounded-3 mb-4" role="alert">
+                <strong class="d-block mb-1"><i class="fa-solid fa-triangle-exclamation me-1"></i> Please fix the following errors:</strong>
+                <ul class="mb-0 ps-3 small">
+                    @foreach ($errors->all() as $error)
+                        <li>{{ $error }}</li>
+                    @endforeach
+                </ul>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        @endif
+
         {{-- Main 2-Column Split --}}
         <div class="row g-3">
             {{-- LEFT COLUMN (~70%) --}}
@@ -255,22 +267,22 @@
                     <input type="hidden" name="featured_image" id="featuredImageUrl" value="{{ old('featured_image', $post->featured_image) }}">
                     <input type="file" name="featured_image_file" id="featuredImageFileInput" class="d-none" accept="image/*" onchange="previewSelectedImage(this)">
 
-                    {{-- Image Preview --}}
-                    <div class="position-relative mb-2 rounded-3 overflow-hidden border">
+                    {{-- Image Preview (Clickable to upload) --}}
+                    <label for="featuredImageFileInput" class="position-relative mb-2 rounded-3 overflow-hidden border d-block" style="cursor: pointer;" title="Click to upload featured image">
                         <img id="imagePreview" src="{{ $post->featured_image_url }}" alt="Featured Preview" class="w-100" style="height: 160px; object-fit: cover;">
                         <div class="position-absolute bottom-0 start-0 end-0 bg-dark bg-opacity-75 text-white p-2 text-center" id="imageOverlayTitle" style="font-size: 0.8rem; font-weight: 700;">
                             {{ $post->title }}
                         </div>
-                    </div>
+                    </label>
 
                     <div class="d-flex align-items-center gap-2 mb-2">
-                        <button type="button" class="btn btn-primary btn-sm flex-grow-1" style="font-size: 0.75rem; background-color: #0066ff;" onclick="document.getElementById('featuredImageFileInput').click()">
+                        <label for="featuredImageFileInput" class="btn btn-primary btn-sm flex-grow-1 mb-0" style="font-size: 0.75rem; background-color: #0066ff; cursor: pointer;">
                             <i class="fa-solid fa-arrow-up-from-bracket me-1"></i> Upload New Image
-                        </button>
+                        </label>
                         <button type="button" class="btn btn-outline-secondary btn-sm" style="font-size: 0.75rem;" onclick="promptImageChange()" title="Or paste image URL">
                             <i class="fa-solid fa-link"></i> URL
                         </button>
-                        <button type="button" class="btn btn-outline-danger btn-sm" style="font-size: 0.75rem;" onclick="removeImage()">
+                        <button type="button" class="btn btn-outline-danger btn-sm" style="font-size: 0.75rem;" onclick="removeImage()" title="Remove Image">
                             <i class="fa-regular fa-trash-can"></i>
                         </button>
                     </div>
@@ -374,9 +386,18 @@
     </form>
 </div>
 
-@push('scripts')
+@section('scripts')
 <script>
     let activeTags = {!! json_encode(is_array($post->tags) ? $post->tags : array_filter(explode(',', (string)$post->tags))) !!};
+
+    function toSlug(text) {
+        return String(text || '')
+            .toLowerCase()
+            .trim()
+            .replace(/[^a-z0-9\s-]/g, '')
+            .replace(/[\s_-]+/g, '-')
+            .replace(/^-+|-+$/g, '');
+    }
 
     function syncEditorContent() {
         const editor = document.getElementById('richEditor');
@@ -410,16 +431,12 @@
 
     function updateUrlPreview(slug) {
         const base = '{{ url("/blog") }}/';
-        document.getElementById('urlPreview').innerText = base + slug;
+        document.getElementById('urlPreview').innerText = base + toSlug(slug);
     }
 
     function generateSlugFromTitle() {
         const title = document.getElementById('postTitle').value;
-        const slug = title.toLowerCase()
-            .replace(/[^\w\s-]/g, '')
-            .replace(/\s+/g, '-')
-            .replace(/-+/g, '-')
-            .trim();
+        const slug = toSlug(title);
         document.getElementById('postSlug').value = slug;
         updateUrlPreview(slug);
     }
@@ -431,22 +448,30 @@
                 document.getElementById('imagePreview').src = e.target.result;
                 const filenameEl = document.getElementById('selectedImageFileName');
                 if (filenameEl) filenameEl.textContent = input.files[0].name;
-            }
+            };
             reader.readAsDataURL(input.files[0]);
         }
     }
 
     function promptImageChange() {
         const url = prompt('Enter featured image URL:', document.getElementById('featuredImageUrl').value);
-        if (url) {
-            document.getElementById('featuredImageUrl').value = url;
-            document.getElementById('imagePreview').src = url;
+        if (url && url.trim()) {
+            const fileInput = document.getElementById('featuredImageFileInput');
+            if (fileInput) fileInput.value = '';
+            document.getElementById('featuredImageUrl').value = url.trim();
+            document.getElementById('imagePreview').src = url.trim();
+            const filenameEl = document.getElementById('selectedImageFileName');
+            if (filenameEl) filenameEl.textContent = 'External URL';
         }
     }
 
     function removeImage() {
+        const fileInput = document.getElementById('featuredImageFileInput');
+        if (fileInput) fileInput.value = '';
         document.getElementById('featuredImageUrl').value = '';
         document.getElementById('imagePreview').src = 'https://placehold.co/1200x630?text=Upload+Featured+Image';
+        const filenameEl = document.getElementById('selectedImageFileName');
+        if (filenameEl) filenameEl.textContent = 'None';
     }
 
     function handleTagKey(event) {
@@ -494,6 +519,6 @@
         syncEditorContent();
     });
 </script>
-@endpush
+@endsection
 @endsection
 

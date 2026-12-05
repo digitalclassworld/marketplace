@@ -108,6 +108,32 @@ class CourseCouponAndBlogTest extends TestCase
         $createResponse = $this->get(route('admin.cms.create'));
         $createResponse->assertStatus(200);
         $createResponse->assertSee('Create Blog Post');
+        $createResponse->assertSee('function updateTitleMeta', false);
+        $createResponse->assertSee('function generateSlugFromTitle', false);
+        $createResponse->assertSee('function previewSelectedImage', false);
+        $createResponse->assertSee('function submitPostWithStatus', false);
+
+        // CMS Store with uploaded image & auto-generated slug
+        $tinyPng = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==');
+        $fakeImage = \Illuminate\Http\UploadedFile::fake()->createWithContent('cms-cover.png', $tinyPng);
+        $storeResponse = $this->post(route('admin.cms.store'), [
+            'title'               => 'Top AI Skills & Study Tools 2026!',
+            'slug'                => '',
+            'excerpt'             => 'A practical guide to modern study skills.',
+            'content'             => '<p>Detailed blog content about AI study tools.</p>',
+            'category'            => 'Technology',
+            'status'              => 'Published',
+            'featured_image_file' => $fakeImage,
+        ]);
+
+        $storeResponse->assertRedirect(route('admin.cms.index'));
+        $created = Post::where('slug', 'top-ai-skills-study-tools-2026')->first();
+        $this->assertNotNull($created);
+        $this->assertStringStartsWith('uploads/blog/', $created->featured_image);
+        $this->assertStringStartsWith('/uploads/blog/', $created->featured_image_url);
+        if (file_exists(public_path($created->featured_image))) {
+            @unlink(public_path($created->featured_image));
+        }
 
         // CMS Edit Form
         $editResponse = $this->get(route('admin.cms.edit', $post->id));
