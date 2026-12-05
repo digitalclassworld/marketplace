@@ -53,6 +53,10 @@ class CourseCouponAndBlogTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee('TESTOFFER15');
         $response->assertSee('15% OFF');
+        $response->assertSee('udemyStickyTopbar', false);
+        $response->assertSee('udemy-dark-hero', false);
+        $response->assertSee('sticky-purchase-card', false);
+        $response->assertSee("params.get('couponCode')", false);
     }
 
     public function test_public_blog_index_and_show(): void
