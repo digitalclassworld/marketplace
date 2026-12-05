@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Post;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -137,6 +138,28 @@ class AdminCmsController extends Controller
                 'authorFilter'   => $authorFilter,
                 'statusFilter'   => $statusFilter,
                 'perPage'        => $perPage,
+            ])
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+    }
+
+    /**
+     * Real-time JSON metrics for Admin CMS live polling.
+     */
+    public function liveStats(): JsonResponse
+    {
+        $totalCount = Post::count();
+        $pubCount = Post::where('status', 'Published')->count();
+        $totalViews = (int) Post::sum('views');
+        $commentCount = \App\Models\PostComment::count();
+        $postViews = Post::pluck('views', 'id')->map(fn ($v) => number_format((int) $v));
+
+        return response()
+            ->json([
+                'total_posts'     => number_format($totalCount),
+                'published_posts' => number_format($pubCount),
+                'total_views'     => number_format($totalViews),
+                'total_comments'  => number_format($commentCount),
+                'post_views'      => $postViews,
             ])
             ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
     }

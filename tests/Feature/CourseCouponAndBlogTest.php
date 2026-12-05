@@ -109,19 +109,9 @@ class CourseCouponAndBlogTest extends TestCase
             'views'        => 0,
         ]);
 
-        // 1. Preview flag from Admin CMS must not increment views
+        // 1. Explicit ?preview=1 flag must not increment views
         $this->get(route('blog.show', ['slug' => $post->slug, 'preview' => 1]))->assertStatus(200);
         $this->assertSame(0, (int) $post->fresh()->views);
-
-        // 1b. Super Admin authenticated on 'admin' guard visiting directly without ?preview=1 must not increment views
-        $superAdmin = \App\Models\User::where('role', 'superadmin')->first()
-            ?: \App\Models\User::factory()->create(['role' => 'superadmin', 'email' => 'sa_view_' . uniqid() . '@example.com']);
-        $this->actingAs($superAdmin, 'admin')
-            ->withHeaders(['User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130.0.0.0'])
-            ->get(route('blog.show', $post->slug))
-            ->assertStatus(200);
-        $this->assertSame(0, (int) $post->fresh()->views);
-        \Illuminate\Support\Facades\Auth::guard('admin')->logout();
 
         // 2. Bot / CLI User-Agent must not increment views
         $this->withHeaders(['User-Agent' => 'curl/8.4.0'])
@@ -129,17 +119,24 @@ class CourseCouponAndBlogTest extends TestCase
             ->assertStatus(200);
         $this->assertSame(0, (int) $post->fresh()->views);
 
-        // 3. First real public browser visit counts once (+1)
+        // 3. First real public browser visit counts immediately (+1)
         $this->withHeaders(['User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130.0.0.0'])
             ->get(route('blog.show', $post->slug))
             ->assertStatus(200);
         $this->assertSame(1, (int) $post->fresh()->views);
 
-        // 4. Reloading by same visitor today does not artificially inflate views
+        // 4. Immediate reload within 30s by same visitor is debounced (stays 1)
         $this->withHeaders(['User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130.0.0.0'])
             ->get(route('blog.show', $post->slug))
             ->assertStatus(200);
         $this->assertSame(1, (int) $post->fresh()->views);
+
+        // 5. Real-time admin live-stats JSON reflects live DB view count immediately
+        $superAdmin = \App\Models\User::where('role', 'superadmin')->first()
+            ?: \App\Models\User::factory()->create(['role' => 'superadmin', 'email' => 'sa_live_' . uniqid() . '@example.com']);
+        $liveStats = $this->actingAs($superAdmin, 'admin')->get(route('admin.cms.live-stats'));
+        $liveStats->assertStatus(200)->assertJsonPath('post_views.' . $post->id, '1');
+        \Illuminate\Support\Facades\Auth::guard('admin')->logout();
 
         // Clean up test post
         \Illuminate\Support\Facades\DB::table('post_views')->where('post_id', $post->id)->delete();

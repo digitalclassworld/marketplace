@@ -173,7 +173,7 @@
                         <i class="fa-regular fa-newspaper"></i>
                     </div>
                 </div>
-                <h2 class="h3 fw-bold text-dark mb-1">{{ $stats['total_posts'] ?? '0' }}</h2>
+                <h2 class="h3 fw-bold text-dark mb-1" id="cmsTotalPosts">{{ $stats['total_posts'] ?? '0' }}</h2>
                 <span class="text-muted small">{{ $counts['drafts'] ?? 0 }} drafts • {{ $counts['scheduled'] ?? 0 }} scheduled</span>
             </div>
         </div>
@@ -186,7 +186,7 @@
                         <i class="fa-solid fa-circle-check"></i>
                     </div>
                 </div>
-                <h2 class="h3 fw-bold text-dark mb-1">{{ $stats['published_posts'] ?? '0' }}</h2>
+                <h2 class="h3 fw-bold text-dark mb-1" id="cmsPublishedPosts">{{ $stats['published_posts'] ?? '0' }}</h2>
                 <span class="text-muted small">Visible on public blog</span>
             </div>
         </div>
@@ -199,7 +199,7 @@
                         <i class="fa-regular fa-eye"></i>
                     </div>
                 </div>
-                <h2 class="h3 fw-bold text-dark mb-1">{{ $stats['total_views'] ?? '0' }}</h2>
+                <h2 class="h3 fw-bold text-dark mb-1" id="cmsTotalViews">{{ $stats['total_views'] ?? '0' }}</h2>
                 <span class="text-muted small">Across all articles</span>
             </div>
         </div>
@@ -212,7 +212,7 @@
                         <i class="fa-regular fa-comment-dots"></i>
                     </div>
                 </div>
-                <h2 class="h3 fw-bold text-dark mb-1">{{ $stats['total_comments'] ?? '0' }}</h2>
+                <h2 class="h3 fw-bold text-dark mb-1" id="cmsTotalComments">{{ $stats['total_comments'] ?? '0' }}</h2>
                 <span class="text-muted small">Submitted discussions</span>
             </div>
         </div>
@@ -359,7 +359,8 @@
                             </td>
                             <td>
                                 <span class="text-secondary fw-medium d-inline-flex align-items-center gap-1">
-                                    <i class="fa-regular fa-eye text-primary" style="font-size: 0.75rem;"></i> {{ number_format($post->views) }}
+                                    <i class="fa-regular fa-eye text-primary" style="font-size: 0.75rem;"></i>
+                                    <span data-post-views="{{ $post->id }}">{{ number_format($post->views) }}</span>
                                 </span>
                             </td>
                             <td>
@@ -378,11 +379,11 @@
                             </td>
                             <td class="text-end pe-4">
                                 <div class="d-inline-flex align-items-center justify-content-end gap-1.5 flex-nowrap">
-                                    <a href="{{ route('blog.show', ['slug' => $post->slug, 'preview' => 1]) }}"
+                                    <a href="{{ route('blog.show', $post->slug) }}"
                                        target="_blank"
                                        rel="noopener noreferrer"
                                        class="btn btn-sm btn-outline-primary cms-action-btn"
-                                       title="Preview Live Post (does not count as reader view)">
+                                       title="View Live Post">
                                         <i class="fa-regular fa-eye"></i>
                                         <span>View</span>
                                     </a>
@@ -488,11 +489,56 @@
 
 @push('scripts')
 <script>
-    window.addEventListener('pageshow', function (event) {
-        if (event.persisted) {
-            window.location.reload();
+    (function () {
+        const statsUrl = "{{ route('admin.cms.live-stats') }}";
+
+        async function refreshCmsLiveStats() {
+            try {
+                const res = await fetch(statsUrl, {
+                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    cache: 'no-store'
+                });
+                if (!res.ok) return;
+                const data = await res.json();
+
+                const totalPostsEl = document.getElementById('cmsTotalPosts');
+                const publishedPostsEl = document.getElementById('cmsPublishedPosts');
+                const totalViewsEl = document.getElementById('cmsTotalViews');
+                const totalCommentsEl = document.getElementById('cmsTotalComments');
+
+                if (totalPostsEl && data.total_posts !== undefined) totalPostsEl.textContent = data.total_posts;
+                if (publishedPostsEl && data.published_posts !== undefined) publishedPostsEl.textContent = data.published_posts;
+                if (totalViewsEl && data.total_views !== undefined) totalViewsEl.textContent = data.total_views;
+                if (totalCommentsEl && data.total_comments !== undefined) totalCommentsEl.textContent = data.total_comments;
+
+                if (data.post_views) {
+                    document.querySelectorAll('[data-post-views]').forEach(function (el) {
+                        const id = el.getAttribute('data-post-views');
+                        if (data.post_views[id] !== undefined) {
+                            el.textContent = data.post_views[id];
+                        }
+                    });
+                }
+            } catch (e) {
+                // Ignore transient network errors
+            }
         }
-    });
+
+        window.addEventListener('pageshow', function (event) {
+            if (event.persisted) {
+                window.location.reload();
+            } else {
+                refreshCmsLiveStats();
+            }
+        });
+        window.addEventListener('focus', refreshCmsLiveStats);
+        document.addEventListener('visibilitychange', function () {
+            if (document.visibilityState === 'visible') {
+                refreshCmsLiveStats();
+            }
+        });
+        setInterval(refreshCmsLiveStats, 5000);
+    })();
 </script>
 @endpush
 @endsection

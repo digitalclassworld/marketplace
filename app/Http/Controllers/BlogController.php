@@ -153,22 +153,13 @@ class BlogController extends Controller
     }
 
     /**
-     * Record a unique daily view from a genuine non-admin, non-bot reader.
+     * Record a real-time view from a genuine human reader (excluding bots, crawlers, prefetches, and 30s double-loads).
      */
     protected function recordRealView(Request $request, Post $post): void
     {
         if ($request->boolean('preview') || $post->status !== 'Published') {
             return;
         }
-
-        $adminUser = Auth::guard('admin')->user();
-        $webUser = Auth::guard('web')->user();
-        foreach ([$adminUser, $webUser] as $authUser) {
-            if ($authUser && (in_array($authUser->role, ['admin', 'superadmin'], true) || (method_exists($authUser, 'isSuperAdmin') && $authUser->isSuperAdmin()))) {
-                return;
-            }
-        }
-        $user = $webUser;
 
         // Ignore link/browser prefetches and automated bots/CLI tools
         if (
@@ -183,11 +174,6 @@ class BlogController extends Controller
             return;
         }
 
-        $viewedIds = $request->hasSession() ? $request->session()->get('viewed_post_ids', []) : [];
-        if (in_array($post->id, $viewedIds, true)) {
-            return;
-        }
-
         try {
             if (!Schema::hasTable('post_views')) {
                 Schema::create('post_views', function (\Illuminate\Database\Schema\Blueprint $table) {
@@ -196,30 +182,33 @@ class BlogController extends Controller
                     $table->string('viewer_hash', 64);
                     $table->date('viewed_date');
                     $table->timestamps();
-                    $table->unique(['post_id', 'viewer_hash', 'viewed_date'], 'post_views_unique_daily');
                 });
             }
 
+            $user = Auth::guard('web')->user() ?? Auth::guard('admin')->user();
             $identity = $user ? 'user:' . $user->id : ($request->ip() . '|' . substr($ua, 0, 180));
             $viewerHash = hash('sha256', $identity);
-            $today = now()->toDateString();
 
-            $inserted = DB::table('post_views')->insertOrIgnore([
+            // Debounce rapid duplicate reloads within 30 seconds by the same viewer
+            $recentView = DB::table('post_views')
+                ->where('post_id', $post->id)
+                ->where('viewer_hash', $viewerHash)
+                ->where('created_at', '>=', now()->subSeconds(30))
+                ->exists();
+
+            if ($recentView) {
+                return;
+            }
+
+            DB::table('post_views')->insert([
                 'post_id'     => $post->id,
                 'viewer_hash' => $viewerHash,
-                'viewed_date' => $today,
+                'viewed_date' => now()->toDateString(),
                 'created_at'  => now(),
                 'updated_at'  => now(),
             ]);
 
-            if ($inserted > 0) {
-                $post->increment('views');
-            }
-
-            if ($request->hasSession()) {
-                $viewedIds[] = $post->id;
-                $request->session()->put('viewed_post_ids', array_values(array_unique($viewedIds)));
-            }
+            $post->increment('views');
         } catch (\Throwable $e) {
             // Do not fail article rendering if view tracking fails
         }
