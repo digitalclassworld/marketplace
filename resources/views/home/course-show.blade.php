@@ -397,7 +397,7 @@
 
 @section('content')
 
-<div class="container-fluid px-lg-4 pb-5">
+<div class="container pb-5">
 
     <!-- ========================================================================
          1. BREADCRUMBS

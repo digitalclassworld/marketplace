@@ -721,7 +721,7 @@
      1. HERO SECTION WITH SABARMATI RIVERFRONT PANORAMA
      ============================================================================ -->
 <div class="hero-marketplace">
-    <div class="container-fluid px-lg-4">
+    <div class="container">
         <div class="row align-items-center">
             
             <!-- Left Hero Content -->
@@ -857,7 +857,7 @@
      2. CATEGORY HORIZONTAL BAR (Matching Pastel Squircle Badges)
      ============================================================================ -->
 <div class="category-bar-wrapper">
-    <div class="container-fluid px-3 px-md-4 px-xl-5">
+    <div class="container">
         <div class="category-scroll-container">
             @foreach($horizontalCategories as $cat)
                 @php
@@ -883,7 +883,7 @@
      3. MAIN THREE-COLUMN MARKETPLACE CONTENT
      ============================================================================ -->
 <div class="marketplace-main-section">
-    <div class="container-fluid px-lg-4">
+    <div class="container">
         <div class="row g-3">
 
             <!-- ==========================================
@@ -1251,7 +1251,7 @@
                      ========================================== -->
                 <div id="businessesGridContainer" class="row g-3">
                     @forelse($businesses as $b)
-                        <div class="col-xl-3 col-lg-6 col-md-6 col-sm-6 business-card-item">
+                        <div class="col-xxl-3 col-xl-4 col-lg-6 col-md-6 col-sm-6 business-card-item">
                             <div class="business-grid-card">
                                 
                                 <!-- Card Thumbnail & Badges -->

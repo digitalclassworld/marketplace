@@ -1208,7 +1208,14 @@
     }
 
     /* Responsive */
-    @media (max-width: 991px) {
+    @media (max-width: 1399px) and (min-width: 1200px) {
+        .service-row-card {
+            grid-template-columns: 165px 1fr 170px;
+            gap: 1rem;
+            padding: 1.1rem;
+        }
+    }
+    @media (max-width: 1199px) {
         .service-row-card {
             grid-template-columns: 1fr;
             gap: 1rem;
@@ -1224,6 +1231,8 @@
         .service-revisions-info {
             justify-content: flex-start;
         }
+    }
+    @media (max-width: 991px) {
         .hero-heading {
             font-size: 1.85rem;
         }
@@ -1240,7 +1249,7 @@
 <!-- 1. HERO BANNER (Matches Screenshot 1)      -->
 <!-- ========================================== -->
 <section class="services-hero-banner">
-    <div class="container-fluid px-3 px-md-4 px-xl-5">
+    <div class="container">
         <div class="row align-items-center g-4">
             <!-- Left: Hero Headline, Subtitle, Search, Tags, Trust Badges -->
             <div class="col-lg-6 col-xl-5">
@@ -1423,7 +1432,7 @@
 <!-- 2. HORIZONTAL CATEGORY CARDS (Matching Pastel Squircle Badges) -->
 <!-- ========================================== -->
 <section class="category-cards-section">
-    <div class="container-fluid px-3 px-md-4 px-xl-5">
+    <div class="container">
         <div class="category-scroll-container">
             @foreach($categories as $cat)
                 @php
@@ -1450,7 +1459,7 @@
 <!-- ========================================== -->
 @if(isset($topProviders) && count($topProviders) > 0)
 <section class="providers-section">
-    <div class="container-fluid px-lg-4">
+    <div class="container">
         <div class="section-title-wrap">
             <h2 class="section-title">Top Service Providers</h2>
             <a href="{{ route('services') }}" class="section-view-all">View All <i class="fa-solid fa-arrow-right-long"></i></a>
@@ -1489,7 +1498,7 @@
 <!-- 4. MAIN CONTENT: FILTERS, LISTING, SIDEBAR -->
 <!-- ========================================== -->
 <section class="services-main-area">
-    <div class="container-fluid px-lg-4">
+    <div class="container">
         <div class="row g-4">
 
             <!-- -------------------------------------- -->

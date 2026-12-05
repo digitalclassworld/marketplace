@@ -409,7 +409,7 @@
 
 @section('content')
 <div class="dc-register-wrapper">
-    <div class="container-fluid px-lg-4">
+    <div class="container">
 
         @if ($errors->any())
             <div class="alert alert-danger alert-dismissible fade show border-0 shadow-sm rounded-4 mb-4 mx-auto" style="max-width: 1280px;" role="alert">

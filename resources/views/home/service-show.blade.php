@@ -607,7 +607,7 @@
 
 @section('content')
 <div class="service-show-container">
-    <div class="container-fluid px-lg-4">
+    <div class="container">
 
         <!-- Breadcrumb -->
         <nav class="service-breadcrumb" aria-label="breadcrumb">

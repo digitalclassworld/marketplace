@@ -1082,7 +1082,7 @@
 
     <!-- Footer -->
     <footer class="dc-footer">
-        <div class="container-fluid px-lg-5">
+        <div class="container">
             <!-- Trust Metric Highlights Strip -->
             <div class="row g-3 pb-4 mb-4 border-bottom" style="border-color: rgba(255,255,255,0.08) !important;">
                 <div class="col-md-3 col-6 d-flex align-items-center gap-3">

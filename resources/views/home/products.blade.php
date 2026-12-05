@@ -274,16 +274,13 @@
     /* Product Cards Grid */
     .product-grid-container {
         display: grid;
-        grid-template-columns: repeat(6, 1fr);
-        gap: 0.75rem;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 0.85rem;
     }
-    @media (max-width: 1400px) {
-        .product-grid-container { grid-template-columns: repeat(4, 1fr); }
-    }
-    @media (max-width: 992px) {
+    @media (max-width: 1399px) {
         .product-grid-container { grid-template-columns: repeat(3, 1fr); }
     }
-    @media (max-width: 768px) {
+    @media (max-width: 767px) {
         .product-grid-container { grid-template-columns: repeat(2, 1fr); }
     }
 
@@ -513,7 +510,7 @@
      1. HERO SECTION: EVERYTHING YOU NEED TO LEARN, TEACH & GROW
      ========================================================================= -->
 <section class="products-hero-wrapper">
-    <div class="container-fluid px-lg-4">
+    <div class="container">
         <!-- Breadcrumbs -->
         <nav class="mb-2" style="font-size: 0.75rem; color: #64748b;">
             <a href="{{ route('home') }}" class="text-secondary text-decoration-none">Home</a> &gt;
@@ -629,7 +626,7 @@
      2. HORIZONTAL CATEGORIES CAROUSEL / PILLS (Matching Pastel Squircle Badges)
      ========================================================================= -->
 <section class="bg-white border-bottom">
-    <div class="container-fluid px-3 px-md-4 px-xl-5">
+    <div class="container">
         <div class="categories-pill-scroll">
             @foreach($horizontalCategories as $cat)
                 @php
@@ -651,7 +648,7 @@
      3. PROMOTIONAL BANNERS + DEAL OF THE DAY ROW
      ========================================================================= -->
 <section class="py-3 bg-light">
-    <div class="container-fluid px-lg-4">
+    <div class="container">
         <div class="row g-3">
             <!-- Left Banner: Laptops for Students & Educators -->
             <div class="col-lg-5 col-md-6">
@@ -737,7 +734,7 @@
      4. MAIN DIRECTORY LAYOUT: SIDEBAR FILTERS + 10,000+ PRODUCTS GRID + RIGHT SIDEBAR
      ========================================================================= -->
 <section class="py-4">
-    <div class="container-fluid px-lg-4">
+    <div class="container">
         <div class="row g-3">
 
             <!-- LEFT SIDEBAR: FILTERS -->

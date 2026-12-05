@@ -514,7 +514,7 @@
      1. HERO SECTION WITH SEARCH & HEADER
      ============================================================================ -->
 <div class="hero-courses">
-    <div class="container-fluid px-lg-4">
+    <div class="container">
         
         <!-- Breadcrumb -->
         <nav class="courses-breadcrumb">
@@ -578,7 +578,7 @@
      2. HORIZONTAL CATEGORY SCROLL BAR (Matching Pastel Squircle Icon Badges)
      ============================================================================ -->
 <div class="course-category-bar">
-    <div class="container-fluid px-3 px-md-4 px-xl-5">
+    <div class="container">
         <div class="course-cat-scroll-container">
             @foreach($horizontalCategories as $hc)
                 @php
@@ -603,7 +603,7 @@
      3. TWO-COLUMN MAIN MARKETPLACE SECTION
      ============================================================================ -->
 <div class="courses-main-section">
-    <div class="container-fluid px-lg-4">
+    <div class="container">
         <div class="row g-4">
             
             <!-- ==========================================
