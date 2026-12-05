@@ -121,7 +121,7 @@
     }
     @media (min-width: 992px) {
         .sticky-purchase-outer {
-            margin-top: -190px;
+            margin-top: -195px;
         }
     }
     .sticky-purchase-card {
@@ -131,8 +131,14 @@
         overflow: hidden;
         box-shadow: 0 18px 42px -6px rgba(15, 23, 42, 0.24), 0 0 0 1px rgba(226, 232, 240, 0.95);
         position: sticky;
-        top: 132px;
+        top: 126px;
         z-index: 20;
+        max-height: calc(100vh - 134px);
+        overflow-y: auto;
+        scrollbar-width: thin;
+    }
+    .sticky-purchase-card.is-docked .sticky-card-thumb-wrap {
+        display: none !important;
     }
     .sticky-card-thumb-wrap {
         position: relative;
@@ -141,16 +147,36 @@
         overflow: hidden;
         border-bottom: 1px solid #e2e8f0;
     }
-    .sticky-card-thumb-wrap img {
+    .sticky-card-thumb-stage {
+        position: relative;
         width: 100%;
-        height: auto;
-        max-height: 250px;
+        aspect-ratio: 16 / 9;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #0f172a;
+    }
+    .sticky-card-thumb-stage img.thumb-ambient-bg {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        filter: blur(18px) brightness(0.45);
+        transform: scale(1.16);
+        pointer-events: none;
+    }
+    .sticky-card-thumb-stage img.thumb-main-fg {
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        height: 100%;
         object-fit: contain;
         display: block;
-        margin: 0 auto;
         transition: transform 0.3s ease;
     }
-    .sticky-card-thumb-wrap:hover img {
+    .sticky-card-thumb-wrap:hover img.thumb-main-fg {
         transform: scale(1.015);
     }
     .sticky-card-preview-strip {
@@ -158,18 +184,18 @@
         align-items: center;
         justify-content: center;
         gap: 0.45rem;
-        padding: 0.5rem 0.75rem;
+        padding: 0.45rem 0.75rem;
         background: #0b1424;
         color: #e2e8f0;
-        font-size: 0.76rem;
+        font-size: 0.75rem;
         font-weight: 700;
         letter-spacing: 0.01em;
     }
     .sticky-card-body {
-        padding: 1.25rem 1.35rem 1.35rem;
+        padding: 1.15rem 1.25rem 1.25rem;
     }
     .huge-price-display {
-        font-size: 2rem;
+        font-size: 1.85rem;
         font-weight: 800;
         color: #0f172a;
         line-height: 1;
@@ -424,7 +450,11 @@
                             <span class="text-light fw-normal opacity-75">({{ $course->reviews_count }} ratings)</span>
                         </span>
                     @endif
-                    <span>{{ $course->students_count }} students</span>
+                    @if(!empty($course->students_count) && (int)$course->students_count > 0)
+                        <span>{{ number_format((int)$course->students_count) }} students</span>
+                    @else
+                        <span>{{ $course->category ?? 'Online Course' }} &bull; By {{ $course->instructor_name }}</span>
+                    @endif
                 </div>
             </div>
             @if(!$isBusinessListingCourse)
@@ -512,10 +542,14 @@
                         </div>
                     @else
                         <span class="badge bg-white bg-opacity-10 text-light fw-normal px-2.5 py-1" style="font-size: 0.72rem;">
-                            <i class="fa-regular fa-star me-1"></i> No reviews yet
+                            <i class="fa-regular fa-star me-1"></i> Course
                         </span>
                     @endif
-                    <span class="small text-light opacity-75">{{ $course->students_count }} students</span>
+                    @if(!empty($course->students_count) && (int)$course->students_count > 0)
+                        <span class="small text-light opacity-75">{{ number_format((int)$course->students_count) }} students</span>
+                    @elseif(!empty($course->category))
+                        <span class="small text-light opacity-75">{{ $course->category }}</span>
+                    @endif
                 </div>
 
                 <div class="small mb-2" style="color: #cbd5e1;">
@@ -944,11 +978,16 @@
             <div class="sticky-purchase-outer">
                 @if(!$isBusinessListingCourse)
                     <div class="sticky-purchase-card">
-                        <!-- Top Video/Thumbnail Preview Inside Sticky Card (Full uncropped aspect ratio) -->
+                        <!-- Top Video/Thumbnail Preview Inside Sticky Card (Uncropped 16:9 with blurred ambient stage; auto-hides when docked so entire card fits in viewport) -->
+                        @php
+                            $heroThumbSrc = $course->thumbnail ?? 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=600&auto=format&fit=crop&q=80';
+                            $heroThumbFallback = 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=600&auto=format&fit=crop&q=80';
+                        @endphp
                         <div class="sticky-card-thumb-wrap d-none d-lg-block">
-                            <img src="{{ $course->thumbnail ?? 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=600&auto=format&fit=crop&q=80' }}"
-                                 alt="{{ $course->title }}"
-                                 onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=600&auto=format&fit=crop&q=80';">
+                            <div class="sticky-card-thumb-stage">
+                                <img src="{{ $heroThumbSrc }}" alt="" aria-hidden="true" class="thumb-ambient-bg" onerror="this.style.display='none';">
+                                <img src="{{ $heroThumbSrc }}" alt="{{ $course->title }}" class="thumb-main-fg" onerror="this.onerror=null;this.src='{{ $heroThumbFallback }}';">
+                            </div>
                             <div class="sticky-card-preview-strip">
                                 <i class="fa-solid fa-circle-play text-info"></i>
                                 <span>Preview this course</span>
@@ -1074,11 +1113,16 @@
                     </div>
                 @else
                     <!-- Sticky Institute Course Information Card -->
+                    @php
+                        $instThumbSrc = $course->thumbnail ?? 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=600&auto=format&fit=crop&q=80';
+                        $instThumbFallback = 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=600&auto=format&fit=crop&q=80';
+                    @endphp
                     <div class="sticky-purchase-card">
                         <div class="sticky-card-thumb-wrap d-none d-lg-block">
-                            <img src="{{ $course->thumbnail ?? 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=600&auto=format&fit=crop&q=80' }}"
-                                 alt="{{ $course->title }}"
-                                 onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=600&auto=format&fit=crop&q=80';">
+                            <div class="sticky-card-thumb-stage">
+                                <img src="{{ $instThumbSrc }}" alt="" aria-hidden="true" class="thumb-ambient-bg" onerror="this.style.display='none';">
+                                <img src="{{ $instThumbSrc }}" alt="{{ $course->title }}" class="thumb-main-fg" onerror="this.onerror=null;this.src='{{ $instThumbFallback }}';">
+                            </div>
                         </div>
                         <div class="sticky-card-body">
                             <h3 class="fw-bold mb-3 pb-2 border-bottom" style="font-size: 1.1rem; color: #1e293b;">
@@ -1300,7 +1344,6 @@
         const nav = document.querySelector('.dc-navbar');
         const topbar = document.getElementById('udemyStickyTopbar');
         const stickyCard = document.querySelector('.sticky-purchase-card');
-        const subnav = document.getElementById('courseSubnavTabs');
         const hero = document.getElementById('udemyCourseHero');
 
         function syncStickyOffsets() {
@@ -1308,20 +1351,22 @@
             if (topbar) topbar.style.top = navH + 'px';
             const barH = (topbar && window.innerWidth >= 992) ? topbar.offsetHeight : 0;
             if (stickyCard && window.innerWidth >= 992) {
-                stickyCard.style.top = (navH + barH + 14) + 'px';
+                const topOffset = navH + barH + 14;
+                stickyCard.style.top = topOffset + 'px';
+                stickyCard.style.maxHeight = 'calc(100vh - ' + (topOffset + 14) + 'px)';
             }
         }
         syncStickyOffsets();
         window.addEventListener('resize', syncStickyOffsets);
 
-        // Toggle Udemy sticky topbar once scrolled past hero
+        // Toggle Udemy sticky topbar + compact docked sticky card once scrolled past hero
         if (hero && topbar) {
             const heroObs = new IntersectionObserver(function(entries) {
                 entries.forEach(function(entry) {
-                    if (!entry.isIntersecting && window.scrollY > 120) {
-                        topbar.classList.add('is-visible');
-                    } else {
-                        topbar.classList.remove('is-visible');
+                    const docked = !entry.isIntersecting && window.scrollY > 120;
+                    topbar.classList.toggle('is-visible', docked);
+                    if (stickyCard && window.innerWidth >= 992) {
+                        stickyCard.classList.toggle('is-docked', docked);
                     }
                 });
             }, { threshold: 0.05 });
