@@ -48,7 +48,7 @@
 
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 pt-3 pb-3 border-top border-bottom">
                     <div class="d-flex align-items-center gap-3">
-                        <img src="{{ $post->author_avatar_url }}" alt="{{ $post->author_name }}" class="rounded-circle shadow-sm" style="width: 44px; height: 44px; object-fit: cover;">
+                        <img src="{{ $post->author_avatar_url }}" alt="{{ $post->author_name }}" class="rounded-circle shadow-sm" style="width: 44px; height: 44px; object-fit: cover;" onerror="this.onerror=null;this.src='https://ui-avatars.com/api/?name={{ urlencode($post->author_name ?: 'Admin') }}&background=0066ff&color=fff&size=100&bold=true';">
                         <div>
                             <div class="fw-bold text-dark small">{{ $post->author_name }}</div>
                             <div class="text-muted" style="font-size: 0.75rem;">
@@ -78,7 +78,7 @@
 
             <!-- Featured Image -->
             <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4 bg-white">
-                <img src="{{ $post->featured_image_url }}" alt="{{ $post->title }}" class="w-100 object-fit-cover" style="max-height: 440px;">
+                <img src="{{ $post->featured_image_url }}" alt="{{ $post->title }}" class="w-100 object-fit-cover" style="max-height: 440px;" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=1200&auto=format&fit=crop&q=80';">
             </div>
 
             <!-- Article Body Content -->
@@ -109,7 +109,7 @@
             <!-- Author Card -->
             <div class="card border-0 shadow-sm rounded-4 p-4 mb-5 bg-white">
                 <div class="d-flex align-items-center gap-3">
-                    <img src="{{ $post->author_avatar_url }}" alt="{{ $post->author_name }}" class="rounded-circle" style="width: 58px; height: 58px; object-fit: cover;">
+                    <img src="{{ $post->author_avatar_url }}" alt="{{ $post->author_name }}" class="rounded-circle" style="width: 58px; height: 58px; object-fit: cover;" onerror="this.onerror=null;this.src='https://ui-avatars.com/api/?name={{ urlencode($post->author_name ?: 'Admin') }}&background=0066ff&color=fff&size=100&bold=true';">
                     <div>
                         <div class="d-flex align-items-center gap-2">
                             <h3 class="h6 fw-bold text-dark mb-0">{{ $post->author_name }}</h3>

@@ -50,14 +50,9 @@ class SellerRegistrationController extends Controller
             // Handle optional avatar upload or URL
             $avatarPath = null;
             if ($request->hasFile('avatar') && $request->file('avatar')->isValid()) {
-                $targetDir = public_path('uploads/avatars');
-                if (!file_exists($targetDir)) {
-                    @mkdir($targetDir, 0777, true);
-                }
                 $file = $request->file('avatar');
                 $filename = 'avatar_' . time() . '_' . \Illuminate\Support\Str::random(8) . '.' . $file->getClientOriginalExtension();
-                $file->move($targetDir, $filename);
-                $avatarPath = 'uploads/avatars/' . $filename;
+                $avatarPath = \App\Support\PersistentUpload::save($file, 'avatars', $filename);
             } elseif (!empty($validated['avatar_url'])) {
                 $avatarPath = $validated['avatar_url'];
             }

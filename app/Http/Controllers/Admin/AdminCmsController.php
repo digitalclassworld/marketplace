@@ -207,12 +207,7 @@ class AdminCmsController extends Controller
             $file = $request->file('featured_image_file');
             $baseName = Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)) ?: 'blog-image';
             $fileName = time() . '_' . $baseName . '.' . $file->getClientOriginalExtension();
-            $destinationPath = public_path('uploads/blog');
-            if (!file_exists($destinationPath)) {
-                @mkdir($destinationPath, 0777, true);
-            }
-            $file->move($destinationPath, $fileName);
-            $featuredImage = 'uploads/blog/' . $fileName;
+            $featuredImage = \App\Support\PersistentUpload::save($file, 'blog', $fileName);
         } elseif ($request->filled('featured_image')) {
             $featuredImage = $request->input('featured_image');
         } else {
@@ -298,12 +293,7 @@ class AdminCmsController extends Controller
             $file = $request->file('featured_image_file');
             $baseName = Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)) ?: 'blog-image';
             $fileName = time() . '_' . $baseName . '.' . $file->getClientOriginalExtension();
-            $destinationPath = public_path('uploads/blog');
-            if (!file_exists($destinationPath)) {
-                @mkdir($destinationPath, 0777, true);
-            }
-            $file->move($destinationPath, $fileName);
-            $featuredImage = 'uploads/blog/' . $fileName;
+            $featuredImage = \App\Support\PersistentUpload::save($file, 'blog', $fileName);
         } elseif ($request->filled('featured_image')) {
             $featuredImage = $request->input('featured_image');
         }

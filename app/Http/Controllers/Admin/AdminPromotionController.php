@@ -223,13 +223,8 @@ class AdminPromotionController extends Controller
             $thumbnail = null;
             if ($request->hasFile('banner_image')) {
                 $file = $request->file('banner_image');
-                $dir = public_path('uploads/promotions');
-                if (!file_exists($dir)) {
-                    @mkdir($dir, 0755, true);
-                }
                 $filename = 'banner_' . time() . '_' . \Illuminate\Support\Str::random(6) . '.' . $file->getClientOriginalExtension();
-                $file->move($dir, $filename);
-                $thumbnail = '/uploads/promotions/' . $filename;
+                $thumbnail = '/' . \App\Support\PersistentUpload::save($file, 'promotions', $filename);
             } elseif ($request->filled('image_url')) {
                 $thumbnail = $request->input('image_url');
             }

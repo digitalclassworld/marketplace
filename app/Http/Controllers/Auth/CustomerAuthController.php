@@ -308,13 +308,8 @@ class CustomerAuthController extends Controller
         // Handle Avatar File Upload
         if ($request->hasFile('avatar')) {
             $file = $request->file('avatar');
-            $uploadDir = public_path('uploads/avatars');
-            if (!file_exists($uploadDir)) {
-                mkdir($uploadDir, 0777, true);
-            }
             $filename = 'avatar_' . $user->id . '_' . time() . '.' . $file->getClientOriginalExtension();
-            $file->move($uploadDir, $filename);
-            $user->avatar = 'uploads/avatars/' . $filename;
+            $user->avatar = \App\Support\PersistentUpload::save($file, 'avatars', $filename);
         }
 
         $interestsRaw = $request->input('interests');

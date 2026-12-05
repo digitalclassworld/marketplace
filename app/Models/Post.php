@@ -59,14 +59,18 @@ class Post extends Model
      */
     public function getFeaturedImageUrlAttribute(): string
     {
+        $fallback = 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=1200&auto=format&fit=crop&q=80';
         if (!empty($this->featured_image)) {
             $img = preg_replace('/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//', '/', $this->featured_image);
             if (str_starts_with($img, 'http://') || str_starts_with($img, 'https://')) {
                 return $img;
             }
-            return '/' . ltrim($img, '/');
+            $clean = ltrim($img, '/');
+            if (\App\Support\PersistentUpload::exists($clean) || is_file(public_path('storage/' . $clean))) {
+                return '/' . $clean;
+            }
         }
-        return 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=1200&auto=format&fit=crop&q=80';
+        return $fallback;
     }
 
     /**
@@ -79,7 +83,10 @@ class Post extends Model
             if (str_starts_with($avatar, 'http://') || str_starts_with($avatar, 'https://')) {
                 return $avatar;
             }
-            return '/' . ltrim($avatar, '/');
+            $clean = ltrim($avatar, '/');
+            if (\App\Support\PersistentUpload::exists($clean) || is_file(public_path('storage/' . $clean))) {
+                return '/' . $clean;
+            }
         }
         return 'https://ui-avatars.com/api/?name=' . urlencode($this->author_name ?: 'Admin') . '&background=0066ff&color=fff&size=100&bold=true';
     }

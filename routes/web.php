@@ -517,3 +517,23 @@ Route::prefix('admin')->name('admin.')->middleware(['superadmin'])->group(functi
     // Coming Soon placeholders for future admin modules
     Route::get('/module/{module}', [AdminDashboardController::class, 'comingSoon'])->name('coming-soon');
 });
+
+// Fallback route to serve uploaded media from persistent storage if public/uploads was cleared on redeploy
+Route::get('/uploads/{folder}/{filename}', function (string $folder, string $filename) {
+    $folder = basename($folder);
+    $filename = basename($filename);
+    $publicFile = public_path("uploads/{$folder}/{$filename}");
+    if (is_file($publicFile)) {
+        return response()->file($publicFile);
+    }
+    $storageFile = storage_path("app/public/uploads/{$folder}/{$filename}");
+    if (is_file($storageFile)) {
+        $dir = dirname($publicFile);
+        if (!is_dir($dir)) {
+            @mkdir($dir, 0777, true);
+        }
+        @copy($storageFile, $publicFile);
+        return response()->file($storageFile);
+    }
+    abort(404);
+})->where(['folder' => '[A-Za-z0-9_-]+', 'filename' => '[A-Za-z0-9._-]+'])->name('uploads.serve');

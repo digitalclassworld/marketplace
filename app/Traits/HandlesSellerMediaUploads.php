@@ -39,31 +39,29 @@ trait HandlesSellerMediaUploads
         if ($request->hasFile('thumbnail_file') && $request->file('thumbnail_file')->isValid()) {
             $f = $request->file('thumbnail_file');
             $name = $prefix . '_thumb_' . time() . '_' . Str::random(6) . '.' . $f->getClientOriginalExtension();
-            $f->move($targetDir, $name);
-            $media['thumbnail'] = 'uploads/media/' . $name;
-            $media['logo'] = 'uploads/media/' . $name;
+            $path = \App\Support\PersistentUpload::save($f, 'media', $name);
+            $media['thumbnail'] = $path;
+            $media['logo'] = $path;
         } elseif ($request->hasFile('logo_file') && $request->file('logo_file')->isValid()) {
             $f = $request->file('logo_file');
             $name = $prefix . '_logo_' . time() . '_' . Str::random(6) . '.' . $f->getClientOriginalExtension();
-            $f->move($targetDir, $name);
-            $media['thumbnail'] = 'uploads/media/' . $name;
-            $media['logo'] = 'uploads/media/' . $name;
+            $path = \App\Support\PersistentUpload::save($f, 'media', $name);
+            $media['thumbnail'] = $path;
+            $media['logo'] = $path;
         }
 
         // 2. Cover Banner file
         if ($request->hasFile('cover_file') && $request->file('cover_file')->isValid()) {
             $f = $request->file('cover_file');
             $name = $prefix . '_cover_' . time() . '_' . Str::random(6) . '.' . $f->getClientOriginalExtension();
-            $f->move($targetDir, $name);
-            $media['cover_image'] = 'uploads/media/' . $name;
+            $media['cover_image'] = \App\Support\PersistentUpload::save($f, 'media', $name);
         }
 
         // 3. Promo Video file
         if ($request->hasFile('video_file') && $request->file('video_file')->isValid()) {
             $f = $request->file('video_file');
             $name = $prefix . '_video_' . time() . '_' . Str::random(6) . '.' . $f->getClientOriginalExtension();
-            $f->move($targetDir, $name);
-            $media['video_url'] = 'uploads/media/' . $name;
+            $media['video_url'] = \App\Support\PersistentUpload::save($f, 'media', $name);
         }
 
         // 4. Additional Gallery files
@@ -73,8 +71,7 @@ trait HandlesSellerMediaUploads
                 foreach ($gFiles as $gf) {
                     if ($gf && $gf->isValid()) {
                         $name = $prefix . '_gallery_' . time() . '_' . Str::random(6) . '.' . $gf->getClientOriginalExtension();
-                        $gf->move($targetDir, $name);
-                        $media['gallery'][] = 'uploads/media/' . $name;
+                        $media['gallery'][] = \App\Support\PersistentUpload::save($gf, 'media', $name);
                     }
                 }
             }

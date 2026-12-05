@@ -56,7 +56,7 @@
         <div class="row g-0">
             <div class="col-lg-7 position-relative">
                 <a href="{{ route('blog.show', $featuredPost->slug) }}">
-                    <img src="{{ $featuredPost->featured_image_url }}" alt="{{ $featuredPost->title }}" class="img-fluid w-100 h-100 object-fit-cover" style="min-height: 320px; max-height: 420px;">
+                    <img src="{{ $featuredPost->featured_image_url }}" alt="{{ $featuredPost->title }}" class="img-fluid w-100 h-100 object-fit-cover" style="min-height: 320px; max-height: 420px;" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=1200&auto=format&fit=crop&q=80';">
                 </a>
                 <span class="badge bg-primary position-absolute top-0 start-0 m-3 px-3 py-2 rounded-pill shadow-sm fs-7">
                     <i class="fa-solid fa-star me-1 text-warning"></i> Featured Article
@@ -84,7 +84,7 @@
 
                 <div class="pt-3 border-top d-flex align-items-center justify-content-between">
                     <div class="d-flex align-items-center gap-2.5">
-                        <img src="{{ $featuredPost->author_avatar_url }}" alt="{{ $featuredPost->author_name }}" class="rounded-circle" style="width: 38px; height: 38px; object-fit: cover;">
+                        <img src="{{ $featuredPost->author_avatar_url }}" alt="{{ $featuredPost->author_name }}" class="rounded-circle" style="width: 38px; height: 38px; object-fit: cover;" onerror="this.onerror=null;this.src='https://ui-avatars.com/api/?name={{ urlencode($featuredPost->author_name ?: 'Admin') }}&background=0066ff&color=fff&size=100&bold=true';">
                         <div>
                             <div class="fw-semibold small text-dark">{{ $featuredPost->author_name }}</div>
                             <div class="text-muted" style="font-size: 0.72rem;">{{ $featuredPost->published_at ? $featuredPost->published_at->format('M d, Y') : 'Recent' }}</div>
@@ -154,7 +154,7 @@
                         <div class="card h-100 border-0 shadow-sm rounded-4 bg-white hover-lift transition-all">
                             <div class="position-relative rounded-top-4 overflow-hidden">
                                 <a href="{{ route('blog.show', $post->slug) }}">
-                                    <img src="{{ $post->featured_image_url }}" alt="{{ $post->title }}" class="w-100 object-fit-cover" style="height: 190px;">
+                                    <img src="{{ $post->featured_image_url }}" alt="{{ $post->title }}" class="w-100 object-fit-cover" style="height: 190px;" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=1200&auto=format&fit=crop&q=80';">
                                 </a>
                                 <span class="badge bg-white text-dark shadow-sm position-absolute top-0 start-0 m-2.5 px-2.5 py-1 rounded-pill small fw-semibold">
                                     {{ $post->category }}
@@ -178,7 +178,7 @@
                                 </p>
                                 <div class="pt-2.5 border-top d-flex align-items-center justify-content-between mt-auto gap-2">
                                     <div class="d-flex align-items-center gap-2 min-width-0">
-                                        <img src="{{ $post->author_avatar_url }}" alt="{{ $post->author_name }}" class="rounded-circle flex-shrink-0" style="width: 28px; height: 28px; object-fit: cover;">
+                                        <img src="{{ $post->author_avatar_url }}" alt="{{ $post->author_name }}" class="rounded-circle flex-shrink-0" style="width: 28px; height: 28px; object-fit: cover;" onerror="this.onerror=null;this.src='https://ui-avatars.com/api/?name={{ urlencode($post->author_name ?: 'Admin') }}&background=0066ff&color=fff&size=100&bold=true';">
                                         <span class="small fw-medium text-dark text-truncate" style="max-width: 110px;">{{ $post->author_name }}</span>
                                     </div>
                                     <div class="d-flex align-items-center gap-2 flex-shrink-0">
@@ -256,7 +256,7 @@
                             {{ sprintf('%02d', $index + 1) }}
                         </span>
                         <a href="{{ route('blog.show', $pop->slug) }}" class="flex-shrink-0">
-                            <img src="{{ $pop->featured_image_url }}" alt="{{ $pop->title }}" class="rounded-3 object-fit-cover" style="width: 64px; height: 50px;">
+                            <img src="{{ $pop->featured_image_url }}" alt="{{ $pop->title }}" class="rounded-3 object-fit-cover" style="width: 64px; height: 50px;" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=400&auto=format&fit=crop&q=80';">
                         </a>
                         <div class="flex-grow-1 overflow-hidden">
                             <h4 class="small fw-semibold mb-1 text-truncate">

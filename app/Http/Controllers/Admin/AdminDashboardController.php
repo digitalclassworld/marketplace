@@ -536,13 +536,8 @@ class AdminDashboardController extends Controller
 
         if ($request->hasFile('avatar')) {
             $file = $request->file('avatar');
-            $uploadDir = public_path('uploads/avatars');
-            if (!is_dir($uploadDir)) {
-                mkdir($uploadDir, 0755, true);
-            }
             $filename = 'admin_' . $user->id . '_' . time() . '.' . $file->getClientOriginalExtension();
-            $file->move($uploadDir, $filename);
-            $user->avatar = 'uploads/avatars/' . $filename;
+            $user->avatar = \App\Support\PersistentUpload::save($file, 'avatars', $filename);
             $user->save();
         } elseif ($request->filled('avatar_url')) {
             $user->avatar = $request->input('avatar_url');

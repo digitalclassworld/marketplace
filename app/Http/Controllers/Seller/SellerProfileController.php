@@ -42,8 +42,7 @@ class SellerProfileController extends Controller
             if ($request->hasFile('avatar')) {
                 $file = $request->file('avatar');
                 $filename = 'avatar_' . $user->id . '_' . time() . '.' . $file->getClientOriginalExtension();
-                $file->move(public_path('uploads/avatars'), $filename);
-                $user->avatar = 'uploads/avatars/' . $filename;
+                $user->avatar = \App\Support\PersistentUpload::save($file, 'avatars', $filename);
             } elseif (!empty($validated['avatar_url'])) {
                 $user->avatar = $validated['avatar_url'];
             }

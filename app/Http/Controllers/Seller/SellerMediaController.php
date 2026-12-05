@@ -37,15 +37,8 @@ class SellerMediaController extends Controller
         $type = $request->input('type', 'media');
         $filename = $type . '_' . time() . '_' . Str::random(8) . '.' . $extension;
 
-        $targetDir = public_path('uploads/media');
-        if (!file_exists($targetDir)) {
-            @mkdir($targetDir, 0777, true);
-        }
-
-        $file->move($targetDir, $filename);
-
-        $relativeUrl = 'uploads/media/' . $filename;
-        $absoluteUrl = asset($relativeUrl);
+        $relativeUrl = \App\Support\PersistentUpload::save($file, 'media', $filename);
+        $absoluteUrl = '/' . ltrim($relativeUrl, '/');
 
         return response()->json([
             'success'   => true,

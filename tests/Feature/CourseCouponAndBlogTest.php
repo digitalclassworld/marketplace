@@ -118,8 +118,10 @@ class CourseCouponAndBlogTest extends TestCase
         // CMS Store with uploaded image & auto-generated slug
         $tinyPng = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==');
         $fakeImage = \Illuminate\Http\UploadedFile::fake()->createWithContent('cms-cover.png', $tinyPng);
+        $uniqueTitle = 'Top AI Skills Test ' . uniqid();
+        $expectedSlug = \Illuminate\Support\Str::slug($uniqueTitle);
         $storeResponse = $this->post(route('admin.cms.store'), [
-            'title'               => 'Top AI Skills & Study Tools 2026!',
+            'title'               => $uniqueTitle,
             'slug'                => '',
             'excerpt'             => 'A practical guide to modern study skills.',
             'content'             => '<p>Detailed blog content about AI study tools.</p>',
@@ -129,13 +131,25 @@ class CourseCouponAndBlogTest extends TestCase
         ]);
 
         $storeResponse->assertRedirect(route('admin.cms.index'));
-        $created = Post::where('slug', 'top-ai-skills-study-tools-2026')->first();
+        $created = Post::where('slug', $expectedSlug)->first();
         $this->assertNotNull($created);
         $this->assertStringStartsWith('uploads/blog/', $created->featured_image);
         $this->assertStringStartsWith('/uploads/blog/', $created->featured_image_url);
+
+        // Also verify fallback route serves from persistent storage even if public copy is removed
         if (file_exists(public_path($created->featured_image))) {
             @unlink(public_path($created->featured_image));
         }
+        $uploadServeResponse = $this->get('/' . $created->featured_image);
+        $uploadServeResponse->assertStatus(200);
+
+        if (file_exists(public_path($created->featured_image))) {
+            @unlink(public_path($created->featured_image));
+        }
+        if (file_exists(storage_path('app/public/' . $created->featured_image))) {
+            @unlink(storage_path('app/public/' . $created->featured_image));
+        }
+        $created->delete();
 
         // CMS Edit Form
         $editResponse = $this->get(route('admin.cms.edit', $post->id));
