@@ -573,7 +573,7 @@
 
             <!-- 1. WHAT YOU'LL LEARN (Udemy Signature 2-Column Check Box) -->
             <section id="sec-learn" class="what-you-learn-box course-anchor-section">
-                <h2 class="section-card-title">{{ !empty($course->is_institute_course) ? 'Course Highlights' : "What you'll learn" }}</h2>
+                <h2 class="section-card-title">@if(!empty($course->is_institute_course)) Course Highlights @else What you'll learn @endif</h2>
                 @if(!empty($overviewLearnPoints) && count($overviewLearnPoints) > 0)
                     <div class="row g-2.5">
                         @foreach($overviewLearnPoints as $pt)
