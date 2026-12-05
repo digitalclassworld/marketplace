@@ -135,7 +135,9 @@ class CourseCouponAndBlogTest extends TestCase
         $superAdmin = \App\Models\User::where('role', 'superadmin')->first()
             ?: \App\Models\User::factory()->create(['role' => 'superadmin', 'email' => 'sa_live_' . uniqid() . '@example.com']);
         $liveStats = $this->actingAs($superAdmin, 'admin')->get(route('admin.cms.live-stats'));
-        $liveStats->assertStatus(200)->assertJsonPath('post_views.' . $post->id, '1');
+        $liveStats->assertStatus(200)
+            ->assertJsonPath('post_views.' . $post->id, '1')
+            ->assertJsonStructure(['views_today', 'views_breakdown', 'recent_view_logs']);
         \Illuminate\Support\Facades\Auth::guard('admin')->logout();
 
         // Clean up test post
@@ -159,14 +161,30 @@ class CourseCouponAndBlogTest extends TestCase
 
         $this->actingAs($admin, 'web');
 
-        // CMS Index
+        // CMS Index & 4 Interactive KPI Popups
         $indexResponse = $this->get(route('admin.cms.index'));
         $indexResponse->assertStatus(200);
         $indexResponse->assertSee($post->title);
         $indexResponse->assertSee(route('blog.show', $post->slug), false);
         $indexResponse->assertSee(route('admin.cms.edit', $post->id), false);
+        $indexResponse->assertSee('#totalPostsModal', false);
+        $indexResponse->assertSee('#publishedPostsModal', false);
+        $indexResponse->assertSee('#articleViewsModal', false);
+        $indexResponse->assertSee('#readerCommentsModal', false);
         $indexResponse->assertDontSee('01 Oct 2026 - 31 Oct 2026');
         $indexResponse->assertDontSee('>25</a>', false);
+
+        // Comment toggle & delete inside Reader Comments popup
+        $comment = $post->comments()->create([
+            'name'        => 'Popup Tester',
+            'email'       => 'tester@example.com',
+            'comment'     => 'Testing comment moderation popup.',
+            'is_approved' => true,
+        ]);
+        $this->post(route('admin.cms.comments.toggle', $comment->id))->assertRedirect(route('admin.cms.index'));
+        $this->assertFalse((bool) $comment->fresh()->is_approved);
+        $this->delete(route('admin.cms.comments.destroy', $comment->id))->assertRedirect(route('admin.cms.index'));
+        $this->assertNull(\App\Models\PostComment::find($comment->id));
 
         // CMS Create Form
         $createResponse = $this->get(route('admin.cms.create'));

@@ -433,6 +433,8 @@ Route::prefix('admin')->name('admin.')->middleware(['superadmin'])->group(functi
     Route::prefix('cms')->name('cms.')->group(function () {
         Route::get('/', [AdminCmsController::class, 'index'])->name('index');
         Route::get('/live-stats', [AdminCmsController::class, 'liveStats'])->name('live-stats');
+        Route::post('/comments/{commentId}/toggle', [AdminCmsController::class, 'toggleComment'])->name('comments.toggle');
+        Route::delete('/comments/{commentId}', [AdminCmsController::class, 'destroyComment'])->name('comments.destroy');
         Route::get('/create', [AdminCmsController::class, 'create'])->name('create');
         Route::post('/', [AdminCmsController::class, 'store'])->name('store');
         Route::get('/{id}/edit', [AdminCmsController::class, 'edit'])->name('edit');

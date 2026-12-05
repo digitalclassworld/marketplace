@@ -124,26 +124,41 @@ class AdminCmsController extends Controller
             ->orderBy('author_name')
             ->pluck('author_name');
 
+        $allPostsSummary = Post::orderByDesc('id')->get();
+        $recentComments = \App\Models\PostComment::with('post')->latest()->take(25)->get();
+        $recentViewLogs = collect();
+        if (Schema::hasTable('post_views')) {
+            $recentViewLogs = DB::table('post_views')
+                ->join('posts', 'post_views.post_id', '=', 'posts.id')
+                ->select('posts.id as post_id', 'posts.title', 'posts.slug', 'posts.category', 'post_views.created_at')
+                ->orderByDesc('post_views.id')
+                ->limit(15)
+                ->get();
+        }
+
         return response()
             ->view('admin.cms.index', [
-                'posts'          => $posts,
-                'stats'          => $stats,
-                'counts'         => $counts,
-                'categories'     => $categories,
-                'authors'        => $authors,
-                'currentTab'     => $tab,
-                'search'         => $search,
-                'typeFilter'     => $typeFilter,
-                'categoryFilter' => $categoryFilter,
-                'authorFilter'   => $authorFilter,
-                'statusFilter'   => $statusFilter,
-                'perPage'        => $perPage,
+                'posts'           => $posts,
+                'stats'           => $stats,
+                'counts'          => $counts,
+                'categories'      => $categories,
+                'authors'         => $authors,
+                'allPostsSummary' => $allPostsSummary,
+                'recentComments'  => $recentComments,
+                'recentViewLogs'  => $recentViewLogs,
+                'currentTab'      => $tab,
+                'search'          => $search,
+                'typeFilter'      => $typeFilter,
+                'categoryFilter'  => $categoryFilter,
+                'authorFilter'    => $authorFilter,
+                'statusFilter'    => $statusFilter,
+                'perPage'         => $perPage,
             ])
             ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
     }
 
     /**
-     * Real-time JSON metrics for Admin CMS live polling.
+     * Real-time JSON metrics for Admin CMS live polling & KPI popups.
      */
     public function liveStats(): JsonResponse
     {
@@ -151,15 +166,48 @@ class AdminCmsController extends Controller
         $pubCount = Post::where('status', 'Published')->count();
         $totalViews = (int) Post::sum('views');
         $commentCount = \App\Models\PostComment::count();
-        $postViews = Post::pluck('views', 'id')->map(fn ($v) => number_format((int) $v));
+        $allPosts = Post::orderByDesc('views')->orderByDesc('id')->get(['id', 'title', 'slug', 'category', 'views', 'status']);
+        $postViews = $allPosts->pluck('views', 'id')->map(fn ($v) => number_format((int) $v));
+        $viewsToday = 0;
+        $recentViewLogs = [];
+
+        if (Schema::hasTable('post_views')) {
+            $viewsToday = (int) DB::table('post_views')
+                ->where('viewed_date', now()->toDateString())
+                ->count();
+            $recentViewLogs = DB::table('post_views')
+                ->join('posts', 'post_views.post_id', '=', 'posts.id')
+                ->select('posts.title', 'posts.slug', 'posts.category', 'post_views.created_at')
+                ->orderByDesc('post_views.id')
+                ->limit(10)
+                ->get()
+                ->map(fn ($row) => [
+                    'title'    => $row->title,
+                    'slug'     => $row->slug,
+                    'category' => $row->category,
+                    'time'     => \Illuminate\Support\Carbon::parse($row->created_at)->diffForHumans(),
+                ])
+                ->all();
+        }
 
         return response()
             ->json([
-                'total_posts'     => number_format($totalCount),
-                'published_posts' => number_format($pubCount),
-                'total_views'     => number_format($totalViews),
-                'total_comments'  => number_format($commentCount),
-                'post_views'      => $postViews,
+                'total_posts'      => number_format($totalCount),
+                'published_posts'  => number_format($pubCount),
+                'total_views'      => number_format($totalViews),
+                'total_views_raw'  => $totalViews,
+                'views_today'      => number_format($viewsToday),
+                'total_comments'   => number_format($commentCount),
+                'post_views'       => $postViews,
+                'views_breakdown'  => $allPosts->map(fn ($p) => [
+                    'id'       => $p->id,
+                    'title'    => $p->title,
+                    'slug'     => $p->slug,
+                    'category' => $p->category,
+                    'views'    => (int) $p->views,
+                    'status'   => $p->status,
+                ])->all(),
+                'recent_view_logs' => $recentViewLogs,
             ])
             ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
     }
@@ -367,6 +415,29 @@ class AdminCmsController extends Controller
         $post->delete();
 
         return redirect()->route('admin.cms.index')->with('success', "Post \"{$title}\" deleted successfully.");
+    }
+
+    /**
+     * Approve or hide a reader comment on a blog article.
+     */
+    public function toggleComment($commentId): RedirectResponse
+    {
+        $comment = \App\Models\PostComment::findOrFail($commentId);
+        $comment->update(['is_approved' => !$comment->is_approved]);
+
+        return redirect()->route('admin.cms.index')
+            ->with('success', $comment->is_approved ? 'Comment approved and visible.' : 'Comment hidden from public view.');
+    }
+
+    /**
+     * Permanently delete a reader comment.
+     */
+    public function destroyComment($commentId): RedirectResponse
+    {
+        $comment = \App\Models\PostComment::findOrFail($commentId);
+        $comment->delete();
+
+        return redirect()->route('admin.cms.index')->with('success', 'Comment deleted successfully.');
     }
 
     /**
