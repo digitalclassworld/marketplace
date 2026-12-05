@@ -217,6 +217,10 @@
         position: sticky;
         top: 82px;
         z-index: 10;
+        max-height: calc(100vh - 96px);
+        overflow-y: auto;
+        scrollbar-width: thin;
+        padding-bottom: 0.5rem;
     }
     .side-preview-card {
         background: #ffffff;
@@ -233,8 +237,8 @@
         border-radius: 24px;
     }
     .side-preview-banner {
-        min-height: 118px;
-        background: linear-gradient(rgba(15, 23, 42, 0.48), rgba(15, 23, 42, 0.78)), url('https://images.unsplash.com/photo-1531482615713-2afd69097998?w=800') center/cover;
+        min-height: 112px;
+        background: linear-gradient(rgba(15, 23, 42, 0.45), rgba(15, 23, 42, 0.78)), url('https://images.unsplash.com/photo-1531482615713-2afd69097998?w=800') center/cover;
         padding: 0.9rem 1rem;
         display: flex;
         flex-direction: column;
@@ -243,22 +247,30 @@
         position: relative;
     }
     .side-preview-logo-box {
-        width: 54px;
-        height: 54px;
+        width: 52px;
+        height: 52px;
         border-radius: 12px;
-        border: 2px solid #ffffff;
-        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        background: #eff6ff;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
         overflow: hidden;
         flex-shrink: 0;
-        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+    }
+    .side-preview-section-box {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 0.75rem 0.9rem;
     }
     @media (max-width: 991.98px) {
         .sticky-preview-panel {
             position: static;
+            max-height: none;
+            overflow-y: visible;
         }
     }
 </style>
@@ -1164,14 +1176,14 @@
                 <div class="sticky-preview-panel">
                     <div class="d-flex align-items-center justify-content-between mb-2">
                         <div class="d-flex align-items-center gap-2">
-                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2.5 py-1 fw-bold" style="font-size: 0.72rem;">
+                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2 py-1 fw-bold" style="font-size: 0.72rem;">
                                 <i class="fa-solid fa-eye me-1"></i> Live Preview
                             </span>
                             <span class="text-muted fw-semibold" style="font-size: 0.74rem;" id="sidePreviewStepBadge">Step 1 of 7</span>
                         </div>
                         <div class="btn-group btn-group-sm" role="group" aria-label="Preview viewport toggle">
-                            <button type="button" class="btn btn-primary fw-semibold px-2.5 py-1" id="btnSidePreviewDesktop" onclick="setSidePreviewMode('desktop')" style="font-size: 0.72rem;">Desktop</button>
-                            <button type="button" class="btn btn-outline-secondary fw-semibold px-2.5 py-1" id="btnSidePreviewMobile" onclick="setSidePreviewMode('mobile')" style="font-size: 0.72rem;">Mobile</button>
+                            <button type="button" class="btn btn-primary fw-semibold px-2 py-1" id="btnSidePreviewDesktop" onclick="setSidePreviewMode('desktop')" style="font-size: 0.72rem;">Desktop</button>
+                            <button type="button" class="btn btn-outline-secondary fw-semibold px-2 py-1" id="btnSidePreviewMobile" onclick="setSidePreviewMode('mobile')" style="font-size: 0.72rem;">Mobile</button>
                         </div>
                     </div>
 
@@ -1179,15 +1191,15 @@
                         <!-- Cover Banner -->
                         <div class="side-preview-banner" id="sidePreviewBanner">
                             <div class="d-flex justify-content-between align-items-center gap-2">
-                                <span class="badge bg-dark bg-opacity-75 text-white border border-light border-opacity-25 rounded-pill px-2.5 py-1" style="font-size: 0.68rem;" id="sidePreviewTypeBadge">
+                                <span class="badge bg-dark bg-opacity-75 text-white border border-light border-opacity-25 rounded-pill px-2 py-1" style="font-size: 0.68rem;" id="sidePreviewTypeBadge">
                                     Business Profile
                                 </span>
-                                <span class="badge bg-warning text-dark fw-bold rounded-pill px-2 py-0.5" style="font-size: 0.66rem;" id="sidePreviewPlanBadge">
+                                <span class="badge bg-warning text-dark fw-bold rounded-pill px-2 py-1" style="font-size: 0.68rem;" id="sidePreviewPlanBadge">
                                     Premium Listing
                                 </span>
                             </div>
-                            <div class="mt-2">
-                                <div class="fw-bold text-white text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.05em; opacity: 0.9;">
+                            <div class="mt-3">
+                                <div class="fw-bold text-white text-uppercase" style="font-size: 0.74rem; letter-spacing: 0.05em; opacity: 0.92;">
                                     Skill Today Better Tomorrow
                                 </div>
                             </div>
@@ -1195,93 +1207,93 @@
 
                         <!-- Identity Header -->
                         <div class="p-3 bg-white border-bottom">
-                            <div class="d-flex align-items-start gap-2.5">
-                                <div class="side-preview-logo-box" style="margin-top: -28px; position: relative; z-index: 3;">
+                            <div class="d-flex align-items-center gap-3">
+                                <div class="side-preview-logo-box">
                                     <img id="sidePreviewLogoImg" src="" alt="Logo" class="w-100 h-100 object-fit-cover d-none">
                                     <div id="sidePreviewLogoFallback" class="text-center lh-1">
                                         <span class="fw-bold text-primary display-heading d-block" style="font-size: 1.15rem;" id="sidePreviewLogoChar">V</span>
-                                        <small class="fw-bold text-dark" style="font-size: 0.55rem;" id="sidePreviewLogoSub">VCEC</small>
+                                        <small class="fw-bold text-dark" style="font-size: 0.54rem;" id="sidePreviewLogoSub">VCEC</small>
                                     </div>
                                 </div>
-                                <div class="min-width-0 flex-grow-1">
-                                    <div class="d-flex align-items-center gap-1.5 flex-wrap">
-                                        <h6 class="fw-bold text-dark mb-0 text-truncate" style="font-size: 0.96rem; max-width: 210px;" id="sidePreviewTitle">
+                                <div class="flex-grow-1" style="min-width: 0;">
+                                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                                        <h6 class="fw-bold text-dark mb-0 text-truncate" style="font-size: 0.98rem; max-width: 100%;" id="sidePreviewTitle">
                                             Your Business Name
                                         </h6>
-                                        <span class="badge bg-primary rounded-pill" style="font-size: 0.62rem;" id="sidePreviewVerifiedBadge">
-                                            <i class="fa-solid fa-circle-check me-0.5"></i> Verified
+                                        <span class="badge bg-primary rounded-pill flex-shrink-0" style="font-size: 0.64rem;" id="sidePreviewVerifiedBadge">
+                                            <i class="fa-solid fa-circle-check me-1"></i>Verified
                                         </span>
                                     </div>
-                                    <div class="text-muted text-truncate mt-0.5" style="font-size: 0.74rem;" id="sidePreviewCategory">
+                                    <div class="text-muted text-truncate mt-1" style="font-size: 0.75rem;" id="sidePreviewCategory">
                                         Computer Training Institute &bull; Education &amp; Training
                                     </div>
                                 </div>
                             </div>
 
-                            <p class="text-secondary small mb-2.5 mt-2.5" style="font-size: 0.78rem; line-height: 1.45;" id="sidePreviewTagline"></p>
+                            <p class="text-secondary small mb-3 mt-3" style="font-size: 0.78rem; line-height: 1.5;" id="sidePreviewTagline"></p>
 
                             <!-- Quick Action Buttons Preview -->
-                            <div class="d-flex flex-wrap gap-1.5">
-                                <span class="badge bg-success text-white px-2.5 py-1.5 fw-semibold" style="font-size: 0.7rem;" id="sidePreviewCallBtn">
+                            <div class="d-flex flex-wrap gap-2">
+                                <span class="badge bg-success text-white px-2 py-1 fw-semibold" style="font-size: 0.72rem;" id="sidePreviewCallBtn">
                                     <i class="fa-solid fa-phone me-1"></i> Contact
                                 </span>
-                                <span class="badge bg-success-subtle text-success border border-success-subtle px-2.5 py-1.5 fw-semibold" style="font-size: 0.7rem;" id="sidePreviewWhatsappBtn">
+                                <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1 fw-semibold" style="font-size: 0.72rem;" id="sidePreviewWhatsappBtn">
                                     <i class="fa-brands fa-whatsapp me-1"></i> WhatsApp
                                 </span>
-                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2.5 py-1.5 fw-semibold d-none" style="font-size: 0.7rem;" id="sidePreviewWebsiteBtn">
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1 fw-semibold d-none" style="font-size: 0.72rem;" id="sidePreviewWebsiteBtn">
                                     <i class="fa-solid fa-globe me-1"></i> Website
                                 </span>
                             </div>
                         </div>
 
                         <!-- Meta, Highlights & Contact Summary -->
-                        <div class="p-3 bg-light bg-opacity-50 d-flex flex-column gap-2.5" style="font-size: 0.76rem;">
-                            <div class="bg-white rounded-3 border p-2.5">
+                        <div class="p-3 bg-light bg-opacity-50 d-flex flex-column gap-2" style="font-size: 0.76rem;">
+                            <div class="side-preview-section-box">
                                 <div class="fw-bold text-dark mb-1" style="font-size: 0.78rem;">Overview &amp; Highlights</div>
                                 <p class="text-muted mb-2" style="font-size: 0.74rem; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;" id="sidePreviewDesc"></p>
                                 <div class="d-flex flex-wrap gap-1" id="sidePreviewHighlights"></div>
                             </div>
 
-                            <div class="bg-white rounded-3 border p-2.5 d-flex flex-column gap-1.5 text-secondary">
-                                <div class="d-flex justify-content-between gap-2">
+                            <div class="side-preview-section-box d-flex flex-column gap-2 text-secondary">
+                                <div class="d-flex justify-content-between align-items-center gap-2">
                                     <span><i class="fa-regular fa-calendar text-primary me-1"></i> Est. Year</span>
                                     <strong class="text-dark" id="sidePreviewYear">2015</strong>
                                 </div>
-                                <div class="d-flex justify-content-between gap-2">
+                                <div class="d-flex justify-content-between align-items-center gap-2">
                                     <span><i class="fa-solid fa-users text-primary me-1"></i> Team Size</span>
                                     <strong class="text-dark" id="sidePreviewEmployees">5 - 10</strong>
                                 </div>
-                                <div class="d-flex justify-content-between gap-2">
+                                <div class="d-flex justify-content-between align-items-center gap-2">
                                     <span><i class="fa-solid fa-location-dot text-danger me-1"></i> Location</span>
                                     <strong class="text-dark text-end text-truncate" style="max-width: 175px;" id="sidePreviewLocation">Ahmedabad, Gujarat</strong>
                                 </div>
-                                <div class="d-flex justify-content-between gap-2">
+                                <div class="d-flex justify-content-between align-items-center gap-2">
                                     <span><i class="fa-solid fa-phone text-success me-1"></i> Phone</span>
                                     <strong class="text-dark font-mono-code" id="sidePreviewPhone">+91 9876543210</strong>
                                 </div>
-                                <div class="d-flex justify-content-between gap-2">
+                                <div class="d-flex justify-content-between align-items-center gap-2">
                                     <span><i class="fa-regular fa-envelope text-primary me-1"></i> Email</span>
                                     <strong class="text-dark text-truncate" style="max-width: 175px;" id="sidePreviewEmail">info@vcec.in</strong>
                                 </div>
                             </div>
 
                             <!-- Gallery & Video Status -->
-                            <div class="bg-white rounded-3 border p-2.5 d-flex align-items-center justify-content-between gap-2 d-none" id="sidePreviewMediaBox">
-                                <div class="d-flex align-items-center gap-1.5 flex-wrap" id="sidePreviewGalleryStrip"></div>
+                            <div class="side-preview-section-box d-flex align-items-center justify-content-between gap-2 d-none" id="sidePreviewMediaBox">
+                                <div class="d-flex align-items-center gap-2 flex-wrap" id="sidePreviewGalleryStrip"></div>
                                 <span class="badge bg-dark text-white d-none" style="font-size: 0.66rem;" id="sidePreviewVideoBadge">
                                     <i class="fa-solid fa-video me-1 text-info"></i> Video Added
                                 </span>
                             </div>
 
                             <!-- Selected Plan Footer -->
-                            <div class="bg-white rounded-3 border border-primary-subtle p-2.5 d-flex align-items-center justify-content-between">
+                            <div class="side-preview-section-box border-primary-subtle d-flex align-items-center justify-content-between">
                                 <div>
                                     <div class="text-muted" style="font-size: 0.68rem;">Selected Plan</div>
                                     <div class="fw-bold text-dark" style="font-size: 0.8rem;" id="sidePreviewPlan">Premium Listing</div>
                                 </div>
                                 <div class="text-end">
                                     <div class="text-muted" style="font-size: 0.68rem;">Payable</div>
-                                    <div class="fw-bolder text-primary font-mono-code" style="font-size: 0.92rem;" id="sidePreviewTotal">₹1,998</div>
+                                    <div class="fw-bolder text-primary font-mono-code" style="font-size: 0.94rem;" id="sidePreviewTotal">₹1,998</div>
                                 </div>
                             </div>
                         </div>
@@ -1361,12 +1373,12 @@
 
         if (mode === 'mobile') {
             frame.classList.add('mobile-mode');
-            btnMobile.className = 'btn btn-primary fw-semibold px-2.5 py-1';
-            btnDesktop.className = 'btn btn-outline-secondary fw-semibold px-2.5 py-1';
+            btnMobile.className = 'btn btn-primary fw-semibold px-2 py-1';
+            btnDesktop.className = 'btn btn-outline-secondary fw-semibold px-2 py-1';
         } else {
             frame.classList.remove('mobile-mode');
-            btnDesktop.className = 'btn btn-primary fw-semibold px-2.5 py-1';
-            btnMobile.className = 'btn btn-outline-secondary fw-semibold px-2.5 py-1';
+            btnDesktop.className = 'btn btn-primary fw-semibold px-2 py-1';
+            btnMobile.className = 'btn btn-outline-secondary fw-semibold px-2 py-1';
         }
     }
 
