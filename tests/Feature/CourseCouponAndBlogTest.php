@@ -115,6 +115,10 @@ class CourseCouponAndBlogTest extends TestCase
         $indexResponse = $this->get(route('admin.cms.index'));
         $indexResponse->assertStatus(200);
         $indexResponse->assertSee($post->title);
+        $indexResponse->assertSee(route('blog.show', $post->slug), false);
+        $indexResponse->assertSee(route('admin.cms.edit', $post->id), false);
+        $indexResponse->assertDontSee('01 Oct 2026 - 31 Oct 2026');
+        $indexResponse->assertDontSee('>25</a>', false);
 
         // CMS Create Form
         $createResponse = $this->get(route('admin.cms.create'));
@@ -168,10 +172,25 @@ class CourseCouponAndBlogTest extends TestCase
         \Illuminate\Support\Facades\DB::table('uploaded_assets')->where('path', $created->featured_image)->delete();
         $created->delete();
 
-        // CMS Edit Form
+        // CMS Edit Form & Update
         $editResponse = $this->get(route('admin.cms.edit', $post->id));
         $editResponse->assertStatus(200);
         $editResponse->assertSee('Edit Blog Post');
         $editResponse->assertSee($post->title);
+        $editResponse->assertSee('Save Changes');
+
+        $originalTitle = $post->title;
+        $updateResponse = $this->put(route('admin.cms.update', $post->id), [
+            'title'    => $originalTitle . ' Updated',
+            'slug'     => $post->slug,
+            'content'  => $post->content,
+            'category' => $post->category,
+            'status'   => $post->status,
+        ]);
+        $updateResponse->assertRedirect(route('admin.cms.index'));
+        $this->assertDatabaseHas('posts', ['id' => $post->id, 'title' => $originalTitle . ' Updated']);
+
+        // Restore original title so shared test state stays clean
+        $post->update(['title' => $originalTitle]);
     }
 }

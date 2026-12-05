@@ -308,7 +308,7 @@
 
                     <div class="row g-2" style="font-size: 0.8rem;">
                         @php
-                            $catList = ['Technology', 'Business', 'Marketing', 'Education', 'Tutorials', 'Career', 'News & Updates', 'Others'];
+                            $catList = $categories->pluck('name')->merge(['Tutorials', 'News & Updates', 'Others'])->unique()->values();
                             $currentCat = old('category', $post->category);
                         @endphp
                         @foreach($catList as $catItem)

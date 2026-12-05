@@ -27,7 +27,7 @@ class AdminCmsController extends Controller
 
         $showDummy = config('marketplace.show_dummy_data', false);
 
-        $query = Post::latest('published_at');
+        $query = Post::orderByRaw('COALESCE(published_at, created_at) DESC')->orderByDesc('id');
 
         // Tab Filter
         if ($tab === 'published') {
@@ -64,88 +64,68 @@ class AdminCmsController extends Controller
             $query->where('status', $statusFilter);
         }
 
-        $dbPosts = $query->get();
-
         if ($showDummy && Post::count() === 0) {
             (new \Database\Seeders\PostSeeder())->run();
-            $dbPosts = $query->get();
         }
 
-        if (!$showDummy && Post::count() === 0) {
-            $posts = collect();
-        } else {
-            $posts = $dbPosts;
-        }
+        $perPage = in_array((int) $request->query('per_page', 10), [10, 25, 50], true)
+            ? (int) $request->query('per_page', 10)
+            : 10;
 
-        if ($showDummy) {
-            $stats = [
-                'total_posts'     => '248',
-                'posts_growth'    => '↑ 18%',
-                'posts_sub'       => '+36 this month',
-                'total_views'     => '1,24,560',
-                'views_growth'    => '↑ 32%',
-                'views_sub'       => '+28,400 this month',
-                'unique_visitors' => '42,380',
-                'visitors_growth' => '↑ 26%',
-                'visitors_sub'    => '+8,920 this month',
-                'total_comments'  => '860',
-                'comments_growth' => '↑ 14%',
-                'comments_sub'    => '+105 this month',
-            ];
+        $posts = $query->paginate($perPage)->withQueryString();
 
-            $counts = [
-                'all'       => 248,
-                'published' => 186,
-                'drafts'    => 32,
-                'scheduled' => 14,
-                'pages'     => 28,
-            ];
-        } else {
-            $totalCount = Post::count();
-            $pubCount   = Post::where('status', 'Published')->count();
-            $draftCount = Post::where('status', 'Draft')->count();
-            $schedCount = Post::where('status', 'Scheduled')->count();
-            $pageCount  = Post::where('type', 'Page')->count();
+        $totalCount = Post::count();
+        $pubCount   = Post::where('status', 'Published')->count();
+        $draftCount = Post::where('status', 'Draft')->count();
+        $schedCount = Post::where('status', 'Scheduled')->count();
+        $pageCount  = Post::where('type', 'Page')->count();
+        $totalViews = (int) Post::sum('views');
+        $commentCount = \App\Models\PostComment::count();
 
-            $stats = [
-                'total_posts'     => number_format($totalCount),
-                'posts_growth'    => '↑ 0%',
-                'posts_sub'       => '+' . Post::where('created_at', '>=', now()->startOfMonth())->count() . ' this month',
-                'total_views'     => number_format(Post::sum('views')),
-                'views_growth'    => '↑ 0%',
-                'views_sub'       => '0 this month',
-                'unique_visitors' => number_format(round(Post::sum('views') * 0.35)),
-                'visitors_growth' => '↑ 0%',
-                'visitors_sub'    => '0 this month',
-                'total_comments'  => number_format(\App\Models\PostComment::count()),
-                'comments_growth' => '↑ 0%',
-                'comments_sub'    => '0 this month',
-            ];
+        $stats = [
+            'total_posts'     => number_format($totalCount),
+            'published_posts' => number_format($pubCount),
+            'total_views'     => number_format($totalViews),
+            'total_comments'  => number_format($commentCount),
+            'draft_scheduled' => number_format($draftCount + $schedCount),
+        ];
 
-            $counts = [
-                'all'       => $totalCount,
-                'published' => $pubCount,
-                'drafts'    => $draftCount,
-                'scheduled' => $schedCount,
-                'pages'     => $pageCount,
-            ];
-        }
+        $counts = [
+            'all'       => $totalCount,
+            'published' => $pubCount,
+            'drafts'    => $draftCount,
+            'scheduled' => $schedCount,
+            'pages'     => $pageCount,
+        ];
 
-        $categories = Category::all();
-        $recentPosts = Post::latest('published_at')->take(3)->get();
+        $categoryPostCounts = Post::selectRaw('category, COUNT(*) as total')
+            ->groupBy('category')
+            ->pluck('total', 'category');
+
+        $categories = Category::all()->map(function ($cat) use ($categoryPostCounts) {
+            $cat->posts_count = (int) ($categoryPostCounts[$cat->name] ?? 0);
+            return $cat;
+        });
+
+        $authors = Post::whereNotNull('author_name')
+            ->where('author_name', '!=', '')
+            ->distinct()
+            ->orderBy('author_name')
+            ->pluck('author_name');
 
         return view('admin.cms.index', [
             'posts'          => $posts,
             'stats'          => $stats,
             'counts'         => $counts,
             'categories'     => $categories,
-            'recentPosts'    => $recentPosts,
+            'authors'        => $authors,
             'currentTab'     => $tab,
             'search'         => $search,
             'typeFilter'     => $typeFilter,
             'categoryFilter' => $categoryFilter,
             'authorFilter'   => $authorFilter,
             'statusFilter'   => $statusFilter,
+            'perPage'        => $perPage,
         ]);
     }
 

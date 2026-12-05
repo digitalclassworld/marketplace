@@ -83,7 +83,7 @@
                 </div>
 
                 <div class="pt-3 border-top d-flex align-items-center justify-content-between">
-                    <div class="d-flex align-items-center gap-2.5">
+                    <div class="d-flex align-items-center gap-2">
                         <img src="{{ $featuredPost->author_avatar_url }}" alt="{{ $featuredPost->author_name }}" class="rounded-circle" style="width: 38px; height: 38px; object-fit: cover;" onerror="this.onerror=null;this.src='https://ui-avatars.com/api/?name={{ urlencode($featuredPost->author_name ?: 'Admin') }}&background=0066ff&color=fff&size=100&bold=true';">
                         <div>
                             <div class="fw-semibold small text-dark">{{ $featuredPost->author_name }}</div>
@@ -252,7 +252,7 @@
                 </h3>
                 <div class="d-flex flex-column gap-3">
                     @foreach($popularPosts as $index => $pop)
-                    <div class="d-flex gap-2.5 align-items-center">
+                    <div class="d-flex gap-3 align-items-center">
                         <span class="badge bg-primary-subtle text-primary fw-bold rounded-3 d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width: 34px; height: 34px; font-size: 0.85rem; white-space: nowrap;">
                             {{ sprintf('%02d', $index + 1) }}
                         </span>
