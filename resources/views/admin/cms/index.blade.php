@@ -200,7 +200,7 @@
                     </div>
                 </div>
                 <h2 class="h3 fw-bold text-dark mb-1">{{ $stats['total_views'] ?? '0' }}</h2>
-                <span class="text-muted small">{{ $stats['views_today'] ?? '0' }} unique {{ ($stats['views_today'] ?? '0') === '1' ? 'view' : 'views' }} today</span>
+                <span class="text-muted small">Across all articles</span>
             </div>
         </div>
 

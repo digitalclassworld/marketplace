@@ -6,6 +6,7 @@ use App\Models\Category;
 use App\Models\Post;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
@@ -160,10 +161,14 @@ class BlogController extends Controller
             return;
         }
 
-        $user = auth()->user();
-        if ($user && in_array($user->role, ['admin', 'superadmin'], true)) {
-            return;
+        $adminUser = Auth::guard('admin')->user();
+        $webUser = Auth::guard('web')->user();
+        foreach ([$adminUser, $webUser] as $authUser) {
+            if ($authUser && (in_array($authUser->role, ['admin', 'superadmin'], true) || (method_exists($authUser, 'isSuperAdmin') && $authUser->isSuperAdmin()))) {
+                return;
+            }
         }
+        $user = $webUser;
 
         // Ignore link/browser prefetches and automated bots/CLI tools
         if (

@@ -113,6 +113,16 @@ class CourseCouponAndBlogTest extends TestCase
         $this->get(route('blog.show', ['slug' => $post->slug, 'preview' => 1]))->assertStatus(200);
         $this->assertSame(0, (int) $post->fresh()->views);
 
+        // 1b. Super Admin authenticated on 'admin' guard visiting directly without ?preview=1 must not increment views
+        $superAdmin = \App\Models\User::where('role', 'superadmin')->first()
+            ?: \App\Models\User::factory()->create(['role' => 'superadmin', 'email' => 'sa_view_' . uniqid() . '@example.com']);
+        $this->actingAs($superAdmin, 'admin')
+            ->withHeaders(['User-Agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/130.0.0.0'])
+            ->get(route('blog.show', $post->slug))
+            ->assertStatus(200);
+        $this->assertSame(0, (int) $post->fresh()->views);
+        \Illuminate\Support\Facades\Auth::guard('admin')->logout();
+
         // 2. Bot / CLI User-Agent must not increment views
         $this->withHeaders(['User-Agent' => 'curl/8.4.0'])
             ->get(route('blog.show', $post->slug))
