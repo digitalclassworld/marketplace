@@ -83,6 +83,16 @@ class CourseCouponAndBlogTest extends TestCase
         $showResponse = $this->get(route('blog.show', $post->slug));
         $showResponse->assertStatus(200);
         $showResponse->assertSee($post->title);
+        $showResponse->assertDontSee('Content Editor & Educational Researcher at Digital Class Educational World.');
+
+        // Missing local upload must fall back to neutral SVG placeholder, never unrelated Unsplash stock photo
+        $post->update(['featured_image' => 'uploads/blog/missing-test-file.png']);
+        $post->refresh();
+        $this->assertTrue($post->has_missing_upload);
+        $this->assertStringStartsWith('data:image/svg+xml', $post->featured_image_url);
+        $missingShow = $this->get(route('blog.show', $post->slug));
+        $missingShow->assertStatus(200);
+        $missingShow->assertDontSee('images.unsplash.com/photo-1522202176988-66273c2fd55f');
     }
 
     public function test_admin_cms_routes(): void
@@ -114,6 +124,8 @@ class CourseCouponAndBlogTest extends TestCase
         $createResponse->assertSee('function generateSlugFromTitle', false);
         $createResponse->assertSee('function previewSelectedImage', false);
         $createResponse->assertSee('function submitPostWithStatus', false);
+        $createResponse->assertDontSee('photo-1522202176988-66273c2fd55f');
+        $createResponse->assertDontSee('AI,Students,Education,Productivity,Tools');
 
         // CMS Store with uploaded image & auto-generated slug
         $tinyPng = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==');
@@ -135,10 +147,14 @@ class CourseCouponAndBlogTest extends TestCase
         $this->assertNotNull($created);
         $this->assertStringStartsWith('uploads/blog/', $created->featured_image);
         $this->assertStringStartsWith('/uploads/blog/', $created->featured_image_url);
+        $this->assertTrue(\Illuminate\Support\Facades\DB::table('uploaded_assets')->where('path', $created->featured_image)->exists());
 
-        // Also verify fallback route serves from persistent storage even if public copy is removed
+        // Verify fallback route serves from DB even if BOTH public and storage files are removed (e.g. container rebuild)
         if (file_exists(public_path($created->featured_image))) {
             @unlink(public_path($created->featured_image));
+        }
+        if (file_exists(storage_path('app/public/' . $created->featured_image))) {
+            @unlink(storage_path('app/public/' . $created->featured_image));
         }
         $uploadServeResponse = $this->get('/' . $created->featured_image);
         $uploadServeResponse->assertStatus(200);
@@ -149,6 +165,7 @@ class CourseCouponAndBlogTest extends TestCase
         if (file_exists(storage_path('app/public/' . $created->featured_image))) {
             @unlink(storage_path('app/public/' . $created->featured_image));
         }
+        \Illuminate\Support\Facades\DB::table('uploaded_assets')->where('path', $created->featured_image)->delete();
         $created->delete();
 
         // CMS Edit Form

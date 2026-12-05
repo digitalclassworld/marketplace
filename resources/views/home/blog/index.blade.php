@@ -56,7 +56,7 @@
         <div class="row g-0">
             <div class="col-lg-7 position-relative">
                 <a href="{{ route('blog.show', $featuredPost->slug) }}">
-                    <img src="{{ $featuredPost->featured_image_url }}" alt="{{ $featuredPost->title }}" class="img-fluid w-100 h-100 object-fit-cover" style="min-height: 320px; max-height: 420px;" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=1200&auto=format&fit=crop&q=80';">
+                    <img src="{{ $featuredPost->featured_image_url }}" alt="{{ $featuredPost->title }}" class="img-fluid w-100 h-100 object-fit-cover" style="min-height: 320px; max-height: 420px;" onerror="this.onerror=null;this.src='{{ \App\Models\Post::placeholderSvg($featuredPost->title, $featuredPost->category) }}';">
                 </a>
                 <span class="badge bg-primary position-absolute top-0 start-0 m-3 px-3 py-2 rounded-pill shadow-sm fs-7">
                     <i class="fa-solid fa-star me-1 text-warning"></i> Featured Article
@@ -154,7 +154,7 @@
                         <div class="card h-100 border-0 shadow-sm rounded-4 bg-white hover-lift transition-all">
                             <div class="position-relative rounded-top-4 overflow-hidden">
                                 <a href="{{ route('blog.show', $post->slug) }}">
-                                    <img src="{{ $post->featured_image_url }}" alt="{{ $post->title }}" class="w-100 object-fit-cover" style="height: 190px;" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=1200&auto=format&fit=crop&q=80';">
+                                    <img src="{{ $post->featured_image_url }}" alt="{{ $post->title }}" class="w-100 object-fit-cover" style="height: 190px;" onerror="this.onerror=null;this.src='{{ \App\Models\Post::placeholderSvg($post->title, $post->category) }}';">
                                 </a>
                                 <span class="badge bg-white text-dark shadow-sm position-absolute top-0 start-0 m-2.5 px-2.5 py-1 rounded-pill small fw-semibold">
                                     {{ $post->category }}
@@ -244,6 +244,7 @@
 
         <!-- Right Sidebar (4 cols) -->
         <div class="col-lg-4">
+            @if($popularPosts->count() > 0)
             <!-- Popular Articles -->
             <div class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white">
                 <h3 class="h6 fw-bold text-dark mb-3 pb-2 border-bottom d-flex align-items-center gap-2">
@@ -256,7 +257,7 @@
                             {{ sprintf('%02d', $index + 1) }}
                         </span>
                         <a href="{{ route('blog.show', $pop->slug) }}" class="flex-shrink-0">
-                            <img src="{{ $pop->featured_image_url }}" alt="{{ $pop->title }}" class="rounded-3 object-fit-cover" style="width: 64px; height: 50px;" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=400&auto=format&fit=crop&q=80';">
+                            <img src="{{ $pop->featured_image_url }}" alt="{{ $pop->title }}" class="rounded-3 object-fit-cover" style="width: 64px; height: 50px;" onerror="this.onerror=null;this.src='{{ \App\Models\Post::placeholderSvg($pop->title, $pop->category) }}';">
                         </a>
                         <div class="flex-grow-1 overflow-hidden">
                             <h4 class="small fw-semibold mb-1 text-truncate">
@@ -274,7 +275,9 @@
                     @endforeach
                 </div>
             </div>
+            @endif
 
+            @if($categories->count() > 0)
             <!-- Browse by Categories -->
             <div class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white">
                 <h3 class="h6 fw-bold text-dark mb-3 pb-2 border-bottom d-flex align-items-center gap-2">
@@ -284,28 +287,12 @@
                     @foreach($categories as $cat)
                     <a href="{{ route('blog.index', ['category' => $cat->name]) }}" class="d-flex align-items-center justify-content-between p-2 rounded-3 text-decoration-none text-dark hover-bg-light transition-all {{ $selectedCat === $cat->name ? 'bg-primary-subtle text-primary fw-semibold' : '' }}">
                         <span class="small">{{ $cat->name }}</span>
-                        <span class="badge bg-light text-muted rounded-pill small">{{ $cat->posts_count ?? $cat->posts()->where('status', 'Published')->count() }}</span>
+                        <span class="badge bg-light text-muted rounded-pill small">{{ $cat->posts_count ?? 0 }}</span>
                     </a>
                     @endforeach
                 </div>
             </div>
-
-            <!-- Newsletter Card -->
-            <div class="card border-0 shadow-sm rounded-4 p-4 text-white position-relative overflow-hidden" style="background: linear-gradient(135deg, #0066ff 0%, #0044bb 100%);">
-                <div class="position-relative z-1">
-                    <div class="d-inline-flex align-items-center justify-content-center bg-white text-primary rounded-circle mb-3" style="width: 44px; height: 44px;">
-                        <i class="fa-regular fa-envelope fs-5"></i>
-                    </div>
-                    <h3 class="h6 fw-bold mb-1">Stay Ahead in Education & Tech</h3>
-                    <p class="small text-white-50 mb-3">Get the latest student guides, teacher tools & digital strategies delivered to your inbox every week.</p>
-                    <form onsubmit="event.preventDefault(); alert('Thank you for subscribing to Digital Class newsletter!'); this.reset();" class="d-flex flex-column gap-2">
-                        <input type="email" required placeholder="Enter your email" class="form-control form-control-sm border-0 rounded-3 py-2 px-3 text-dark bg-white" style="font-size: 0.85rem;">
-                        <button type="submit" class="btn btn-warning btn-sm rounded-3 fw-bold py-2 text-dark">
-                            Subscribe Now <i class="fa-solid fa-paper-plane ms-1"></i>
-                        </button>
-                    </form>
-                </div>
-            </div>
+            @endif
         </div>
     </div>
 </div>

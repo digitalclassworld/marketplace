@@ -78,7 +78,7 @@
 
             <!-- Featured Image -->
             <div class="card border-0 shadow-sm rounded-4 overflow-hidden mb-4 bg-white">
-                <img src="{{ $post->featured_image_url }}" alt="{{ $post->title }}" class="w-100 object-fit-cover" style="max-height: 440px;" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=1200&auto=format&fit=crop&q=80';">
+                <img src="{{ $post->featured_image_url }}" alt="{{ $post->title }}" class="w-100 object-fit-cover" style="max-height: 440px;" onerror="this.onerror=null;this.src='{{ \App\Models\Post::placeholderSvg($post->title, $post->category) }}';">
             </div>
 
             <!-- Article Body Content -->
@@ -113,9 +113,9 @@
                     <div>
                         <div class="d-flex align-items-center gap-2">
                             <h3 class="h6 fw-bold text-dark mb-0">{{ $post->author_name }}</h3>
-                            <span class="badge bg-primary-subtle text-primary rounded-pill small" style="font-size: 0.65rem;">Author</span>
+                            <span class="badge bg-primary-subtle text-primary rounded-pill small" style="font-size: 0.65rem;">{{ $post->author_role ?: 'Author' }}</span>
                         </div>
-                        <p class="text-muted small mb-0 mt-1">Content Editor & Educational Researcher at Digital Class Educational World.</p>
+                        <p class="text-muted small mb-0 mt-1">Published {{ $post->published_at ? $post->published_at->format('M d, Y') : 'Recently' }} in {{ $post->category }}</p>
                     </div>
                 </div>
             </div>
@@ -172,11 +172,11 @@
                         <div class="row g-3 mb-3">
                             <div class="col-md-6">
                                 <label class="form-label small fw-semibold text-dark">Your Name <span class="text-danger">*</span></label>
-                                <input type="text" name="name" required class="form-control form-control-sm bg-light" placeholder="e.g. Rahul Sharma">
+                                <input type="text" name="name" required class="form-control form-control-sm bg-light" placeholder="Enter your name">
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label small fw-semibold text-dark">Your Email <span class="text-danger">*</span></label>
-                                <input type="email" name="email" required class="form-control form-control-sm bg-light" placeholder="e.g. rahul@example.com">
+                                <input type="email" name="email" required class="form-control form-control-sm bg-light" placeholder="Enter your email">
                             </div>
                             <div class="col-12">
                                 <label class="form-label small fw-semibold text-dark">Your Comment <span class="text-danger">*</span></label>
@@ -246,6 +246,7 @@
                 </div>
             </div>
 
+            @if($categories->count() > 0)
             <!-- Categories Widget -->
             <div class="card border-0 shadow-sm rounded-4 p-4 mb-4 bg-white">
                 <h3 class="h6 fw-bold text-dark mb-3 pb-2 border-bottom d-flex align-items-center gap-2">
@@ -255,11 +256,12 @@
                     @foreach($categories as $cat)
                     <a href="{{ route('blog.index', ['category' => $cat->name]) }}" class="d-flex align-items-center justify-content-between p-2 rounded-3 text-decoration-none text-dark hover-bg-light transition-all {{ $post->category === $cat->name ? 'bg-primary-subtle text-primary fw-semibold' : '' }}">
                         <span class="small">{{ $cat->name }}</span>
-                        <span class="badge bg-light text-muted rounded-pill small">{{ $cat->posts_count ?? $cat->posts()->where('status', 'Published')->count() }}</span>
+                        <span class="badge bg-light text-muted rounded-pill small">{{ $cat->posts_count ?? 0 }}</span>
                     </a>
                     @endforeach
                 </div>
             </div>
+            @endif
 
             <!-- CTA Card -->
             <div class="card border-0 shadow-sm rounded-4 p-4 text-center bg-white">

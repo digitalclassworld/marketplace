@@ -46,7 +46,24 @@ class BlogController extends Controller
             ->latest('published_at')
             ->first() ?? Post::where('status', 'Published')->first();
 
-        $categories = Category::all();
+        $categoryPostCounts = Post::where('status', 'Published')
+            ->selectRaw('category, COUNT(*) as total')
+            ->groupBy('category')
+            ->pluck('total', 'category');
+
+        $categories = Category::all()->map(function ($cat) use ($categoryPostCounts) {
+            $cat->posts_count = (int) ($categoryPostCounts[$cat->name] ?? 0);
+            return $cat;
+        })->filter(fn ($cat) => $cat->posts_count > 0 || (!empty($category) && $cat->name === $category))->values();
+
+        foreach ($categoryPostCounts as $catName => $catTotal) {
+            if ($catTotal > 0 && !$categories->contains('name', $catName)) {
+                $extraCat = new Category(['name' => $catName, 'slug' => \Illuminate\Support\Str::slug($catName)]);
+                $extraCat->posts_count = (int) $catTotal;
+                $categories->push($extraCat);
+            }
+        }
+
         $recentPosts = Post::where('status', 'Published')->latest('published_at')->take(4)->get();
         $popularPosts = Post::where('status', 'Published')->orderByDesc('views')->take(4)->get();
 
@@ -85,7 +102,23 @@ class BlogController extends Controller
                 ->get();
         }
 
-        $categories = Category::all();
+        $categoryPostCounts = Post::where('status', 'Published')
+            ->selectRaw('category, COUNT(*) as total')
+            ->groupBy('category')
+            ->pluck('total', 'category');
+
+        $categories = Category::all()->map(function ($cat) use ($categoryPostCounts, $post) {
+            $cat->posts_count = (int) ($categoryPostCounts[$cat->name] ?? 0);
+            return $cat;
+        })->filter(fn ($cat) => $cat->posts_count > 0 || $cat->name === $post->category)->values();
+
+        foreach ($categoryPostCounts as $catName => $catTotal) {
+            if ($catTotal > 0 && !$categories->contains('name', $catName)) {
+                $extraCat = new Category(['name' => $catName, 'slug' => \Illuminate\Support\Str::slug($catName)]);
+                $extraCat->posts_count = (int) $catTotal;
+                $categories->push($extraCat);
+            }
+        }
 
         return view('home.blog.show', [
             'post'         => $post,

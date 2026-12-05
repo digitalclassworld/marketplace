@@ -201,7 +201,7 @@ class AdminCmsController extends Controller
             $tags = array_values(array_filter(array_map('trim', explode(',', $tags))));
         }
 
-        // Featured image upload handling
+        // Featured image upload handling (no fake stock fallback if omitted)
         $featuredImage = null;
         if ($request->hasFile('featured_image_file') && $request->file('featured_image_file')->isValid()) {
             $file = $request->file('featured_image_file');
@@ -210,9 +210,15 @@ class AdminCmsController extends Controller
             $featuredImage = \App\Support\PersistentUpload::save($file, 'blog', $fileName);
         } elseif ($request->filled('featured_image')) {
             $featuredImage = $request->input('featured_image');
-        } else {
-            $featuredImage = 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=1200&auto=format&fit=crop&q=80';
         }
+
+        $authorUser = auth()->user();
+        $authorRole = match ($authorUser?->role) {
+            'superadmin' => 'Super Admin',
+            'admin'      => 'Admin',
+            'seller'     => 'Educator / Seller',
+            default      => 'Author',
+        };
 
         $post = Post::create([
             'title'            => $request->input('title'),
@@ -222,17 +228,17 @@ class AdminCmsController extends Controller
             'featured_image'   => $featuredImage,
             'type'             => $request->input('type', 'Blog'),
             'category'         => $request->input('category', 'Technology'),
-            'author_name'      => auth()->user()?->name ?? 'Admin',
-            'author_avatar'    => auth()->user()?->avatar ?? 'https://ui-avatars.com/api/?name=Admin&background=0066ff&color=fff',
-            'author_role'      => 'Super Admin',
+            'author_name'      => $authorUser?->name ?? 'Admin',
+            'author_avatar'    => $authorUser?->avatar,
+            'author_role'      => $authorRole,
             'status'           => $status,
             'published_at'     => $publishedAt,
             'allow_comments'   => $request->boolean('allow_comments', true),
             'is_featured'      => $request->boolean('is_featured', false),
-            'tags'             => $tags ?: ['AI', 'Education', 'Productivity'],
+            'tags'             => $tags ?: [],
             'meta_title'       => $request->input('meta_title') ?: ($request->input('title') . ' | Digital Class'),
             'meta_description' => $request->input('meta_description') ?: Str::limit(strip_tags($request->input('excerpt')), 160),
-            'focus_keyword'    => $request->input('focus_keyword', 'AI tools for students'),
+            'focus_keyword'    => $request->input('focus_keyword'),
             'views'            => 0,
         ]);
 
@@ -287,13 +293,15 @@ class AdminCmsController extends Controller
             $tags = array_values(array_filter(array_map('trim', explode(',', $tags))));
         }
 
-        // Handle file upload
+        // Handle file upload or explicit image removal
         $featuredImage = $post->featured_image;
         if ($request->hasFile('featured_image_file') && $request->file('featured_image_file')->isValid()) {
             $file = $request->file('featured_image_file');
             $baseName = Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)) ?: 'blog-image';
             $fileName = time() . '_' . $baseName . '.' . $file->getClientOriginalExtension();
             $featuredImage = \App\Support\PersistentUpload::save($file, 'blog', $fileName);
+        } elseif ($request->boolean('remove_featured_image')) {
+            $featuredImage = null;
         } elseif ($request->filled('featured_image')) {
             $featuredImage = $request->input('featured_image');
         }
@@ -310,7 +318,7 @@ class AdminCmsController extends Controller
             'published_at'     => $publishedAt,
             'allow_comments'   => $request->boolean('allow_comments', true),
             'is_featured'      => $request->boolean('is_featured', false),
-            'tags'             => $tags ?: $post->tags,
+            'tags'             => $request->has('tags') ? ($tags ?? []) : $post->tags,
             'meta_title'       => $request->input('meta_title') ?: ($request->input('title') . ' | Digital Class'),
             'meta_description' => $request->input('meta_description') ?: Str::limit(strip_tags($request->input('excerpt')), 160),
             'focus_keyword'    => $request->input('focus_keyword', $post->focus_keyword),

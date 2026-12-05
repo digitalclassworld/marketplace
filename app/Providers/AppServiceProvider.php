@@ -137,6 +137,32 @@ class AppServiceProvider extends ServiceProvider
                         'AutoCare Service Center',
                     ])->delete();
                 }
+
+                // Purge seeded demo blog posts & static category counts when dummy data is disabled
+                if (!config('marketplace.show_dummy_data') && \Illuminate\Support\Facades\Schema::hasTable('posts')) {
+                    $seededBlogSlugs = [
+                        'top-10-ai-tools-for-students-2026',
+                        'start-computer-institute-2026',
+                        'digital-marketing-career-guide',
+                        'online-vs-offline-classes',
+                        'top-5-skills-job-2026',
+                        'institute-erp-benefits',
+                        'free-ai-tools-teachers',
+                        'diwali-special-online-courses',
+                        'choose-right-course-10th-12th',
+                        'future-of-ai-in-education',
+                    ];
+                    $seededIds = \App\Models\Post::whereIn('slug', $seededBlogSlugs)->pluck('id');
+                    if ($seededIds->isNotEmpty()) {
+                        if (\Illuminate\Support\Facades\Schema::hasTable('post_comments')) {
+                            \App\Models\PostComment::whereIn('post_id', $seededIds)->delete();
+                        }
+                        \App\Models\Post::whereIn('id', $seededIds)->delete();
+                    }
+                    if (\Illuminate\Support\Facades\Schema::hasTable('categories')) {
+                        \App\Models\Category::where('count', '>', 0)->update(['count' => 0]);
+                    }
+                }
             }
         } catch (\Throwable $e) {
             // Ignore during early migrations or db failures

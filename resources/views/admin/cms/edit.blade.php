@@ -265,7 +265,14 @@
                 <div class="cms-form-card mb-3">
                     <h6 class="fw-bold text-dark mb-2.5 fs-6">Featured Image</h6>
                     <input type="hidden" name="featured_image" id="featuredImageUrl" value="{{ old('featured_image', $post->featured_image) }}">
+                    <input type="hidden" name="remove_featured_image" id="removeFeaturedImageInput" value="0">
                     <input type="file" name="featured_image_file" id="featuredImageFileInput" class="d-none" accept="image/*" onchange="previewSelectedImage(this)">
+
+                    @if($post->has_missing_upload)
+                        <div class="alert alert-warning py-2 px-2.5 small mb-2" style="font-size: 0.72rem;">
+                            <i class="fa-solid fa-triangle-exclamation me-1"></i> Previously uploaded image file is missing on server storage. Please re-upload it below so it stays permanently saved.
+                        </div>
+                    @endif
 
                     {{-- Image Preview (Clickable to upload) --}}
                     <label for="featuredImageFileInput" class="position-relative mb-2 rounded-3 overflow-hidden border d-block" style="cursor: pointer;" title="Click to upload featured image">
@@ -289,7 +296,7 @@
 
                     <div class="text-muted" style="font-size: 0.7rem;">
                         Recommended: 1200 x 630 px (JPG/PNG/WebP)<br>
-                        Selected: <span class="font-monospace text-secondary" id="selectedImageFileName">{{ basename($post->featured_image ?: 'default.jpg') }}</span>
+                        Selected: <span class="font-monospace text-secondary" id="selectedImageFileName">{{ $post->featured_image ? basename($post->featured_image) : 'None' }}</span>
                     </div>
                 </div>
 
@@ -441,11 +448,15 @@
         updateUrlPreview(slug);
     }
 
+    const defaultPreviewPlaceholder = {{ \Illuminate\Support\Js::from(\App\Models\Post::placeholderSvg($post->title ?? 'Upload Featured Image', $post->category ?? 'Blog Cover')) }};
+
     function previewSelectedImage(input) {
         if (input.files && input.files[0]) {
             const reader = new FileReader();
             reader.onload = function(e) {
                 document.getElementById('imagePreview').src = e.target.result;
+                const rmInput = document.getElementById('removeFeaturedImageInput');
+                if (rmInput) rmInput.value = '0';
                 const filenameEl = document.getElementById('selectedImageFileName');
                 if (filenameEl) filenameEl.textContent = input.files[0].name;
             };
@@ -458,6 +469,8 @@
         if (url && url.trim()) {
             const fileInput = document.getElementById('featuredImageFileInput');
             if (fileInput) fileInput.value = '';
+            const rmInput = document.getElementById('removeFeaturedImageInput');
+            if (rmInput) rmInput.value = '0';
             document.getElementById('featuredImageUrl').value = url.trim();
             document.getElementById('imagePreview').src = url.trim();
             const filenameEl = document.getElementById('selectedImageFileName');
@@ -469,7 +482,9 @@
         const fileInput = document.getElementById('featuredImageFileInput');
         if (fileInput) fileInput.value = '';
         document.getElementById('featuredImageUrl').value = '';
-        document.getElementById('imagePreview').src = 'https://placehold.co/1200x630?text=Upload+Featured+Image';
+        const rmInput = document.getElementById('removeFeaturedImageInput');
+        if (rmInput) rmInput.value = '1';
+        document.getElementById('imagePreview').src = defaultPreviewPlaceholder;
         const filenameEl = document.getElementById('selectedImageFileName');
         if (filenameEl) filenameEl.textContent = 'None';
     }

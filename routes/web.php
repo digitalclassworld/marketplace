@@ -518,7 +518,7 @@ Route::prefix('admin')->name('admin.')->middleware(['superadmin'])->group(functi
     Route::get('/module/{module}', [AdminDashboardController::class, 'comingSoon'])->name('coming-soon');
 });
 
-// Fallback route to serve uploaded media from persistent storage if public/uploads was cleared on redeploy
+// Fallback route to serve uploaded media from persistent storage or DB if public/uploads was cleared on redeploy
 Route::get('/uploads/{folder}/{filename}', function (string $folder, string $filename) {
     $folder = basename($folder);
     $filename = basename($filename);
@@ -534,6 +534,13 @@ Route::get('/uploads/{folder}/{filename}', function (string $folder, string $fil
         }
         @copy($storageFile, $publicFile);
         return response()->file($storageFile);
+    }
+    $asset = \App\Support\PersistentUpload::findAsset("uploads/{$folder}/{$filename}");
+    if ($asset !== null) {
+        return response($asset['binary'], 200, [
+            'Content-Type'  => $asset['mime_type'],
+            'Cache-Control' => 'public, max-age=31536000',
+        ]);
     }
     abort(404);
 })->where(['folder' => '[A-Za-z0-9_-]+', 'filename' => '[A-Za-z0-9._-]+'])->name('uploads.serve');

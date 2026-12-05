@@ -15,20 +15,24 @@ class PostSeeder extends Seeder
     public function run(): void
     {
         $categories = [
-            ['name' => 'Technology', 'slug' => 'technology', 'count' => 42],
-            ['name' => 'Business',   'slug' => 'business',   'count' => 38],
-            ['name' => 'Marketing',  'slug' => 'marketing',  'count' => 36],
-            ['name' => 'Education',  'slug' => 'education',  'count' => 32],
-            ['name' => 'Career',     'slug' => 'career',     'count' => 28],
-            ['name' => 'Software',   'slug' => 'software',   'count' => 22],
-            ['name' => 'Teaching',   'slug' => 'teaching',   'count' => 18],
-            ['name' => 'Offers',     'slug' => 'offers',     'count' => 16],
-            ['name' => 'Trends',     'slug' => 'trends',     'count' => 14],
-            ['name' => 'Others',     'slug' => 'others',     'count' => 10],
+            ['name' => 'Technology', 'slug' => 'technology', 'count' => 0],
+            ['name' => 'Business',   'slug' => 'business',   'count' => 0],
+            ['name' => 'Marketing',  'slug' => 'marketing',  'count' => 0],
+            ['name' => 'Education',  'slug' => 'education',  'count' => 0],
+            ['name' => 'Career',     'slug' => 'career',     'count' => 0],
+            ['name' => 'Software',   'slug' => 'software',   'count' => 0],
+            ['name' => 'Teaching',   'slug' => 'teaching',   'count' => 0],
+            ['name' => 'Offers',     'slug' => 'offers',     'count' => 0],
+            ['name' => 'Trends',     'slug' => 'trends',     'count' => 0],
+            ['name' => 'Others',     'slug' => 'others',     'count' => 0],
         ];
 
         foreach ($categories as $cat) {
             Category::updateOrCreate(['slug' => $cat['slug']], $cat);
+        }
+
+        if (!config('marketplace.show_dummy_data')) {
+            return;
         }
 
         $posts = [

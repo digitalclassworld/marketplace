@@ -271,12 +271,12 @@
                 {{-- 1. Featured Image Card matching screenshot 2 --}}
                 <div class="cms-form-card mb-3">
                     <h6 class="fw-bold text-dark mb-2.5 fs-6">Featured Image</h6>
-                    <input type="hidden" name="featured_image" id="featuredImageUrl" value="{{ old('featured_image', 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=1200&auto=format&fit=crop&q=80') }}">
+                    <input type="hidden" name="featured_image" id="featuredImageUrl" value="{{ old('featured_image', '') }}">
                     <input type="file" name="featured_image_file" id="featuredImageFileInput" class="d-none" accept="image/*" onchange="previewSelectedImage(this)">
 
                     {{-- Image Preview (Clickable to upload) --}}
                     <label for="featuredImageFileInput" class="position-relative mb-2 rounded-3 overflow-hidden border d-block" style="cursor: pointer;" title="Click to upload featured image">
-                        <img id="imagePreview" src="{{ old('featured_image', 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=1200&auto=format&fit=crop&q=80') }}" alt="Featured Preview" class="w-100" style="height: 160px; object-fit: cover;">
+                        <img id="imagePreview" src="{{ old('featured_image') ?: \App\Models\Post::placeholderSvg('Upload Featured Image', 'Blog Cover') }}" alt="Featured Preview" class="w-100" style="height: 160px; object-fit: cover;">
                         <div class="position-absolute bottom-0 start-0 end-0 bg-dark bg-opacity-75 text-white p-2 text-center" id="imageOverlayTitle" style="font-size: 0.8rem; font-weight: 700;">
                             Blog Preview
                         </div>
@@ -296,7 +296,7 @@
 
                     <div class="text-muted" style="font-size: 0.7rem;">
                         Recommended: 1200 x 630 px (JPG/PNG/WebP)<br>
-                        Selected: <span class="font-monospace text-secondary" id="selectedImageFileName">Default placeholder</span>
+                        Selected: <span class="font-monospace text-secondary" id="selectedImageFileName">None</span>
                     </div>
                 </div>
 
@@ -359,20 +359,16 @@
                     </div>
                 </div>
 
-                {{-- 3. Tags Card matching screenshot 2 --}}
+                {{-- 3. Tags Card --}}
                 <div class="cms-form-card mb-3">
                     <h6 class="fw-bold text-dark mb-2 fs-6">Tags</h6>
-                    <input type="hidden" name="tags" id="tagsHiddenInput" value="AI,Students,Education,Productivity,Tools">
+                    <input type="hidden" name="tags" id="tagsHiddenInput" value="{{ old('tags', '') }}">
 
                     <div id="tagsContainer" class="mb-2">
-                        <span class="tag-chip">AI <span class="remove-tag" onclick="removeTag(this, 'AI')">&times;</span></span>
-                        <span class="tag-chip">Students <span class="remove-tag" onclick="removeTag(this, 'Students')">&times;</span></span>
-                        <span class="tag-chip">Education <span class="remove-tag" onclick="removeTag(this, 'Education')">&times;</span></span>
-                        <span class="tag-chip">Productivity <span class="remove-tag" onclick="removeTag(this, 'Productivity')">&times;</span></span>
-                        <span class="tag-chip">Tools <span class="remove-tag" onclick="removeTag(this, 'Tools')">&times;</span></span>
+                        {{-- Populated dynamically by JS --}}
                     </div>
 
-                    <input type="text" id="tagInput" class="form-control form-control-sm" placeholder="Type and press enter..." onkeydown="handleTagKey(event)">
+                    <input type="text" id="tagInput" class="form-control form-control-sm" placeholder="Type tag and press enter..." onkeydown="handleTagKey(event)">
                 </div>
 
                 {{-- 4. Publish Settings Card matching screenshot 2 --}}
@@ -434,7 +430,8 @@
 
 @section('scripts')
 <script>
-    let activeTags = ['AI', 'Students', 'Education', 'Productivity', 'Tools'];
+    const defaultPreviewPlaceholder = {{ \Illuminate\Support\Js::from(\App\Models\Post::placeholderSvg('Upload Featured Image', 'Blog Cover')) }};
+    let activeTags = {{ \Illuminate\Support\Js::from(array_values(array_filter(array_map('trim', explode(',', (string) old('tags', '')))))) }};
     let slugManuallyEdited = false;
     let metaTitleManuallyEdited = false;
     const blogBaseUrl = "{{ url('/blog') }}/";
@@ -553,7 +550,7 @@
         const fileInput = document.getElementById('featuredImageFileInput');
         if (fileInput) fileInput.value = '';
         document.getElementById('featuredImageUrl').value = '';
-        document.getElementById('imagePreview').src = 'https://placehold.co/1200x630?text=Upload+Featured+Image';
+        document.getElementById('imagePreview').src = defaultPreviewPlaceholder;
         const filenameEl = document.getElementById('selectedImageFileName');
         if (filenameEl) filenameEl.textContent = 'None';
     }
@@ -639,6 +636,7 @@
         if (titleEl && titleEl.value) {
             document.getElementById('titleCount').innerText = `${titleEl.value.length}/200`;
         }
+        renderTags();
         syncEditorContent();
     });
 </script>

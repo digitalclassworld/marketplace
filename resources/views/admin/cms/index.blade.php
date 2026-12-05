@@ -369,8 +369,8 @@
                                     </td>
                                     <td class="text-muted fw-semibold">{{ $post->id }}</td>
                                     <td>
-                                        <img src="{{ $post->featured_image ?: 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=120&auto=format&fit=crop&q=80' }}"
-                                             alt="Thumbnail" class="rounded border" style="width: 44px; height: 32px; object-fit: cover;">
+                                        <img src="{{ $post->featured_image_url }}"
+                                             alt="{{ $post->title }}" class="rounded border" style="width: 44px; height: 32px; object-fit: cover;">
                                     </td>
                                     <td>
                                         <div>
@@ -591,14 +591,14 @@
                 <div class="d-flex flex-column gap-2.5">
                     @foreach($recentPosts as $rp)
                         <div class="d-flex align-items-center gap-2 pb-2 border-bottom">
-                            <img src="{{ $rp->featured_image ?: 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=120&auto=format&fit=crop&q=80' }}"
-                                 alt="Thumbnail" class="rounded border" style="width: 44px; height: 36px; object-fit: cover;">
+                            <img src="{{ $rp->featured_image_url }}"
+                                 alt="{{ $rp->title }}" class="rounded border" style="width: 44px; height: 36px; object-fit: cover;">
                             <div class="overflow-hidden">
                                 <a href="{{ route('blog.show', $rp->slug) }}" target="_blank" class="fw-bold text-dark text-truncate text-decoration-none d-block" style="font-size: 0.78rem;">
                                     {{ $rp->title }}
                                 </a>
                                 <div class="text-muted" style="font-size: 0.7rem;">
-                                    {{ $rp->published_at ? $rp->published_at->format('d M Y') : '28 Oct 2026' }}
+                                    {{ $rp->published_at ? $rp->published_at->format('d M Y') : 'Draft' }}
                                 </div>
                             </div>
                         </div>
