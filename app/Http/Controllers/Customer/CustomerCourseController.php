@@ -612,7 +612,7 @@ class CustomerCourseController extends Controller
             'ownerName'        => $ownerName,
             'ownerOrg'         => $ownerOrg,
             'ownerLogo'        => $ownerLogo,
-            'digitalClassLogo' => asset('images/logo.png'),
+            'digitalClassLogo' => asset('images/logo-transparent.png'),
         ]);
     }
 

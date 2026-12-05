@@ -173,4 +173,36 @@ class StudentDashboardPanelTest extends TestCase
         $response->assertSee('Lectures Watched &amp; Curriculum Checklist', false);
         $response->assertSee('Earned Certificates &amp; Credentials', false);
     }
+
+    public function test_course_certificate_uses_transparent_logo_without_unwanted_platform_subtext_or_verify_url()
+    {
+        $course = \App\Models\Course::first();
+        if (!$course) {
+            $sellerUser = User::factory()->create(['role' => 'seller']);
+            $seller = \App\Models\Seller::create([
+                'user_id'      => $sellerUser->id,
+                'seller_code'  => 'SEL-CERT-' . uniqid(),
+                'account_type' => 'individual',
+                'status'       => 'approved',
+            ]);
+            $course = \App\Models\Course::create([
+                'seller_id' => $seller->id,
+                'title'     => 'Certificate Verify Course ' . uniqid(),
+                'slug'      => 'cert-verify-course-' . uniqid(),
+                'category'  => 'Development',
+                'price'     => 999,
+                'status'    => 'approved',
+            ]);
+        }
+
+        $certResponse = $this->actingAs($this->student, 'web')
+            ->get(route('customer.course.certificate', ['courseId' => $course->id]));
+
+        $certResponse->assertStatus(200);
+        $certResponse->assertSee('logo-transparent.png', false);
+        $certResponse->assertSee('mix-blend-mode: multiply', false);
+        $certResponse->assertDontSee('DIGITAL CLASS WORLD');
+        $certResponse->assertDontSee('Accredited E-Learning Platform');
+        $certResponse->assertDontSee('web.digitalclassworld.in/verify');
+    }
 }

@@ -539,7 +539,7 @@
                     <div class="cert-top-bar">
                         <!-- Digital Class Logo -->
                         <div class="d-flex align-items-center">
-                            <img src="{{ asset('images/logo.png') }}" alt="Digital Class Educational World" style="height: 48px; width: auto; object-fit: contain;">
+                            <img src="{{ asset('images/logo-transparent.png') }}" alt="Digital Class Educational World" style="height: 48px; width: auto; object-fit: contain; background: transparent; mix-blend-mode: multiply;">
                         </div>
 
                         <!-- Institute Crest & Name (Top Right) -->

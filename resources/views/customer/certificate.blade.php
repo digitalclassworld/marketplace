@@ -75,10 +75,12 @@
         gap: 0.85rem;
     }
     .cert-logo-digitalclass {
-        height: 46px;
+        height: 48px;
         width: auto;
-        max-width: 170px;
+        max-width: 180px;
         object-fit: contain;
+        background: transparent;
+        mix-blend-mode: multiply;
     }
     .cert-logo-owner {
         width: 48px;
@@ -427,13 +429,9 @@
                 <!-- 1. Header with TWO OFFICIAL LOGOS: Digital Class & Course Owner -->
                 <div class="cert-header-row">
                     
-                    <!-- Left: Digital Class World Official Platform Logo -->
+                    <!-- Left: Digital Class Official Platform Logo -->
                     <div class="cert-logo-box text-start">
                         <img src="{{ $digitalClassLogo }}" alt="Digital Class" class="cert-logo-digitalclass">
-                        <div>
-                            <div class="fw-bold text-dark small" style="letter-spacing: 0.5px;">DIGITAL CLASS WORLD</div>
-                            <div class="cert-logo-subtext">Accredited E-Learning Platform</div>
-                        </div>
                     </div>
 
                     <!-- Center: Official Gold Crest Emblem -->
@@ -506,9 +504,6 @@
                         </div>
                         <div class="font-monospace text-dark fw-bold" style="font-size: 0.8rem; letter-spacing: 0.5px;">
                             ID: {{ $certificateId }}
-                        </div>
-                        <div class="small text-muted" style="font-size: 0.68rem; letter-spacing: 0.5px;">
-                            web.digitalclassworld.in/verify
                         </div>
                     </div>
 
