@@ -124,4 +124,36 @@ class StudentDashboardPanelTest extends TestCase
         $sendResponse->assertRedirect();
         $sendResponse->assertSessionHas('success');
     }
+
+    public function test_my_courses_shows_wishlist_notice_when_items_wishlisted_and_highlighted_navbar_button()
+    {
+        // Home page shows highlighted My Learning button for logged-in customer
+        $homeResponse = $this->actingAs($this->student, 'web')->get(route('home'));
+        $homeResponse->assertStatus(200);
+        $homeResponse->assertSee('btn-nav-my-learning');
+        $homeResponse->assertSee('My Learning');
+
+        // Without wishlist items, no wishlist notice is shown on my-courses
+        $emptyResponse = $this->actingAs($this->student, 'web')->get(route('customer.my-courses'));
+        $emptyResponse->assertStatus(200);
+        $emptyResponse->assertDontSee('Already Added to Your Wishlist');
+
+        // With wishlist items, my-courses shows the wishlist notice
+        $wishlistResponse = $this->actingAs($this->student, 'web')
+            ->withSession([
+                'wishlist' => [
+                    99 => [
+                        'id'    => 99,
+                        'title' => 'Python Mastery Bootcamp',
+                        'type'  => 'Course',
+                        'price' => 1499,
+                    ],
+                ],
+            ])
+            ->get(route('customer.my-courses'));
+
+        $wishlistResponse->assertStatus(200);
+        $wishlistResponse->assertSee('Already Added to Your Wishlist (1 Course)');
+        $wishlistResponse->assertSee('Python Mastery Bootcamp');
+    }
 }

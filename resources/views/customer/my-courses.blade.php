@@ -145,6 +145,29 @@
             </div>
         @endif
 
+        @if(isset($wishlistItems) && $wishlistItems->isNotEmpty())
+            <div class="card border-0 shadow-sm rounded-4 mb-4 bg-white overflow-hidden" style="border-left: 4px solid #ef4444 !important;">
+                <div class="card-body p-3 px-4 d-flex align-items-center justify-content-between flex-wrap gap-3">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 44px; height: 44px; background: #fef2f2; color: #ef4444;">
+                            <i class="fa-solid fa-heart fs-5"></i>
+                        </div>
+                        <div>
+                            <div class="fw-bold text-dark" style="font-size: 0.95rem;">
+                                Already Added to Your Wishlist ({{ $wishlistItems->count() }} {{ $wishlistItems->count() === 1 ? 'Course' : 'Courses' }})
+                            </div>
+                            <div class="text-muted small">
+                                Saved: {{ $wishlistItems->pluck('title')->take(2)->implode(', ') }}@if($wishlistItems->count() > 2) and {{ $wishlistItems->count() - 2 }} more @endif
+                            </div>
+                        </div>
+                    </div>
+                    <a href="{{ route('customer.wishlist') }}" class="btn btn-outline-danger btn-sm rounded-pill px-3.5 py-1.5 fw-bold text-nowrap">
+                        <i class="fa-regular fa-heart me-1"></i> View Wishlist &rarr;
+                    </a>
+                </div>
+            </div>
+        @endif
+
         <!-- Student Key Metrics Strip -->
         <div class="row g-3 mb-4">
             <div class="col-6 col-lg-3">
@@ -459,20 +482,49 @@
                 </div>
 
                 <div class="row g-3">
+                    @php
+                        $wishlistedIds = isset($wishlistItems) ? $wishlistItems->pluck('id')->map(fn($v) => (string)$v)->all() : [];
+                        $wishlistedTitles = isset($wishlistItems) ? $wishlistItems->pluck('title')->map(fn($v) => strtolower(trim((string)$v)))->all() : [];
+                    @endphp
                     @foreach($recommendedCourses as $rec)
+                        @php
+                            $isWishlisted = in_array((string)$rec->id, $wishlistedIds, true)
+                                || in_array(strtolower(trim((string)$rec->course_name)), $wishlistedTitles, true);
+                        @endphp
                         <div class="col-12 col-sm-6 col-lg-3">
                             <div class="card border-0 shadow-sm rounded-4 h-100 overflow-hidden bg-white course-card-learning">
-                                <img src="{{ $rec->thumbnail_url }}" alt="{{ $rec->course_name }}" class="w-100" style="height: 140px; object-fit: cover;">
+                                <div class="position-relative">
+                                    <img src="{{ $rec->thumbnail_url }}" alt="{{ $rec->course_name }}" class="w-100" style="height: 140px; object-fit: cover;">
+                                    @if($isWishlisted)
+                                        <span class="position-absolute top-0 end-0 m-2 badge bg-white text-danger shadow-sm rounded-pill px-2.5 py-1 fw-bold" style="font-size: 0.7rem;">
+                                            <i class="fa-solid fa-heart me-1"></i> Saved in Wishlist
+                                        </span>
+                                    @endif
+                                </div>
                                 <div class="card-body p-3 d-flex flex-column justify-content-between">
                                     <div>
                                         <span class="badge bg-light text-muted small border mb-1.5">{{ $rec->category }}</span>
                                         <h6 class="fw-bold text-dark text-truncate mb-1" title="{{ $rec->course_name }}">{{ $rec->course_name }}</h6>
                                         <span class="text-primary fw-bold">₹{{ number_format($rec->price, 2) }}</span>
                                     </div>
-                                    <div class="mt-3">
-                                        <a href="{{ route('elearn.course.show', ['id' => $rec->id, 'slug' => $rec->slug]) }}" class="btn btn-outline-primary btn-sm w-100 rounded-pill fw-semibold">
+                                    <div class="mt-3 d-flex gap-2 align-items-center">
+                                        <a href="{{ route('elearn.course.show', ['id' => $rec->id, 'slug' => $rec->slug]) }}" class="btn btn-outline-primary btn-sm flex-grow-1 rounded-pill fw-semibold">
                                             View Course
                                         </a>
+                                        <button type="button"
+                                                class="btn btn-sm rounded-circle {{ $isWishlisted ? 'btn-danger text-white' : 'btn-outline-danger' }}"
+                                                style="width: 32px; height: 32px; padding: 0; flex-shrink: 0;"
+                                                title="{{ $isWishlisted ? 'Already in Wishlist (Click to remove)' : 'Add to Wishlist' }}"
+                                                onclick='toggleMyCourseWishlist(this, {!! htmlspecialchars(json_encode([
+                                                    "id" => $rec->id,
+                                                    "title" => $rec->course_name,
+                                                    "type" => "Course",
+                                                    "price" => (float)$rec->price,
+                                                    "thumbnail" => $rec->thumbnail_url,
+                                                    "url" => route("elearn.course.show", ["id" => $rec->id, "slug" => $rec->slug])
+                                                ]), ENT_QUOTES, "UTF-8") !!})'>
+                                            <i class="{{ $isWishlisted ? 'fa-solid' : 'fa-regular' }} fa-heart" style="font-size: 0.78rem;"></i>
+                                        </button>
                                     </div>
                                 </div>
                             </div>
@@ -534,6 +586,36 @@ function sortCoursesClientSide() {
     });
 
     cards.forEach(card => grid.appendChild(card));
+}
+
+function toggleMyCourseWishlist(btn, payload) {
+    fetch("{{ route('customer.wishlist.toggle') }}", {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
+            'Accept': 'application/json'
+        },
+        body: JSON.stringify(payload)
+    })
+    .then(r => r.json())
+    .then(data => {
+        const icon = btn.querySelector('i');
+        if (data.status === 'added') {
+            btn.classList.remove('btn-outline-danger');
+            btn.classList.add('btn-danger', 'text-white');
+            icon.classList.remove('fa-regular');
+            icon.classList.add('fa-solid');
+            btn.title = 'Already in Wishlist (Click to remove)';
+        } else if (data.status === 'removed') {
+            btn.classList.remove('btn-danger', 'text-white');
+            btn.classList.add('btn-outline-danger');
+            icon.classList.remove('fa-solid');
+            icon.classList.add('fa-regular');
+            btn.title = 'Add to Wishlist';
+        }
+    })
+    .catch(() => {});
 }
 </script>
 @endsection

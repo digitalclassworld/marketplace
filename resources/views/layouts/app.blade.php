@@ -352,6 +352,29 @@
             color: var(--dc-primary);
         }
 
+        .btn-nav-my-learning {
+            background: linear-gradient(135deg, #0066ff 0%, #4f46e5 100%) !important;
+            color: #ffffff !important;
+            border: 1px solid rgba(255, 255, 255, 0.18) !important;
+            height: 36px;
+            padding: 0 1rem !important;
+            font-size: 0.8125rem !important;
+            font-weight: 700 !important;
+            box-shadow: 0 4px 14px rgba(0, 102, 255, 0.32), 0 0 0 3px rgba(0, 102, 255, 0.12);
+            transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+            text-decoration: none;
+        }
+        .btn-nav-my-learning:hover,
+        .btn-nav-my-learning:focus {
+            background: linear-gradient(135deg, #0052cc 0%, #4338ca 100%) !important;
+            color: #ffffff !important;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(0, 102, 255, 0.42), 0 0 0 4px rgba(0, 102, 255, 0.16);
+        }
+        .btn-nav-my-learning i {
+            color: #fde047 !important;
+        }
+
         /* Footer */
         .dc-footer {
             background: linear-gradient(180deg, #0b1424 0%, #060b14 100%);
@@ -889,8 +912,8 @@
                     @auth
                         @if(Auth::user()->isCustomer())
                             <!-- Quick Student Learning Link -->
-                            <a href="{{ route('customer.my-courses') }}" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-1 fw-semibold d-none d-md-inline-flex align-items-center gap-1.5 shadow-xs" style="height: 36px; font-size: 0.8125rem;">
-                                <i class="fa-solid fa-graduation-cap text-primary"></i>
+                            <a href="{{ route('customer.my-courses') }}" class="btn btn-sm btn-nav-my-learning rounded-pill d-none d-md-inline-flex align-items-center gap-1.5 text-nowrap">
+                                <i class="fa-solid fa-graduation-cap"></i>
                                 <span>My Learning</span>
                             </a>
 

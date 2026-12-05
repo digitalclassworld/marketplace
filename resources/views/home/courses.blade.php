@@ -800,6 +800,11 @@
                                 $discText = round((($mrpPrice - $sellPrice) / $mrpPrice) * 100) . '% off';
                             }
                             $courseUrl = !empty($c->url) ? $c->url : route('course.show', $c->slug);
+                            $sessionWishlist = collect(session('wishlist', []));
+                            $isCourseWishlisted = $sessionWishlist->contains(function($w) use ($c) {
+                                return (isset($w['id']) && (string)$w['id'] === (string)$c->id)
+                                    || (!empty($w['title']) && strcasecmp(trim($w['title']), trim($c->title)) === 0);
+                            });
                         @endphp
                         <div class="col-xl-4 col-lg-6 col-md-6 col-sm-6 col-12">
                             <div class="course-card-unified">
@@ -815,8 +820,17 @@
                                     
                                     <span class="badge-course-featured">Featured</span>
 
-                                    <button type="button" class="btn-course-heart" onclick="toggleCourseHeart(this, '{{ addslashes($c->title) }}')" title="Save course">
-                                        <i class="fa-regular fa-heart"></i>
+                                    <button type="button" class="btn-course-heart {{ $isCourseWishlisted ? 'active' : '' }}" onclick='toggleCourseHeart(this, {!! htmlspecialchars(json_encode([
+                                        "id" => $c->id,
+                                        "title" => $c->title,
+                                        "type" => "Course",
+                                        "price" => (float)$sellPrice,
+                                        "mrp" => (float)$mrpPrice,
+                                        "provider" => $c->instructor_name ?? "Digital Class",
+                                        "thumbnail" => $c->thumbnail_url ?: ($c->thumbnail ?: ""),
+                                        "url" => $courseUrl
+                                    ]), ENT_QUOTES, "UTF-8") !!})' title="{{ $isCourseWishlisted ? 'Saved in Wishlist' : 'Save course' }}">
+                                        <i class="{{ $isCourseWishlisted ? 'fa-solid' : 'fa-regular' }} fa-heart"></i>
                                     </button>
                                 </div>
 
@@ -912,7 +926,39 @@
         btn.innerText = isOpening ? 'See less ▴' : 'See more ▾';
     }
 
-    function toggleCourseHeart(btn, title) {
+    function toggleCourseHeart(btn, courseData) {
+        const title = typeof courseData === 'string' ? courseData : (courseData.title || 'Course');
+        const isLoggedInCustomer = @json(Auth::check() && Auth::user()->isCustomer());
+
+        if (isLoggedInCustomer && typeof courseData === 'object') {
+            fetch("{{ route('customer.wishlist.toggle') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || '',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify(courseData)
+            })
+            .then(r => r.json())
+            .then(data => {
+                const icon = btn.querySelector('i');
+                if (data.status === 'added') {
+                    btn.classList.add('active');
+                    icon.classList.remove('fa-regular');
+                    icon.classList.add('fa-solid');
+                    showToast('Saved!', title + ' added to your wishlist.');
+                } else {
+                    btn.classList.remove('active');
+                    icon.classList.remove('fa-solid');
+                    icon.classList.add('fa-regular');
+                    showToast('Removed', title + ' removed from wishlist.');
+                }
+            })
+            .catch(() => {});
+            return;
+        }
+
         btn.classList.toggle('active');
         const icon = btn.querySelector('i');
         if (btn.classList.contains('active')) {

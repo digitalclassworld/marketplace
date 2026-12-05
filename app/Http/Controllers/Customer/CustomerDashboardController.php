@@ -528,30 +528,54 @@ class CustomerDashboardController extends Controller
         $id = $request->input('id');
         $title = $request->input('title', 'Item');
         $type = $request->input('type', 'Course');
-        $price = $request->input('price', 999);
+        $price = (float) $request->input('price', 999);
+        $mrp = (float) $request->input('mrp', round($price * 1.8));
         $provider = $request->input('provider', 'Digital Class');
         $thumbnail = $request->input('thumbnail', 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=500&auto=format&fit=crop&q=80');
+        $url = $request->input('url', route('courses'));
 
         $wishlist = session('wishlist', []);
+        $existingKey = null;
         if (isset($wishlist[$id])) {
-            unset($wishlist[$id]);
-            session(['wishlist' => $wishlist]);
-            return response()->json(['status' => 'removed', 'count' => count($wishlist)]);
+            $existingKey = $id;
         } else {
-            $wishlist[$id] = [
-                'id'        => $id,
+            foreach ($wishlist as $k => $item) {
+                if ((isset($item['id']) && (string)$item['id'] === (string)$id && ($item['type'] ?? 'Course') === $type)
+                    || (!empty($item['title']) && strcasecmp(trim($item['title']), trim($title)) === 0)) {
+                    $existingKey = $k;
+                    break;
+                }
+            }
+        }
+
+        if ($existingKey !== null) {
+            unset($wishlist[$existingKey]);
+            session(['wishlist' => $wishlist]);
+            return response()->json([
+                'status'  => 'removed',
+                'message' => $title . ' removed from your wishlist.',
+                'count'   => count($wishlist),
+            ]);
+        } else {
+            $key = $id ?: uniqid('wish_', true);
+            $wishlist[$key] = [
+                'id'        => $key,
                 'title'     => $title,
                 'type'      => $type,
                 'provider'  => $provider,
                 'price'     => $price,
-                'mrp'       => round($price * 1.8),
+                'mrp'       => $mrp > $price ? $mrp : round($price * 1.8),
                 'rating'    => 4.9,
                 'reviews'   => 50,
                 'thumbnail' => $thumbnail,
-                'url'       => route('courses'),
+                'url'       => $url,
             ];
             session(['wishlist' => $wishlist]);
-            return response()->json(['status' => 'added', 'count' => count($wishlist)]);
+            return response()->json([
+                'status'  => 'added',
+                'message' => $title . ' added to your wishlist.',
+                'count'   => count($wishlist),
+            ]);
         }
     }
 

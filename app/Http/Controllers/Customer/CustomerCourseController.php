@@ -174,6 +174,8 @@ class CustomerCourseController extends Controller
             $recommendedCourses = Course::latest('id')->take(4)->get();
         }
 
+        $wishlistItems = collect(session('wishlist', []))->values();
+
         return view('customer.my-courses', [
             'user'               => $user,
             'enrolledItems'      => $filteredItems,
@@ -186,6 +188,7 @@ class CustomerCourseController extends Controller
             'currentSort'        => $sort,
             'search'             => $search,
             'recommendedCourses' => $recommendedCourses,
+            'wishlistItems'      => $wishlistItems,
         ]);
     }
 
