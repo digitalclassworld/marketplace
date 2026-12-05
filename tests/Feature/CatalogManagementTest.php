@@ -72,6 +72,10 @@ class CatalogManagementTest extends TestCase
 
         $listingRes = $this->actingAs($user)->get(route('seller.listings.create'))->assertStatus(200);
         $listingRes->assertSee('step-content-7');
+        $listingRes->assertSee('sidePreviewColumn', false);
+        $listingRes->assertSee('sidePreviewCardFrame', false);
+        $listingRes->assertSee('sidePreviewStepBadge', false);
+        $listingRes->assertSee('function syncSidePreview', false);
     }
 
     public function test_pending_seller_cannot_access_catalog_creation_pages(): void

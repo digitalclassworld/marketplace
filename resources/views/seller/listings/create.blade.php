@@ -211,6 +211,56 @@
         font-weight: 700;
         letter-spacing: 0.02em;
     }
+
+    /* Right-Side Live Preview Panel (Visible across all 7 steps) */
+    .sticky-preview-panel {
+        position: sticky;
+        top: 82px;
+        z-index: 10;
+    }
+    .side-preview-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 12px 30px -8px rgba(15, 23, 42, 0.1);
+        transition: max-width 0.25s ease, margin 0.25s ease;
+    }
+    .side-preview-card.mobile-mode {
+        max-width: 340px;
+        margin-inline: auto;
+        border: 3px solid #0f172a;
+        border-radius: 24px;
+    }
+    .side-preview-banner {
+        min-height: 118px;
+        background: linear-gradient(rgba(15, 23, 42, 0.48), rgba(15, 23, 42, 0.78)), url('https://images.unsplash.com/photo-1531482615713-2afd69097998?w=800') center/cover;
+        padding: 0.9rem 1rem;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        color: #ffffff;
+        position: relative;
+    }
+    .side-preview-logo-box {
+        width: 54px;
+        height: 54px;
+        border-radius: 12px;
+        border: 2px solid #ffffff;
+        background: #f8fafc;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        flex-shrink: 0;
+        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
+    }
+    @media (max-width: 991.98px) {
+        .sticky-preview-panel {
+            position: static;
+        }
+    }
 </style>
 @endsection
 
@@ -298,6 +348,9 @@
     <!-- Main Wizard Form -->
     <form action="{{ route('seller.listings.store') }}" method="POST" id="listingWizardForm" enctype="multipart/form-data" novalidate>
         @csrf
+
+        <div class="row g-4 align-items-start">
+            <div class="col-xl-8 col-lg-7">
 
         <!-- ================= STEP 1: CHOOSE LISTING TYPE ================= -->
         <div class="wizard-step-content" id="step-content-1">
@@ -494,27 +547,27 @@
                         <div class="input-group input-group-sm">
                             <span class="input-group-text bg-light text-muted"><i class="fa-solid fa-plus"></i></span>
                             <input type="text" name="features[]" class="form-control" value="ISO 21001:2018 Certified Institute">
-                            <button class="btn btn-outline-danger" type="button" onclick="this.parentElement.remove()"><i class="fa-solid fa-trash"></i></button>
+                            <button class="btn btn-outline-danger" type="button" onclick="this.parentElement.remove(); syncSidePreview();"><i class="fa-solid fa-trash"></i></button>
                         </div>
                         <div class="input-group input-group-sm">
                             <span class="input-group-text bg-light text-muted"><i class="fa-solid fa-plus"></i></span>
                             <input type="text" name="features[]" class="form-control" value="Experienced Faculty">
-                            <button class="btn btn-outline-danger" type="button" onclick="this.parentElement.remove()"><i class="fa-solid fa-trash"></i></button>
+                            <button class="btn btn-outline-danger" type="button" onclick="this.parentElement.remove(); syncSidePreview();"><i class="fa-solid fa-trash"></i></button>
                         </div>
                         <div class="input-group input-group-sm">
                             <span class="input-group-text bg-light text-muted"><i class="fa-solid fa-plus"></i></span>
                             <input type="text" name="features[]" class="form-control" value="Practical & Job-Oriented Training">
-                            <button class="btn btn-outline-danger" type="button" onclick="this.parentElement.remove()"><i class="fa-solid fa-trash"></i></button>
+                            <button class="btn btn-outline-danger" type="button" onclick="this.parentElement.remove(); syncSidePreview();"><i class="fa-solid fa-trash"></i></button>
                         </div>
                         <div class="input-group input-group-sm">
                             <span class="input-group-text bg-light text-muted"><i class="fa-solid fa-plus"></i></span>
                             <input type="text" name="features[]" class="form-control" value="Flexible Batch Timings">
-                            <button class="btn btn-outline-danger" type="button" onclick="this.parentElement.remove()"><i class="fa-solid fa-trash"></i></button>
+                            <button class="btn btn-outline-danger" type="button" onclick="this.parentElement.remove(); syncSidePreview();"><i class="fa-solid fa-trash"></i></button>
                         </div>
                         <div class="input-group input-group-sm">
                             <span class="input-group-text bg-light text-muted"><i class="fa-solid fa-plus"></i></span>
                             <input type="text" name="features[]" class="form-control" value="Placement Assistance">
-                            <button class="btn btn-outline-danger" type="button" onclick="this.parentElement.remove()"><i class="fa-solid fa-trash"></i></button>
+                            <button class="btn btn-outline-danger" type="button" onclick="this.parentElement.remove(); syncSidePreview();"><i class="fa-solid fa-trash"></i></button>
                         </div>
                     </div>
                     <button type="button" class="btn btn-sm btn-outline-primary mt-2 fw-semibold" onclick="addHighlightRow()">
@@ -1104,6 +1157,139 @@
             </div>
         </div>
 
+            </div><!-- /Left 8 cols -->
+
+            <!-- ================= PERSISTENT RIGHT-SIDE LIVE PREVIEW (ALL 7 STEPS) ================= -->
+            <div class="col-xl-4 col-lg-5" id="sidePreviewColumn">
+                <div class="sticky-preview-panel">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle rounded-pill px-2.5 py-1 fw-bold" style="font-size: 0.72rem;">
+                                <i class="fa-solid fa-eye me-1"></i> Live Preview
+                            </span>
+                            <span class="text-muted fw-semibold" style="font-size: 0.74rem;" id="sidePreviewStepBadge">Step 1 of 7</span>
+                        </div>
+                        <div class="btn-group btn-group-sm" role="group" aria-label="Preview viewport toggle">
+                            <button type="button" class="btn btn-primary fw-semibold px-2.5 py-1" id="btnSidePreviewDesktop" onclick="setSidePreviewMode('desktop')" style="font-size: 0.72rem;">Desktop</button>
+                            <button type="button" class="btn btn-outline-secondary fw-semibold px-2.5 py-1" id="btnSidePreviewMobile" onclick="setSidePreviewMode('mobile')" style="font-size: 0.72rem;">Mobile</button>
+                        </div>
+                    </div>
+
+                    <div class="side-preview-card" id="sidePreviewCardFrame">
+                        <!-- Cover Banner -->
+                        <div class="side-preview-banner" id="sidePreviewBanner">
+                            <div class="d-flex justify-content-between align-items-center gap-2">
+                                <span class="badge bg-dark bg-opacity-75 text-white border border-light border-opacity-25 rounded-pill px-2.5 py-1" style="font-size: 0.68rem;" id="sidePreviewTypeBadge">
+                                    Business Profile
+                                </span>
+                                <span class="badge bg-warning text-dark fw-bold rounded-pill px-2 py-0.5" style="font-size: 0.66rem;" id="sidePreviewPlanBadge">
+                                    Premium Listing
+                                </span>
+                            </div>
+                            <div class="mt-2">
+                                <div class="fw-bold text-white text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.05em; opacity: 0.9;">
+                                    Skill Today Better Tomorrow
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Identity Header -->
+                        <div class="p-3 bg-white border-bottom">
+                            <div class="d-flex align-items-start gap-2.5">
+                                <div class="side-preview-logo-box" style="margin-top: -28px; position: relative; z-index: 3;">
+                                    <img id="sidePreviewLogoImg" src="" alt="Logo" class="w-100 h-100 object-fit-cover d-none">
+                                    <div id="sidePreviewLogoFallback" class="text-center lh-1">
+                                        <span class="fw-bold text-primary display-heading d-block" style="font-size: 1.15rem;" id="sidePreviewLogoChar">V</span>
+                                        <small class="fw-bold text-dark" style="font-size: 0.55rem;" id="sidePreviewLogoSub">VCEC</small>
+                                    </div>
+                                </div>
+                                <div class="min-width-0 flex-grow-1">
+                                    <div class="d-flex align-items-center gap-1.5 flex-wrap">
+                                        <h6 class="fw-bold text-dark mb-0 text-truncate" style="font-size: 0.96rem; max-width: 210px;" id="sidePreviewTitle">
+                                            Your Business Name
+                                        </h6>
+                                        <span class="badge bg-primary rounded-pill" style="font-size: 0.62rem;" id="sidePreviewVerifiedBadge">
+                                            <i class="fa-solid fa-circle-check me-0.5"></i> Verified
+                                        </span>
+                                    </div>
+                                    <div class="text-muted text-truncate mt-0.5" style="font-size: 0.74rem;" id="sidePreviewCategory">
+                                        Computer Training Institute &bull; Education &amp; Training
+                                    </div>
+                                </div>
+                            </div>
+
+                            <p class="text-secondary small mb-2.5 mt-2.5" style="font-size: 0.78rem; line-height: 1.45;" id="sidePreviewTagline"></p>
+
+                            <!-- Quick Action Buttons Preview -->
+                            <div class="d-flex flex-wrap gap-1.5">
+                                <span class="badge bg-success text-white px-2.5 py-1.5 fw-semibold" style="font-size: 0.7rem;" id="sidePreviewCallBtn">
+                                    <i class="fa-solid fa-phone me-1"></i> Contact
+                                </span>
+                                <span class="badge bg-success-subtle text-success border border-success-subtle px-2.5 py-1.5 fw-semibold" style="font-size: 0.7rem;" id="sidePreviewWhatsappBtn">
+                                    <i class="fa-brands fa-whatsapp me-1"></i> WhatsApp
+                                </span>
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2.5 py-1.5 fw-semibold d-none" style="font-size: 0.7rem;" id="sidePreviewWebsiteBtn">
+                                    <i class="fa-solid fa-globe me-1"></i> Website
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Meta, Highlights & Contact Summary -->
+                        <div class="p-3 bg-light bg-opacity-50 d-flex flex-column gap-2.5" style="font-size: 0.76rem;">
+                            <div class="bg-white rounded-3 border p-2.5">
+                                <div class="fw-bold text-dark mb-1" style="font-size: 0.78rem;">Overview &amp; Highlights</div>
+                                <p class="text-muted mb-2" style="font-size: 0.74rem; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;" id="sidePreviewDesc"></p>
+                                <div class="d-flex flex-wrap gap-1" id="sidePreviewHighlights"></div>
+                            </div>
+
+                            <div class="bg-white rounded-3 border p-2.5 d-flex flex-column gap-1.5 text-secondary">
+                                <div class="d-flex justify-content-between gap-2">
+                                    <span><i class="fa-regular fa-calendar text-primary me-1"></i> Est. Year</span>
+                                    <strong class="text-dark" id="sidePreviewYear">2015</strong>
+                                </div>
+                                <div class="d-flex justify-content-between gap-2">
+                                    <span><i class="fa-solid fa-users text-primary me-1"></i> Team Size</span>
+                                    <strong class="text-dark" id="sidePreviewEmployees">5 - 10</strong>
+                                </div>
+                                <div class="d-flex justify-content-between gap-2">
+                                    <span><i class="fa-solid fa-location-dot text-danger me-1"></i> Location</span>
+                                    <strong class="text-dark text-end text-truncate" style="max-width: 175px;" id="sidePreviewLocation">Ahmedabad, Gujarat</strong>
+                                </div>
+                                <div class="d-flex justify-content-between gap-2">
+                                    <span><i class="fa-solid fa-phone text-success me-1"></i> Phone</span>
+                                    <strong class="text-dark font-mono-code" id="sidePreviewPhone">+91 9876543210</strong>
+                                </div>
+                                <div class="d-flex justify-content-between gap-2">
+                                    <span><i class="fa-regular fa-envelope text-primary me-1"></i> Email</span>
+                                    <strong class="text-dark text-truncate" style="max-width: 175px;" id="sidePreviewEmail">info@vcec.in</strong>
+                                </div>
+                            </div>
+
+                            <!-- Gallery & Video Status -->
+                            <div class="bg-white rounded-3 border p-2.5 d-flex align-items-center justify-content-between gap-2 d-none" id="sidePreviewMediaBox">
+                                <div class="d-flex align-items-center gap-1.5 flex-wrap" id="sidePreviewGalleryStrip"></div>
+                                <span class="badge bg-dark text-white d-none" style="font-size: 0.66rem;" id="sidePreviewVideoBadge">
+                                    <i class="fa-solid fa-video me-1 text-info"></i> Video Added
+                                </span>
+                            </div>
+
+                            <!-- Selected Plan Footer -->
+                            <div class="bg-white rounded-3 border border-primary-subtle p-2.5 d-flex align-items-center justify-content-between">
+                                <div>
+                                    <div class="text-muted" style="font-size: 0.68rem;">Selected Plan</div>
+                                    <div class="fw-bold text-dark" style="font-size: 0.8rem;" id="sidePreviewPlan">Premium Listing</div>
+                                </div>
+                                <div class="text-end">
+                                    <div class="text-muted" style="font-size: 0.68rem;">Payable</div>
+                                    <div class="fw-bolder text-primary font-mono-code" style="font-size: 0.92rem;" id="sidePreviewTotal">₹1,998</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
     </form>
 
 </div>
@@ -1163,6 +1349,124 @@
             if (bCity && bState) document.getElementById('previewLocation').textContent = bCity + ', ' + bState;
             if (bDesc) document.getElementById('previewAbout').textContent = bDesc;
         }
+
+        syncSidePreview();
+    }
+
+    function setSidePreviewMode(mode) {
+        const frame = document.getElementById('sidePreviewCardFrame');
+        const btnDesktop = document.getElementById('btnSidePreviewDesktop');
+        const btnMobile = document.getElementById('btnSidePreviewMobile');
+        if (!frame || !btnDesktop || !btnMobile) return;
+
+        if (mode === 'mobile') {
+            frame.classList.add('mobile-mode');
+            btnMobile.className = 'btn btn-primary fw-semibold px-2.5 py-1';
+            btnDesktop.className = 'btn btn-outline-secondary fw-semibold px-2.5 py-1';
+        } else {
+            frame.classList.remove('mobile-mode');
+            btnDesktop.className = 'btn btn-primary fw-semibold px-2.5 py-1';
+            btnMobile.className = 'btn btn-outline-secondary fw-semibold px-2.5 py-1';
+        }
+    }
+
+    function syncSidePreview() {
+        const stepBadge = document.getElementById('sidePreviewStepBadge');
+        if (stepBadge) stepBadge.textContent = 'Step ' + currentStep + ' of 7';
+
+        const lType = document.getElementById('inputListingType')?.value || 'Business Profile';
+        const bName = (document.getElementById('inputBusinessName')?.value || '').trim();
+        const tagline = (document.querySelector('textarea[name="tagline"]')?.value || '').trim();
+        const bCat = document.getElementById('inputCategory')?.value || 'Education & Training';
+        const bSub = document.getElementById('inputSubCategory')?.value || 'Computer Training Institute';
+        const bYear = (document.getElementById('inputYear')?.value || '').trim() || '-';
+        const bEmp = document.getElementById('inputEmployees')?.value || '-';
+        const bDesc = (document.querySelector('textarea[name="description"]')?.value || '').trim();
+        const phone = (document.getElementById('inputPhone')?.value || '').trim();
+        const whatsapp = (document.getElementById('inputWhatsapp')?.value || '').trim();
+        const email = (document.getElementById('inputEmail')?.value || '').trim();
+        const website = (document.getElementById('inputWebsite')?.value || '').trim();
+        const city = (document.getElementById('inputCity')?.value || '').trim();
+        const state = (document.getElementById('inputState')?.value || '').trim();
+        const area = (document.getElementById('inputArea')?.value || '').trim();
+        const planName = document.getElementById('inputPlanName')?.value || 'Premium Listing';
+        const addon1 = document.getElementById('addon1')?.checked || false;
+        const summaryTotal = document.getElementById('summaryTotalPrice')?.textContent || '₹1,998';
+
+        const typeBadge = document.getElementById('sidePreviewTypeBadge');
+        if (typeBadge) typeBadge.textContent = lType;
+
+        const planBadge = document.getElementById('sidePreviewPlanBadge');
+        if (planBadge) planBadge.textContent = planName;
+
+        const titleEl = document.getElementById('sidePreviewTitle');
+        const charEl = document.getElementById('sidePreviewLogoChar');
+        const subEl = document.getElementById('sidePreviewLogoSub');
+        const displayName = bName || 'Your Business Name';
+        if (titleEl) titleEl.textContent = displayName;
+        if (charEl) charEl.textContent = displayName.charAt(0).toUpperCase();
+        if (subEl) subEl.textContent = displayName.split(' ')[0].substring(0, 4).toUpperCase();
+
+        const verifiedBadge = document.getElementById('sidePreviewVerifiedBadge');
+        if (verifiedBadge) {
+            verifiedBadge.classList.toggle('d-none', !addon1 && planName === 'Free Listing');
+        }
+
+        const catEl = document.getElementById('sidePreviewCategory');
+        if (catEl) catEl.textContent = bSub + ' • ' + bCat;
+
+        const taglineEl = document.getElementById('sidePreviewTagline');
+        if (taglineEl) taglineEl.textContent = tagline || 'Short business summary will appear here.';
+
+        const descEl = document.getElementById('sidePreviewDesc');
+        if (descEl) descEl.textContent = bDesc || 'Detailed business description will appear here.';
+
+        // Highlights chips
+        const hlContainer = document.getElementById('sidePreviewHighlights');
+        if (hlContainer) {
+            const items = Array.from(document.querySelectorAll('#highlightsContainer input[name="features[]"]'))
+                .map(el => el.value.trim())
+                .filter(Boolean);
+            hlContainer.innerHTML = '';
+            items.slice(0, 5).forEach(text => {
+                const span = document.createElement('span');
+                span.className = 'badge bg-light text-dark border fw-normal';
+                span.style.fontSize = '0.68rem';
+                span.textContent = '✓ ' + text;
+                hlContainer.appendChild(span);
+            });
+            if (items.length === 0) {
+                hlContainer.innerHTML = '<span class="text-muted" style="font-size: 0.7rem;">No highlights added yet</span>';
+            }
+        }
+
+        const yearEl = document.getElementById('sidePreviewYear');
+        if (yearEl) yearEl.textContent = bYear;
+
+        const empEl = document.getElementById('sidePreviewEmployees');
+        if (empEl) empEl.textContent = bEmp;
+
+        const locParts = [area, city, state].filter(Boolean);
+        const locEl = document.getElementById('sidePreviewLocation');
+        if (locEl) locEl.textContent = locParts.length ? locParts.join(', ') : 'Location pending';
+
+        const phoneEl = document.getElementById('sidePreviewPhone');
+        if (phoneEl) phoneEl.textContent = phone ? ('+91 ' + phone) : '-';
+
+        const emailEl = document.getElementById('sidePreviewEmail');
+        if (emailEl) emailEl.textContent = email || '-';
+
+        const webBtn = document.getElementById('sidePreviewWebsiteBtn');
+        if (webBtn) webBtn.classList.toggle('d-none', !website);
+
+        const waBtn = document.getElementById('sidePreviewWhatsappBtn');
+        if (waBtn) waBtn.classList.toggle('d-none', !whatsapp);
+
+        const planEl = document.getElementById('sidePreviewPlan');
+        if (planEl) planEl.textContent = planName;
+
+        const totalEl = document.getElementById('sidePreviewTotal');
+        if (totalEl) totalEl.textContent = summaryTotal;
     }
 
     function selectType(type, element) {
@@ -1175,6 +1479,7 @@
         const r = element.querySelector('input[type="radio"]');
         if (r) r.checked = true;
         document.getElementById('inputListingType').value = type;
+        syncSidePreview();
     }
 
     function addHighlightRow() {
@@ -1184,9 +1489,10 @@
         div.innerHTML = `
             <span class="input-group-text bg-light text-muted"><i class="fa-solid fa-plus"></i></span>
             <input type="text" name="features[]" class="form-control" placeholder="Enter feature highlight...">
-            <button class="btn btn-outline-danger" type="button" onclick="this.parentElement.remove()"><i class="fa-solid fa-trash"></i></button>
+            <button class="btn btn-outline-danger" type="button" onclick="this.parentElement.remove(); syncSidePreview();"><i class="fa-solid fa-trash"></i></button>
         `;
         container.appendChild(div);
+        syncSidePreview();
     }
 
     function selectPlan(name, price, element) {
@@ -1302,6 +1608,7 @@
                 previewDiscountRow.style.display = 'none';
             }
         }
+        syncSidePreview();
     }
 
     function quickApplyCoupon(code) {
@@ -1453,6 +1760,14 @@
                 previewImg.classList.remove('d-none');
             }
             if (defaultPlaceholder) defaultPlaceholder.classList.add('d-none');
+
+            const sideLogo = document.getElementById('sidePreviewLogoImg');
+            const sideFallback = document.getElementById('sidePreviewLogoFallback');
+            if (sideLogo) {
+                sideLogo.src = e.target.result;
+                sideLogo.classList.remove('d-none');
+            }
+            if (sideFallback) sideFallback.classList.add('d-none');
         };
         reader.readAsDataURL(file);
 
@@ -1483,6 +1798,10 @@
             if (bannerBox) {
                 bannerBox.style.background = "linear-gradient(rgba(0,0,0,0.35), rgba(0,0,0,0.65)), url('" + e.target.result + "') center/cover";
             }
+            const sideBanner = document.getElementById('sidePreviewBanner');
+            if (sideBanner) {
+                sideBanner.style.background = "linear-gradient(rgba(15, 23, 42, 0.35), rgba(15, 23, 42, 0.72)), url('" + e.target.result + "') center/cover";
+            }
         };
         reader.readAsDataURL(file);
 
@@ -1504,6 +1823,10 @@
         const bannerBox = document.getElementById('bannerPreviewBox');
         if (bannerBox) {
             bannerBox.style.background = "linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.7)), url('https://images.unsplash.com/photo-1531482615713-2afd69097998?w=800') center/cover";
+        }
+        const sideBanner = document.getElementById('sidePreviewBanner');
+        if (sideBanner) {
+            sideBanner.style.background = "linear-gradient(rgba(15, 23, 42, 0.48), rgba(15, 23, 42, 0.78)), url('https://images.unsplash.com/photo-1531482615713-2afd69097998?w=800') center/cover";
         }
         const sub = document.getElementById('bannerSubtext');
         if (sub) sub.textContent = 'Cover Banner Preview • Click anywhere to upload';
@@ -1530,6 +1853,18 @@
                           onclick="this.parentElement.remove(); updateGalleryJson();" title="Remove">&times;</span>
                 `;
                 container.insertBefore(itemDiv, addBtn);
+
+                const mediaBox = document.getElementById('sidePreviewMediaBox');
+                const strip = document.getElementById('sidePreviewGalleryStrip');
+                if (mediaBox && strip) {
+                    mediaBox.classList.remove('d-none');
+                    const miniImg = document.createElement('img');
+                    miniImg.src = e.target.result;
+                    miniImg.className = 'rounded border object-fit-cover';
+                    miniImg.style.width = '36px';
+                    miniImg.style.height = '28px';
+                    strip.appendChild(miniImg);
+                }
             };
             reader.readAsDataURL(file);
 
@@ -1577,6 +1912,30 @@
         }, function(progress) {
             if (uploadSub) uploadSub.textContent = 'Uploading: ' + progress + '% (' + sizeMb + ' MB)';
         });
+
+        const mediaBox = document.getElementById('sidePreviewMediaBox');
+        const videoBadge = document.getElementById('sidePreviewVideoBadge');
+        if (mediaBox) mediaBox.classList.remove('d-none');
+        if (videoBadge) videoBadge.classList.remove('d-none');
     }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const formEl = document.getElementById('listingWizardForm');
+        if (formEl) {
+            formEl.addEventListener('input', syncSidePreview);
+            formEl.addEventListener('change', syncSidePreview);
+        }
+        const videoUrlField = document.getElementById('inputVideoUrlField');
+        if (videoUrlField) {
+            videoUrlField.addEventListener('input', function() {
+                const hasUrl = this.value.trim().length > 0;
+                const mediaBox = document.getElementById('sidePreviewMediaBox');
+                const videoBadge = document.getElementById('sidePreviewVideoBadge');
+                if (videoBadge) videoBadge.classList.toggle('d-none', !hasUrl);
+                if (mediaBox && hasUrl) mediaBox.classList.remove('d-none');
+            });
+        }
+        syncSidePreview();
+    });
 </script>
 @endsection
