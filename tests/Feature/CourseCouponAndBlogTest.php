@@ -56,6 +56,8 @@ class CourseCouponAndBlogTest extends TestCase
         $response->assertSee('udemyStickyTopbar', false);
         $response->assertSee('udemy-dark-hero', false);
         $response->assertSee('sticky-purchase-card', false);
+        $response->assertSee('object-fit: contain', false);
+        $response->assertSee('sticky-card-preview-strip', false);
         $response->assertSee("params.get('couponCode')", false);
     }
 

@@ -83,7 +83,7 @@
     .udemy-dark-hero {
         background: linear-gradient(135deg, #111827 0%, #1c1d1f 58%, #1e293b 100%);
         color: #ffffff;
-        padding: 1.75rem 0 2.75rem;
+        padding: 2rem 0 3.25rem;
         position: relative;
     }
     .udemy-hero-breadcrumb {
@@ -121,15 +121,15 @@
     }
     @media (min-width: 992px) {
         .sticky-purchase-outer {
-            margin-top: -225px;
+            margin-top: -190px;
         }
     }
     .sticky-purchase-card {
         background: #ffffff;
-        border: 1px solid #e2e8f0;
+        border: 2px solid #ffffff;
         border-radius: 16px;
         overflow: hidden;
-        box-shadow: 0 18px 42px -6px rgba(15, 23, 42, 0.22), 0 0 0 1px rgba(226, 232, 240, 0.9);
+        box-shadow: 0 18px 42px -6px rgba(15, 23, 42, 0.24), 0 0 0 1px rgba(226, 232, 240, 0.95);
         position: sticky;
         top: 132px;
         z-index: 20;
@@ -137,34 +137,33 @@
     .sticky-card-thumb-wrap {
         position: relative;
         width: 100%;
-        height: 196px;
         background: #0f172a;
         overflow: hidden;
         border-bottom: 1px solid #e2e8f0;
     }
     .sticky-card-thumb-wrap img {
         width: 100%;
-        height: 100%;
-        object-fit: cover;
+        height: auto;
+        max-height: 250px;
+        object-fit: contain;
+        display: block;
+        margin: 0 auto;
         transition: transform 0.3s ease;
     }
     .sticky-card-thumb-wrap:hover img {
-        transform: scale(1.03);
+        transform: scale(1.015);
     }
-    .sticky-card-preview-badge {
-        position: absolute;
-        bottom: 10px;
-        left: 50%;
-        transform: translateX(-50%);
-        background: rgba(15, 23, 42, 0.86);
-        color: #ffffff;
-        font-size: 0.75rem;
+    .sticky-card-preview-strip {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.45rem;
+        padding: 0.5rem 0.75rem;
+        background: #0b1424;
+        color: #e2e8f0;
+        font-size: 0.76rem;
         font-weight: 700;
-        padding: 0.35rem 0.9rem;
-        border-radius: 999px;
-        backdrop-filter: blur(6px);
-        white-space: nowrap;
-        border: 1px solid rgba(255, 255, 255, 0.18);
+        letter-spacing: 0.01em;
     }
     .sticky-card-body {
         padding: 1.25rem 1.35rem 1.35rem;
@@ -176,33 +175,33 @@
         line-height: 1;
     }
 
-    /* Sticky Anchor Navigation Tabs */
+    /* Section Navigation Tabs (In-flow above sections, NOT sticky) */
     .course-subnav-tabs {
-        background: rgba(255, 255, 255, 0.96);
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
+        background: #ffffff;
         border: 1px solid #e2e8f0;
-        border-radius: 12px;
-        padding: 6px 8px;
+        border-radius: 14px;
+        padding: 0.45rem 0.65rem;
         margin-bottom: 1.35rem;
         display: flex;
         align-items: center;
-        gap: 6px;
+        justify-content: space-between;
+        gap: 0.35rem;
         overflow-x: auto;
         white-space: nowrap;
-        box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
-        position: sticky;
-        top: 128px;
-        z-index: 15;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
     }
     .course-subnav-link {
-        display: inline-block;
-        padding: 0.45rem 1rem;
-        font-size: 0.85rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.4rem;
+        flex: 1 1 auto;
+        padding: 0.55rem 0.95rem;
+        font-size: 0.86rem;
         font-weight: 600;
         color: #475569;
         text-decoration: none;
-        border-radius: 8px;
+        border-radius: 10px;
         border: none;
         background: transparent;
         cursor: pointer;
@@ -210,17 +209,17 @@
     }
     .course-subnav-link:hover {
         color: #0066ff;
-        background: rgba(0, 102, 255, 0.08);
+        background: #eff6ff;
     }
     .course-subnav-link.active {
         color: #ffffff !important;
-        background: #0066ff !important;
+        background: linear-gradient(135deg, #0066ff 0%, #0052cc 100%) !important;
         font-weight: 700;
-        box-shadow: 0 4px 12px rgba(0, 102, 255, 0.25);
+        box-shadow: 0 4px 12px rgba(0, 102, 255, 0.24);
     }
 
     .course-anchor-section {
-        scroll-margin-top: 190px;
+        scroll-margin-top: 145px;
     }
 
     /* Section Cards */
@@ -333,8 +332,9 @@
     }
     .related-thumb-img {
         width: 100%;
-        height: 120px;
-        object-fit: cover;
+        height: 155px;
+        object-fit: contain;
+        background: #0f172a;
     }
 
     @media (max-width: 991.98px) {
@@ -343,9 +343,6 @@
         }
         .sticky-purchase-card {
             position: static;
-        }
-        .course-subnav-tabs {
-            top: 64px;
         }
         .udemy-sticky-topbar {
             display: none !important;
@@ -486,12 +483,12 @@
                     @endif
                 </nav>
 
-                {{-- Mobile Thumbnail inside Hero --}}
-                <div class="d-lg-none mb-3 rounded-3 overflow-hidden border border-secondary border-opacity-25">
+                {{-- Mobile Thumbnail inside Hero (uncropped full aspect) --}}
+                <div class="d-lg-none mb-3 rounded-3 overflow-hidden border border-secondary border-opacity-25 bg-dark">
                     <img src="{{ $course->thumbnail ?? 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=600&auto=format&fit=crop&q=80' }}"
                          alt="{{ $course->title }}"
-                         class="w-100"
-                         style="height: 205px; object-fit: cover;"
+                         class="w-100 d-block"
+                         style="height: auto; max-height: 240px; object-fit: contain;"
                          onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=600&auto=format&fit=crop&q=80';">
                 </div>
 
@@ -557,14 +554,26 @@
         <!-- Left Column (8 Cols): Sticky Anchor Nav + All Course Sections -->
         <div class="col-lg-8 order-2 order-lg-1">
 
-            <!-- Sticky Anchor Sub-Navigation Bar -->
+            <!-- Section Navigation Tabs (Static strip right above overview, not sticky) -->
             <div class="course-subnav-tabs" id="courseSubnavTabs">
-                <button type="button" class="course-subnav-link active" data-tab="learn" onclick="switchCourseTab('learn', this)">Overview</button>
-                <button type="button" class="course-subnav-link" data-tab="topics" onclick="switchCourseTab('topics', this)">{{ !empty($course->is_institute_course) ? 'Highlights' : 'Topics' }}</button>
-                <button type="button" class="course-subnav-link" data-tab="curriculum" onclick="switchCourseTab('curriculum', this)">{{ !empty($course->is_institute_course) ? 'Course Duration' : 'Curriculum' }}</button>
-                <button type="button" class="course-subnav-link" data-tab="faqs" onclick="switchCourseTab('faqs', this)">FAQ's</button>
-                <button type="button" class="course-subnav-link" data-tab="instructor" onclick="switchCourseTab('instructor', this)">{{ !empty($course->is_institute_course) ? 'Institute & Trainer' : 'Instructor' }}</button>
-                <button type="button" class="course-subnav-link" data-tab="reviews" onclick="switchCourseTab('reviews', this)">Reviews</button>
+                <button type="button" class="course-subnav-link active" data-tab="learn" onclick="switchCourseTab('learn', this)">
+                    <i class="fa-regular fa-compass"></i><span>Overview</span>
+                </button>
+                <button type="button" class="course-subnav-link" data-tab="topics" onclick="switchCourseTab('topics', this)">
+                    <i class="fa-solid fa-layer-group"></i><span>{{ !empty($course->is_institute_course) ? 'Highlights' : 'Topics' }}</span>
+                </button>
+                <button type="button" class="course-subnav-link" data-tab="curriculum" onclick="switchCourseTab('curriculum', this)">
+                    <i class="fa-solid fa-list-check"></i><span>{{ !empty($course->is_institute_course) ? 'Course Duration' : 'Curriculum' }}</span>
+                </button>
+                <button type="button" class="course-subnav-link" data-tab="faqs" onclick="switchCourseTab('faqs', this)">
+                    <i class="fa-regular fa-circle-question"></i><span>FAQ's</span>
+                </button>
+                <button type="button" class="course-subnav-link" data-tab="instructor" onclick="switchCourseTab('instructor', this)">
+                    <i class="fa-solid fa-chalkboard-user"></i><span>{{ !empty($course->is_institute_course) ? 'Institute & Trainer' : 'Instructor' }}</span>
+                </button>
+                <button type="button" class="course-subnav-link" data-tab="reviews" onclick="switchCourseTab('reviews', this)">
+                    <i class="fa-regular fa-star"></i><span>Reviews</span>
+                </button>
             </div>
 
             @php
@@ -935,14 +944,15 @@
             <div class="sticky-purchase-outer">
                 @if(!$isBusinessListingCourse)
                     <div class="sticky-purchase-card">
-                        <!-- Top Video/Thumbnail Preview Inside Sticky Card (Desktop) -->
+                        <!-- Top Video/Thumbnail Preview Inside Sticky Card (Full uncropped aspect ratio) -->
                         <div class="sticky-card-thumb-wrap d-none d-lg-block">
                             <img src="{{ $course->thumbnail ?? 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=600&auto=format&fit=crop&q=80' }}"
                                  alt="{{ $course->title }}"
                                  onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=600&auto=format&fit=crop&q=80';">
-                            <span class="sticky-card-preview-badge">
-                                <i class="fa-solid fa-circle-play me-1 text-info"></i> Course Preview
-                            </span>
+                            <div class="sticky-card-preview-strip">
+                                <i class="fa-solid fa-circle-play text-info"></i>
+                                <span>Preview this course</span>
+                            </div>
                         </div>
 
                         <div class="sticky-card-body">
@@ -1299,9 +1309,6 @@
             const barH = (topbar && window.innerWidth >= 992) ? topbar.offsetHeight : 0;
             if (stickyCard && window.innerWidth >= 992) {
                 stickyCard.style.top = (navH + barH + 14) + 'px';
-            }
-            if (subnav && window.innerWidth >= 992) {
-                subnav.style.top = (navH + barH + 10) + 'px';
             }
         }
         syncStickyOffsets();
