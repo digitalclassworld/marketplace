@@ -78,6 +78,34 @@ class CatalogManagementTest extends TestCase
         $listingRes->assertSee('function syncSidePreview', false);
     }
 
+    public function test_new_business_listing_page_starts_with_clean_empty_fields(): void
+    {
+        [$user, $seller] = $this->createApprovedSeller();
+
+        BusinessListing::create([
+            'seller_id'     => $seller->id,
+            'business_name' => 'Old Existing Academy',
+            'slug'          => 'old-existing-academy',
+            'category'      => 'Education & Training',
+            'tagline'       => 'Previous listing tagline that must not bleed into new listing form',
+            'city'          => 'Surat',
+            'state'         => 'Gujarat',
+            'pincode'       => '395007',
+            'status'        => 'approved',
+        ]);
+
+        $response = $this->actingAs($user)->get(route('seller.listings.create'));
+        $response->assertStatus(200);
+        $response->assertDontSee('Old Existing Academy');
+        $response->assertDontSee('VCEC');
+        $response->assertDontSee('9876543210');
+        $response->assertDontSee('info@vcec.in');
+        $response->assertDontSee('SKILL TODAY BETTER TOMORROW');
+        $response->assertDontSee($user->email);
+        $response->assertSee('Your Business Name');
+        $response->assertSee('Category not selected');
+    }
+
     public function test_pending_seller_cannot_access_catalog_creation_pages(): void
     {
         [$user, $seller] = $this->createPendingSeller();

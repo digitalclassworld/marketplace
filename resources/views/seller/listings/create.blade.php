@@ -452,37 +452,39 @@
 
                 <div class="mb-3">
                     <label class="form-label fw-bold text-dark small">Business Name <span class="text-danger">*</span></label>
-                    <input type="text" name="business_name" id="inputBusinessName" class="form-control" placeholder="e.g. XYZ Classes, Apex Academy & Institute" value="{{ old('business_name', $seller->businessDetail?->business_name ?? ($seller->businessListings->first()?->business_name ?? '')) }}" required>
+                    <input type="text" name="business_name" id="inputBusinessName" class="form-control" placeholder="e.g. XYZ Classes, Apex Academy & Institute" value="{{ old('business_name', '') }}" required>
                 </div>
 
                 <div class="mb-3">
                     <div class="d-flex justify-content-between align-items-center mb-1">
                         <label class="form-label fw-bold text-dark small mb-0">Short Description <span class="text-danger">*</span></label>
-                        <small class="text-muted" id="shortDescCounter">135/300</small>
+                        <small class="text-muted" id="shortDescCounter">{{ strlen(old('tagline', '')) }}/300</small>
                     </div>
-                    <textarea name="tagline" class="form-control" rows="3" maxlength="300" placeholder="Brief summary of your institute or business..." oninput="document.getElementById('shortDescCounter').textContent = this.value.length + '/300'">{{ old('tagline', 'Professional computer education and skill development institute in Ahmedabad. We offer computer courses, digital marketing, Tally, CCC, programming and more.') }}</textarea>
+                    <textarea name="tagline" class="form-control" rows="3" maxlength="300" placeholder="Brief summary of your institute or business..." oninput="document.getElementById('shortDescCounter').textContent = this.value.length + '/300'">{{ old('tagline', '') }}</textarea>
                 </div>
 
                 <div class="row g-3 mb-3">
                     <div class="col-md-6">
                         <label class="form-label fw-bold text-dark small">Business Category <span class="text-danger">*</span></label>
                         <select name="category" id="inputCategory" class="form-select" required>
-                            <option value="Education & Training" {{ old('category', 'Education & Training') == 'Education & Training' ? 'selected' : '' }}>Education & Training</option>
-                            <option value="Software & IT Agency">Software & IT Agency</option>
-                            <option value="Design & Media Studio">Design & Media Studio</option>
-                            <option value="Manufacturing & Supply">Manufacturing & Supply</option>
-                            <option value="Professional Services">Professional Services</option>
+                            <option value="" {{ old('category', '') == '' ? 'selected' : '' }}>Select Business Category</option>
+                            <option value="Education & Training" {{ old('category', '') == 'Education & Training' ? 'selected' : '' }}>Education & Training</option>
+                            <option value="Software & IT Agency" {{ old('category', '') == 'Software & IT Agency' ? 'selected' : '' }}>Software & IT Agency</option>
+                            <option value="Design & Media Studio" {{ old('category', '') == 'Design & Media Studio' ? 'selected' : '' }}>Design & Media Studio</option>
+                            <option value="Manufacturing & Supply" {{ old('category', '') == 'Manufacturing & Supply' ? 'selected' : '' }}>Manufacturing & Supply</option>
+                            <option value="Professional Services" {{ old('category', '') == 'Professional Services' ? 'selected' : '' }}>Professional Services</option>
                         </select>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label fw-bold text-dark small">Sub Category <span class="text-danger">*</span></label>
                         <select name="sub_category" id="inputSubCategory" class="form-select">
-                            <option value="Computer Training Institute" {{ old('sub_category', 'Computer Training Institute') == 'Computer Training Institute' ? 'selected' : '' }}>Computer Training Institute</option>
-                            <option value="Coaching Academy">Coaching Academy</option>
-                            <option value="Language School">Language School</option>
-                            <option value="Vocational Center">Vocational Center</option>
-                            <option value="Software Agency">Software Agency</option>
-                            <option value="Consulting Firm">Consulting Firm</option>
+                            <option value="" {{ old('sub_category', '') == '' ? 'selected' : '' }}>Select Sub Category</option>
+                            <option value="Computer Training Institute" {{ old('sub_category', '') == 'Computer Training Institute' ? 'selected' : '' }}>Computer Training Institute</option>
+                            <option value="Coaching Academy" {{ old('sub_category', '') == 'Coaching Academy' ? 'selected' : '' }}>Coaching Academy</option>
+                            <option value="Language School" {{ old('sub_category', '') == 'Language School' ? 'selected' : '' }}>Language School</option>
+                            <option value="Vocational Center" {{ old('sub_category', '') == 'Vocational Center' ? 'selected' : '' }}>Vocational Center</option>
+                            <option value="Software Agency" {{ old('sub_category', '') == 'Software Agency' ? 'selected' : '' }}>Software Agency</option>
+                            <option value="Consulting Firm" {{ old('sub_category', '') == 'Consulting Firm' ? 'selected' : '' }}>Consulting Firm</option>
                         </select>
                     </div>
                 </div>
@@ -490,16 +492,17 @@
                 <div class="row g-3 mb-4">
                     <div class="col-md-6">
                         <label class="form-label fw-bold text-dark small">Year of Establishment</label>
-                        <input type="text" name="established_year" id="inputYear" class="form-control" placeholder="e.g. 2020" value="{{ old('established_year', '2015') }}">
+                        <input type="text" name="established_year" id="inputYear" class="form-control" placeholder="e.g. 2020" value="{{ old('established_year', '') }}">
                     </div>
                     <div class="col-md-6">
                         <label class="form-label fw-bold text-dark small">Number of Employees</label>
                         <select name="employees_count" id="inputEmployees" class="form-select">
-                            <option value="1 - 5">1 - 5</option>
-                            <option value="5 - 10" {{ old('employees_count', '5 - 10') == '5 - 10' ? 'selected' : '' }}>5 - 10</option>
-                            <option value="10 - 25">10 - 25</option>
-                            <option value="25 - 50">25 - 50</option>
-                            <option value="50+">50+</option>
+                            <option value="" {{ old('employees_count', '') == '' ? 'selected' : '' }}>Select Team Size</option>
+                            <option value="1 - 5" {{ old('employees_count', '') == '1 - 5' ? 'selected' : '' }}>1 - 5</option>
+                            <option value="5 - 10" {{ old('employees_count', '') == '5 - 10' ? 'selected' : '' }}>5 - 10</option>
+                            <option value="10 - 25" {{ old('employees_count', '') == '10 - 25' ? 'selected' : '' }}>10 - 25</option>
+                            <option value="25 - 50" {{ old('employees_count', '') == '25 - 50' ? 'selected' : '' }}>25 - 50</option>
+                            <option value="50+" {{ old('employees_count', '') == '50+' ? 'selected' : '' }}>50+</option>
                         </select>
                     </div>
                 </div>
@@ -538,7 +541,7 @@
                 <div class="mb-4">
                     <div class="d-flex justify-content-between align-items-center mb-1">
                         <label class="form-label fw-bold text-dark small mb-0">Detailed Description</label>
-                        <small class="text-muted" id="descCounter">220/1000</small>
+                        <small class="text-muted" id="descCounter">{{ strlen(old('description', '')) }}/1000</small>
                     </div>
 
                     <!-- Mini rich text toolbar -->
@@ -549,38 +552,26 @@
                         <button type="button" class="btn btn-sm btn-white border px-2 py-0"><i class="fa-solid fa-list-ul"></i></button>
                         <button type="button" class="btn btn-sm btn-white border px-2 py-0"><i class="fa-solid fa-list-ol"></i></button>
                     </div>
-                    <textarea name="description" class="form-control rounded-top-0" rows="5" maxlength="1000" placeholder="Provide complete information about your institute, business services, faculty and offerings..." oninput="document.getElementById('descCounter').textContent = this.value.length + '/1000'">{{ old('description', 'VCEC is a trusted computer education center providing industry-relevant courses for students, professionals and business owners. Our mission is to make everyone digitally skilled and job-ready with practical training.') }}</textarea>
+                    <textarea name="description" class="form-control rounded-top-0" rows="5" maxlength="1000" placeholder="Provide complete information about your institute, business services, faculty and offerings..." oninput="document.getElementById('descCounter').textContent = this.value.length + '/1000'">{{ old('description', '') }}</textarea>
                 </div>
 
                 <!-- Key Features / Highlights -->
                 <div class="mb-4">
                     <label class="form-label fw-bold text-dark small mb-2">Key Features / Highlights</label>
+                    @php
+                        $oldFeatures = array_values(array_filter((array) old('features', []), fn($item) => trim((string) $item) !== ''));
+                        if (empty($oldFeatures)) {
+                            $oldFeatures = [''];
+                        }
+                    @endphp
                     <div id="highlightsContainer" class="d-flex flex-column gap-2">
+                        @foreach($oldFeatures as $featureValue)
                         <div class="input-group input-group-sm">
                             <span class="input-group-text bg-light text-muted"><i class="fa-solid fa-plus"></i></span>
-                            <input type="text" name="features[]" class="form-control" value="ISO 21001:2018 Certified Institute">
+                            <input type="text" name="features[]" class="form-control" placeholder="e.g. Certified Trainers, Flexible Batch Timings" value="{{ $featureValue }}">
                             <button class="btn btn-outline-danger" type="button" onclick="this.parentElement.remove(); syncSidePreview();"><i class="fa-solid fa-trash"></i></button>
                         </div>
-                        <div class="input-group input-group-sm">
-                            <span class="input-group-text bg-light text-muted"><i class="fa-solid fa-plus"></i></span>
-                            <input type="text" name="features[]" class="form-control" value="Experienced Faculty">
-                            <button class="btn btn-outline-danger" type="button" onclick="this.parentElement.remove(); syncSidePreview();"><i class="fa-solid fa-trash"></i></button>
-                        </div>
-                        <div class="input-group input-group-sm">
-                            <span class="input-group-text bg-light text-muted"><i class="fa-solid fa-plus"></i></span>
-                            <input type="text" name="features[]" class="form-control" value="Practical & Job-Oriented Training">
-                            <button class="btn btn-outline-danger" type="button" onclick="this.parentElement.remove(); syncSidePreview();"><i class="fa-solid fa-trash"></i></button>
-                        </div>
-                        <div class="input-group input-group-sm">
-                            <span class="input-group-text bg-light text-muted"><i class="fa-solid fa-plus"></i></span>
-                            <input type="text" name="features[]" class="form-control" value="Flexible Batch Timings">
-                            <button class="btn btn-outline-danger" type="button" onclick="this.parentElement.remove(); syncSidePreview();"><i class="fa-solid fa-trash"></i></button>
-                        </div>
-                        <div class="input-group input-group-sm">
-                            <span class="input-group-text bg-light text-muted"><i class="fa-solid fa-plus"></i></span>
-                            <input type="text" name="features[]" class="form-control" value="Placement Assistance">
-                            <button class="btn btn-outline-danger" type="button" onclick="this.parentElement.remove(); syncSidePreview();"><i class="fa-solid fa-trash"></i></button>
-                        </div>
+                        @endforeach
                     </div>
                     <button type="button" class="btn btn-sm btn-outline-primary mt-2 fw-semibold" onclick="addHighlightRow()">
                         <i class="fa-solid fa-plus me-1"></i> Add Another Highlight
@@ -609,8 +600,8 @@
                         <div id="badgePreviewContainer" class="rounded-3 border d-flex flex-column align-items-center justify-content-center p-2 bg-light flex-shrink-0 position-relative overflow-hidden" style="width: 80px; height: 80px;">
                             <img id="badgePreviewImg" src="" class="w-100 h-100 object-fit-cover rounded-2 d-none" alt="Business Logo">
                             <div id="badgeDefaultPlaceholder" class="text-center">
-                                <span class="fw-bold text-primary display-heading fs-4">V</span>
-                                <small class="fw-bold text-dark d-block" style="font-size: 0.65rem;">VCEC</small>
+                                <span class="fw-bold text-primary display-heading fs-4">B</span>
+                                <small class="fw-bold text-muted d-block" style="font-size: 0.6rem;">LOGO</small>
                             </div>
                         </div>
                         <div class="p-3 border border-dashed rounded-3 flex-grow-1 text-center bg-light bg-opacity-25" 
@@ -637,7 +628,7 @@
                          style="background: linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.7)), url('https://images.unsplash.com/photo-1531482615713-2afd69097998?w=800') center/cover; min-height: 140px; cursor: pointer;"
                          onclick="document.getElementById('inputCoverFile').click()">
                         <span id="bannerClearBtn" class="badge bg-dark bg-opacity-75 position-absolute top-0 end-0 m-2" style="cursor: pointer;" onclick="event.stopPropagation(); clearBannerImage();" title="Remove custom banner"><i class="fa-solid fa-xmark"></i></span>
-                        <h5 class="display-heading fw-bold mb-0 text-white" id="bannerHeadingText">SKILL TODAY BETTER TOMORROW</h5>
+                        <h5 class="display-heading fw-bold mb-0 text-white" id="bannerHeadingText">BUSINESS COVER BANNER</h5>
                         <small class="text-white-50" id="bannerSubtext">Cover Banner Preview &bull; Click anywhere to upload</small>
                     </div>
                     <input type="file" id="inputCoverFile" name="cover_file" accept="image/*" class="d-none" onchange="handleCoverSelect(this)">
@@ -712,20 +703,20 @@
                         <label class="form-label fw-bold text-dark small">Business Phone <span class="text-danger">*</span></label>
                         <div class="input-group">
                             <span class="input-group-text bg-light">+91</span>
-                            <input type="text" name="phone" id="inputPhone" class="form-control" placeholder="Enter 10-digit mobile number" value="{{ old('phone', $seller->businessDetail?->business_phone ?? ($seller->user?->phone ?? '9876543210')) }}" required>
+                            <input type="text" name="phone" id="inputPhone" class="form-control" placeholder="Enter 10-digit mobile number" value="{{ old('phone', '') }}" oninput="if(document.getElementById('samePhoneCheck')?.checked){ document.getElementById('inputWhatsapp').value = this.value; }" required>
                         </div>
                     </div>
                     <div class="col-md-6">
                         <div class="d-flex justify-content-between align-items-center mb-1">
                             <label class="form-label fw-bold text-dark small mb-0">WhatsApp Number</label>
                             <div class="form-check form-check-inline me-0">
-                                <input class="form-check-input" type="checkbox" id="samePhoneCheck" checked onchange="document.getElementById('inputWhatsapp').value = this.checked ? document.getElementById('inputPhone').value : ''">
+                                <input class="form-check-input" type="checkbox" id="samePhoneCheck" onchange="document.getElementById('inputWhatsapp').value = this.checked ? document.getElementById('inputPhone').value : ''; syncSidePreview();">
                                 <label class="form-check-label small text-muted" for="samePhoneCheck" style="font-size: 0.725rem;">Same as business phone</label>
                             </div>
                         </div>
                         <div class="input-group">
                             <span class="input-group-text bg-light">+91</span>
-                            <input type="text" name="whatsapp_number" id="inputWhatsapp" class="form-control" placeholder="Enter WhatsApp number" value="{{ old('whatsapp_number', $seller->businessDetail?->business_phone ?? '9876543210') }}">
+                            <input type="text" name="whatsapp_number" id="inputWhatsapp" class="form-control" placeholder="Enter WhatsApp number" value="{{ old('whatsapp_number', '') }}">
                         </div>
                     </div>
                 </div>
@@ -733,29 +724,29 @@
                 <div class="row g-3 mb-3">
                     <div class="col-md-6">
                         <label class="form-label fw-bold text-dark small">Business Email <span class="text-danger">*</span></label>
-                        <input type="email" name="email" id="inputEmail" class="form-control" placeholder="contact@yourbusiness.com" value="{{ old('email', $seller->businessDetail?->business_email ?? ($seller->user?->email ?? 'info@vcec.in')) }}" required>
+                        <input type="email" name="email" id="inputEmail" class="form-control" placeholder="contact@yourbusiness.com" value="{{ old('email', '') }}" required>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label fw-bold text-dark small">Website (Optional)</label>
-                        <input type="url" name="website" id="inputWebsite" class="form-control" placeholder="https://www.yourbusiness.com" value="{{ old('website', $seller->businessDetail?->website ?? '') }}">
+                        <input type="url" name="website" id="inputWebsite" class="form-control" placeholder="https://www.yourbusiness.com" value="{{ old('website', '') }}">
                     </div>
                 </div>
 
                 <!-- Structured Business Address -->
                 <div class="mb-3">
                     <label class="form-label fw-bold text-dark small">Business Address (Building, Floor, Flat/Shop No., Street) <span class="text-danger">*</span></label>
-                    <input type="text" name="address" id="inputAddress" class="form-control" placeholder="e.g. 3rd Floor, Shreeji Complex, Near Cross Road" value="{{ old('address', $seller->businessDetail?->address ?? '') }}" required>
+                    <input type="text" name="address" id="inputAddress" class="form-control" placeholder="e.g. 3rd Floor, Shreeji Complex, Near Cross Road" value="{{ old('address', '') }}" required>
                 </div>
 
                 <div class="row g-3 mb-3">
                     <div class="col-md-6">
                         <label class="form-label fw-bold text-dark small">Area / Locality <span class="text-danger">*</span></label>
-                        <input type="text" name="area" id="inputArea" class="form-control" placeholder="e.g. Nikol, Bopal, Vastrapur" value="{{ old('area', $seller->businessDetail?->area ?? '') }}" required>
+                        <input type="text" name="area" id="inputArea" class="form-control" placeholder="e.g. Nikol, Bopal, Vastrapur" value="{{ old('area', '') }}" required>
                         <div class="form-text text-muted" style="font-size: 0.72rem;">Area helps local customers discover your business in neighborhood searches.</div>
                     </div>
                     <div class="col-md-6">
                         <label class="form-label fw-bold text-dark small">Landmark (Optional)</label>
-                        <input type="text" name="landmark" id="inputLandmark" class="form-control" placeholder="e.g. Near Shreeji Complex, Opp. Metro Station" value="{{ old('landmark', $seller->businessDetail?->landmark ?? '') }}">
+                        <input type="text" name="landmark" id="inputLandmark" class="form-control" placeholder="e.g. Near Shreeji Complex, Opp. Metro Station" value="{{ old('landmark', '') }}">
                         <div class="form-text text-muted" style="font-size: 0.72rem;">Prominent landmark nearby for easy navigation.</div>
                     </div>
                 </div>
@@ -763,15 +754,15 @@
                 <div class="row g-3 mb-4">
                     <div class="col-md-4">
                         <label class="form-label fw-bold text-dark small">City <span class="text-danger">*</span></label>
-                        <input type="text" name="city" id="inputCity" class="form-control" placeholder="e.g. Ahmedabad" value="{{ old('city', $seller->businessDetail?->city ?? 'Ahmedabad') }}" required>
+                        <input type="text" name="city" id="inputCity" class="form-control" placeholder="e.g. Ahmedabad" value="{{ old('city', '') }}" required>
                     </div>
                     <div class="col-md-4">
                         <label class="form-label fw-bold text-dark small">State <span class="text-danger">*</span></label>
-                        <input type="text" name="state" id="inputState" class="form-control" placeholder="e.g. Gujarat" value="{{ old('state', $seller->businessDetail?->state ?? 'Gujarat') }}" required>
+                        <input type="text" name="state" id="inputState" class="form-control" placeholder="e.g. Gujarat" value="{{ old('state', '') }}" required>
                     </div>
                     <div class="col-md-4">
                         <label class="form-label fw-bold text-dark small">Pincode / Zip Code <span class="text-danger">*</span></label>
-                        <input type="text" name="pincode" id="inputPincode" class="form-control font-mono-code" placeholder="e.g. 382350" value="{{ old('pincode', $seller->businessDetail?->pincode ?? '382350') }}" required>
+                        <input type="text" name="pincode" id="inputPincode" class="form-control font-mono-code" placeholder="e.g. 382350" value="{{ old('pincode', '') }}" required>
                     </div>
                 </div>
 
@@ -1063,7 +1054,7 @@
                 <div class="border rounded-4 overflow-hidden mb-4 shadow-sm">
                     <!-- Banner -->
                     <div class="text-white text-center d-flex align-items-center justify-content-center p-4 position-relative" style="background: linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.7)), url('https://images.unsplash.com/photo-1531482615713-2afd69097998?w=800') center/cover; min-height: 160px;">
-                        <h4 class="display-heading fw-bold mb-0 text-white" style="letter-spacing: 0.04em;">SKILL TODAY BETTER TOMORROW</h4>
+                        <h4 class="display-heading fw-bold mb-0 text-white" style="letter-spacing: 0.04em;" id="previewBannerHeading">BUSINESS SHOWCASE</h4>
                     </div>
 
                     <!-- Header Content -->
@@ -1071,24 +1062,24 @@
                         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
                             <div class="d-flex align-items-center gap-3">
                                 <div class="rounded-3 border d-flex flex-column align-items-center justify-content-center p-2 bg-light flex-shrink-0" style="width: 60px; height: 60px;">
-                                    <span class="fw-bold text-primary display-heading fs-5" id="previewLogoChar">V</span>
-                                    <small class="fw-bold text-dark" style="font-size: 0.6rem;" id="previewLogoSub">VCEC</small>
+                                    <span class="fw-bold text-primary display-heading fs-5" id="previewLogoChar">B</span>
+                                    <small class="fw-bold text-muted" style="font-size: 0.6rem;" id="previewLogoSub">LOGO</small>
                                 </div>
                                 <div>
                                     <div class="d-flex align-items-center gap-2 flex-wrap">
                                         <h5 class="display-heading fw-bold text-dark mb-0" id="previewTitle">
-                                            VCEC - Vinayak Computer Education Center
+                                            Your Business Name
                                         </h5>
                                         <span class="badge bg-primary rounded-pill small px-2 py-1"><i class="fa-solid fa-circle-check me-1"></i> Verified</span>
                                     </div>
                                     <div class="d-flex align-items-center gap-2 small mt-1">
                                         <div class="text-warning">
                                             <i class="fa-solid fa-star"></i>
-                                            <strong class="text-dark ms-1">4.8</strong>
+                                            <strong class="text-dark ms-1">New</strong>
                                         </div>
-                                        <span class="text-muted">(124 reviews)</span>
+                                        <span class="text-muted">(0 reviews)</span>
                                         <span class="text-muted">•</span>
-                                        <span class="text-muted" id="previewCategory">Computer Training Institute • Education & Training</span>
+                                        <span class="text-muted" id="previewCategory">Category not selected</span>
                                     </div>
                                 </div>
                             </div>
@@ -1104,10 +1095,10 @@
 
                         <!-- Info Chips Row -->
                         <div class="d-flex flex-wrap gap-3 mt-3 pt-3 border-top small text-secondary">
-                            <div><i class="fa-regular fa-calendar text-muted me-1"></i> Year <strong class="text-dark" id="previewYear">2015</strong></div>
-                            <div><i class="fa-solid fa-users text-muted me-1"></i> Employees <strong class="text-dark" id="previewEmployees">5 - 10</strong></div>
-                            <div><i class="fa-solid fa-location-dot text-danger me-1"></i> Location <strong class="text-dark" id="previewLocation">Ahmedabad, Gujarat</strong></div>
-                            <div><i class="fa-solid fa-chart-line text-primary me-1"></i> Inquiries <strong class="text-dark">250+</strong></div>
+                            <div><i class="fa-regular fa-calendar text-muted me-1"></i> Year <strong class="text-dark" id="previewYear">-</strong></div>
+                            <div><i class="fa-solid fa-users text-muted me-1"></i> Employees <strong class="text-dark" id="previewEmployees">-</strong></div>
+                            <div><i class="fa-solid fa-location-dot text-danger me-1"></i> Location <strong class="text-dark" id="previewLocation">-</strong></div>
+                            <div><i class="fa-solid fa-chart-line text-primary me-1"></i> Inquiries <strong class="text-dark">0</strong></div>
                         </div>
                     </div>
 
@@ -1122,9 +1113,9 @@
                         </ul>
 
                         <div class="p-3 bg-white rounded-3 border">
-                            <h6 class="fw-bold text-dark mb-2" id="previewAboutHeading">About VCEC - Vinayak Computer Education Center</h6>
+                            <h6 class="fw-bold text-dark mb-2" id="previewAboutHeading">About Your Business</h6>
                             <p class="text-muted small mb-0" id="previewAbout">
-                                VCEC is a trusted computer education center providing industry-relevant courses for students, professionals and business owners. Our mission is to make everyone digitally skilled and job-ready with practical training.
+                                Detailed business description will appear here.
                             </p>
                         </div>
                     </div>
@@ -1199,8 +1190,8 @@
                                 </span>
                             </div>
                             <div class="mt-3">
-                                <div class="fw-bold text-white text-uppercase" style="font-size: 0.74rem; letter-spacing: 0.05em; opacity: 0.92;">
-                                    Skill Today Better Tomorrow
+                                <div class="fw-bold text-white text-uppercase" style="font-size: 0.74rem; letter-spacing: 0.05em; opacity: 0.92;" id="sidePreviewBannerText">
+                                    Business Showcase
                                 </div>
                             </div>
                         </div>
@@ -1211,8 +1202,8 @@
                                 <div class="side-preview-logo-box">
                                     <img id="sidePreviewLogoImg" src="" alt="Logo" class="w-100 h-100 object-fit-cover d-none">
                                     <div id="sidePreviewLogoFallback" class="text-center lh-1">
-                                        <span class="fw-bold text-primary display-heading d-block" style="font-size: 1.15rem;" id="sidePreviewLogoChar">V</span>
-                                        <small class="fw-bold text-dark" style="font-size: 0.54rem;" id="sidePreviewLogoSub">VCEC</small>
+                                        <span class="fw-bold text-primary display-heading d-block" style="font-size: 1.15rem;" id="sidePreviewLogoChar">B</span>
+                                        <small class="fw-bold text-muted" style="font-size: 0.54rem;" id="sidePreviewLogoSub">LOGO</small>
                                     </div>
                                 </div>
                                 <div class="flex-grow-1" style="min-width: 0;">
@@ -1225,7 +1216,7 @@
                                         </span>
                                     </div>
                                     <div class="text-muted text-truncate mt-1" style="font-size: 0.75rem;" id="sidePreviewCategory">
-                                        Computer Training Institute &bull; Education &amp; Training
+                                        Category not selected
                                     </div>
                                 </div>
                             </div>
@@ -1257,23 +1248,23 @@
                             <div class="side-preview-section-box d-flex flex-column gap-2 text-secondary">
                                 <div class="d-flex justify-content-between align-items-center gap-2">
                                     <span><i class="fa-regular fa-calendar text-primary me-1"></i> Est. Year</span>
-                                    <strong class="text-dark" id="sidePreviewYear">2015</strong>
+                                    <strong class="text-dark" id="sidePreviewYear">-</strong>
                                 </div>
                                 <div class="d-flex justify-content-between align-items-center gap-2">
                                     <span><i class="fa-solid fa-users text-primary me-1"></i> Team Size</span>
-                                    <strong class="text-dark" id="sidePreviewEmployees">5 - 10</strong>
+                                    <strong class="text-dark" id="sidePreviewEmployees">-</strong>
                                 </div>
                                 <div class="d-flex justify-content-between align-items-center gap-2">
                                     <span><i class="fa-solid fa-location-dot text-danger me-1"></i> Location</span>
-                                    <strong class="text-dark text-end text-truncate" style="max-width: 175px;" id="sidePreviewLocation">Ahmedabad, Gujarat</strong>
+                                    <strong class="text-dark text-end text-truncate" style="max-width: 175px;" id="sidePreviewLocation">-</strong>
                                 </div>
                                 <div class="d-flex justify-content-between align-items-center gap-2">
                                     <span><i class="fa-solid fa-phone text-success me-1"></i> Phone</span>
-                                    <strong class="text-dark font-mono-code" id="sidePreviewPhone">+91 9876543210</strong>
+                                    <strong class="text-dark font-mono-code" id="sidePreviewPhone">-</strong>
                                 </div>
                                 <div class="d-flex justify-content-between align-items-center gap-2">
                                     <span><i class="fa-regular fa-envelope text-primary me-1"></i> Email</span>
-                                    <strong class="text-dark text-truncate" style="max-width: 175px;" id="sidePreviewEmail">info@vcec.in</strong>
+                                    <strong class="text-dark text-truncate" style="max-width: 175px;" id="sidePreviewEmail">-</strong>
                                 </div>
                             </div>
 
@@ -1340,26 +1331,51 @@
 
         // Update step 7 preview fields dynamically
         if (step === 7) {
-            const bName = document.getElementById('inputBusinessName')?.value;
-            const bCat = document.getElementById('inputCategory')?.value;
-            const bSub = document.getElementById('inputSubCategory')?.value;
-            const bYear = document.getElementById('inputYear')?.value;
-            const bEmp = document.getElementById('inputEmployees')?.value;
-            const bCity = document.getElementById('inputCity')?.value;
-            const bState = document.getElementById('inputState')?.value;
-            const bDesc = document.querySelector('textarea[name="description"]')?.value;
+            const bName = (document.getElementById('inputBusinessName')?.value || '').trim();
+            const bCat = (document.getElementById('inputCategory')?.value || '').trim();
+            const bSub = (document.getElementById('inputSubCategory')?.value || '').trim();
+            const bYear = (document.getElementById('inputYear')?.value || '').trim();
+            const bEmp = (document.getElementById('inputEmployees')?.value || '').trim();
+            const bArea = (document.getElementById('inputArea')?.value || '').trim();
+            const bCity = (document.getElementById('inputCity')?.value || '').trim();
+            const bState = (document.getElementById('inputState')?.value || '').trim();
+            const bDesc = (document.querySelector('textarea[name="description"]')?.value || '').trim();
 
+            const previewTitle = document.getElementById('previewTitle');
+            const previewAboutHeading = document.getElementById('previewAboutHeading');
+            const previewLogoChar = document.getElementById('previewLogoChar');
+            const previewLogoSub = document.getElementById('previewLogoSub');
+            const previewBannerHeading = document.getElementById('previewBannerHeading');
             if (bName) {
-                document.getElementById('previewTitle').textContent = bName;
-                document.getElementById('previewAboutHeading').textContent = 'About ' + bName;
-                document.getElementById('previewLogoChar').textContent = bName.charAt(0).toUpperCase();
-                document.getElementById('previewLogoSub').textContent = bName.split(' ')[0].substring(0, 4).toUpperCase();
+                if (previewTitle) previewTitle.textContent = bName;
+                if (previewAboutHeading) previewAboutHeading.textContent = 'About ' + bName;
+                if (previewLogoChar) previewLogoChar.textContent = bName.charAt(0).toUpperCase();
+                if (previewLogoSub) previewLogoSub.textContent = bName.split(' ')[0].substring(0, 4).toUpperCase();
+                if (previewBannerHeading) previewBannerHeading.textContent = bName.toUpperCase();
+            } else {
+                if (previewTitle) previewTitle.textContent = 'Your Business Name';
+                if (previewAboutHeading) previewAboutHeading.textContent = 'About Your Business';
+                if (previewLogoChar) previewLogoChar.textContent = 'B';
+                if (previewLogoSub) previewLogoSub.textContent = 'LOGO';
+                if (previewBannerHeading) previewBannerHeading.textContent = 'BUSINESS SHOWCASE';
             }
-            if (bCat && bSub) document.getElementById('previewCategory').textContent = bSub + ' • ' + bCat;
-            if (bYear) document.getElementById('previewYear').textContent = bYear;
-            if (bEmp) document.getElementById('previewEmployees').textContent = bEmp;
-            if (bCity && bState) document.getElementById('previewLocation').textContent = bCity + ', ' + bState;
-            if (bDesc) document.getElementById('previewAbout').textContent = bDesc;
+
+            const catParts = [bSub, bCat].filter(Boolean);
+            const previewCat = document.getElementById('previewCategory');
+            if (previewCat) previewCat.textContent = catParts.length ? catParts.join(' • ') : 'Category not selected';
+
+            const previewYear = document.getElementById('previewYear');
+            if (previewYear) previewYear.textContent = bYear || '-';
+
+            const previewEmployees = document.getElementById('previewEmployees');
+            if (previewEmployees) previewEmployees.textContent = bEmp || '-';
+
+            const locParts = [bArea, bCity, bState].filter(Boolean);
+            const previewLocation = document.getElementById('previewLocation');
+            if (previewLocation) previewLocation.textContent = locParts.length ? locParts.join(', ') : '-';
+
+            const previewAbout = document.getElementById('previewAbout');
+            if (previewAbout) previewAbout.textContent = bDesc || 'Detailed business description will appear here.';
         }
 
         syncSidePreview();
@@ -1389,10 +1405,10 @@
         const lType = document.getElementById('inputListingType')?.value || 'Business Profile';
         const bName = (document.getElementById('inputBusinessName')?.value || '').trim();
         const tagline = (document.querySelector('textarea[name="tagline"]')?.value || '').trim();
-        const bCat = document.getElementById('inputCategory')?.value || 'Education & Training';
-        const bSub = document.getElementById('inputSubCategory')?.value || 'Computer Training Institute';
+        const bCat = (document.getElementById('inputCategory')?.value || '').trim();
+        const bSub = (document.getElementById('inputSubCategory')?.value || '').trim();
         const bYear = (document.getElementById('inputYear')?.value || '').trim() || '-';
-        const bEmp = document.getElementById('inputEmployees')?.value || '-';
+        const bEmp = (document.getElementById('inputEmployees')?.value || '').trim() || '-';
         const bDesc = (document.querySelector('textarea[name="description"]')?.value || '').trim();
         const phone = (document.getElementById('inputPhone')?.value || '').trim();
         const whatsapp = (document.getElementById('inputWhatsapp')?.value || '').trim();
@@ -1414,10 +1430,12 @@
         const titleEl = document.getElementById('sidePreviewTitle');
         const charEl = document.getElementById('sidePreviewLogoChar');
         const subEl = document.getElementById('sidePreviewLogoSub');
+        const bannerTextEl = document.getElementById('sidePreviewBannerText');
         const displayName = bName || 'Your Business Name';
         if (titleEl) titleEl.textContent = displayName;
-        if (charEl) charEl.textContent = displayName.charAt(0).toUpperCase();
-        if (subEl) subEl.textContent = displayName.split(' ')[0].substring(0, 4).toUpperCase();
+        if (charEl) charEl.textContent = bName ? bName.charAt(0).toUpperCase() : 'B';
+        if (subEl) subEl.textContent = bName ? bName.split(' ')[0].substring(0, 4).toUpperCase() : 'LOGO';
+        if (bannerTextEl) bannerTextEl.textContent = bName || 'Business Showcase';
 
         const verifiedBadge = document.getElementById('sidePreviewVerifiedBadge');
         if (verifiedBadge) {
@@ -1425,7 +1443,8 @@
         }
 
         const catEl = document.getElementById('sidePreviewCategory');
-        if (catEl) catEl.textContent = bSub + ' • ' + bCat;
+        const sideCatParts = [bSub, bCat].filter(Boolean);
+        if (catEl) catEl.textContent = sideCatParts.length ? sideCatParts.join(' • ') : 'Category not selected';
 
         const taglineEl = document.getElementById('sidePreviewTagline');
         if (taglineEl) taglineEl.textContent = tagline || 'Short business summary will appear here.';
@@ -1460,7 +1479,7 @@
 
         const locParts = [area, city, state].filter(Boolean);
         const locEl = document.getElementById('sidePreviewLocation');
-        if (locEl) locEl.textContent = locParts.length ? locParts.join(', ') : 'Location pending';
+        if (locEl) locEl.textContent = locParts.length ? locParts.join(', ') : '-';
 
         const phoneEl = document.getElementById('sidePreviewPhone');
         if (phoneEl) phoneEl.textContent = phone ? ('+91 ' + phone) : '-';
