@@ -111,10 +111,13 @@ class CustomerCourseController extends Controller
                 'last_watched_lesson_id' => $enrollment->last_watched_lesson_id,
                 'next_up_lesson'         => $nextUpLesson,
                 'chapters'               => $chapters,
-                'all_lessons'            => $allLessons,
-                'updated_at'             => $enrollment->updated_at ?? $enrollment->created_at,
+                'all_lessons'          => $allLessons,
+                'completed_lesson_ids' => $completedLessonIds,
+                'updated_at'           => $enrollment->updated_at ?? $enrollment->created_at,
             ]);
         }
+
+        $allEnrolledItems = $enrolledItems->values();
 
         // Hero Course (most recently active course to quick-resume)
         $heroCourse = $enrolledItems->first(fn($i) => $i->progress_percent < 100) ?: $enrolledItems->first();
@@ -179,6 +182,7 @@ class CustomerCourseController extends Controller
         return view('customer.my-courses', [
             'user'               => $user,
             'enrolledItems'      => $filteredItems,
+            'allEnrolledItems'   => $allEnrolledItems,
             'heroCourse'         => $heroCourse,
             'stats'              => $stats,
             'allCount'           => $enrolledItems->count(),

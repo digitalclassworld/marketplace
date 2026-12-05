@@ -31,9 +31,40 @@
         cursor: pointer;
     }
     .stat-metric-card:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 8px 18px rgba(0, 102, 255, 0.08);
+        transform: translateY(-3px);
+        box-shadow: 0 12px 24px rgba(0, 102, 255, 0.12);
         border-color: #0066ff;
+    }
+    .stat-metric-card:focus-visible {
+        outline: 2px solid #0066ff;
+        outline-offset: 2px;
+    }
+    .stat-popup-hint {
+        font-size: 0.72rem;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        opacity: 0.85;
+        transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+    .stat-metric-card:hover .stat-popup-hint {
+        opacity: 1;
+        transform: translateX(2px);
+    }
+    .learning-modal-header-blue   { background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); }
+    .learning-modal-header-green  { background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%); }
+    .learning-modal-header-cyan   { background: linear-gradient(135deg, #ecfeff 0%, #cffafe 100%); }
+    .learning-modal-header-amber  { background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%); }
+    .certificate-credential-card {
+        border: 1.5px solid #fde68a;
+        background: linear-gradient(180deg, #fffdf5 0%, #ffffff 100%);
+        border-radius: 18px;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .certificate-credential-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 12px 26px rgba(245, 158, 11, 0.16);
     }
     .hero-resume-card {
         background: #ffffff;
@@ -168,11 +199,16 @@
             </div>
         @endif
 
-        <!-- Student Key Metrics Strip -->
+        <!-- Student Key Metrics Strip (All 4 cards open structured detail popups) -->
         <div class="row g-3 mb-4">
             <div class="col-6 col-lg-3">
-                <a href="{{ route('customer.my-courses', ['tab' => 'in_progress']) }}" class="text-decoration-none">
-                    <div class="stat-metric-card h-100 d-flex align-items-center justify-content-between">
+                <div class="stat-metric-card h-100 d-flex flex-column justify-content-between"
+                     role="button"
+                     tabindex="0"
+                     data-bs-toggle="modal"
+                     data-bs-target="#inProgressCoursesModal"
+                     aria-label="Open In Progress courses popup">
+                    <div class="d-flex align-items-center justify-content-between">
                         <div>
                             <span class="text-muted small fw-semibold text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.5px;">In Progress</span>
                             <h3 class="fw-bold text-dark mt-0.5 mb-0 fs-4">{{ $stats['in_progress'] ?? 0 }}</h3>
@@ -182,11 +218,20 @@
                             <i class="fa-solid fa-spinner fs-5"></i>
                         </div>
                     </div>
-                </a>
+                    <div class="pt-2 mt-2 border-top border-light d-flex justify-content-between align-items-center">
+                        <span class="text-muted" style="font-size: 0.72rem;">View syllabus &amp; resume</span>
+                        <span class="stat-popup-hint text-primary">Open <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 0.65rem;"></i></span>
+                    </div>
+                </div>
             </div>
             <div class="col-6 col-lg-3">
-                <a href="{{ route('customer.my-courses', ['tab' => 'completed']) }}" class="text-decoration-none">
-                    <div class="stat-metric-card h-100 d-flex align-items-center justify-content-between">
+                <div class="stat-metric-card h-100 d-flex flex-column justify-content-between"
+                     role="button"
+                     tabindex="0"
+                     data-bs-toggle="modal"
+                     data-bs-target="#completedCoursesModal"
+                     aria-label="Open Completed courses popup">
+                    <div class="d-flex align-items-center justify-content-between">
                         <div>
                             <span class="text-muted small fw-semibold text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.5px;">Completed</span>
                             <h3 class="fw-bold text-success mt-0.5 mb-0 fs-4">{{ $stats['completed'] ?? 0 }}</h3>
@@ -196,29 +241,55 @@
                             <i class="fa-solid fa-circle-check fs-5"></i>
                         </div>
                     </div>
-                </a>
-            </div>
-            <div class="col-6 col-lg-3">
-                <div class="stat-metric-card h-100 d-flex align-items-center justify-content-between">
-                    <div>
-                        <span class="text-muted small fw-semibold text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.5px;">Lectures Watched</span>
-                        <h3 class="fw-bold text-dark mt-0.5 mb-0 fs-4">{{ $stats['total_lectures_finished'] ?? 0 }}</h3>
-                        <span class="text-muted small fw-medium" style="font-size: 0.75rem;">of {{ $stats['total_lectures_count'] ?? 0 }} total lectures</span>
-                    </div>
-                    <div class="rounded-circle p-2.5 bg-info bg-opacity-10 text-info">
-                        <i class="fa-solid fa-play fs-5"></i>
+                    <div class="pt-2 mt-2 border-top border-light d-flex justify-content-between align-items-center">
+                        <span class="text-muted" style="font-size: 0.72rem;">Review &amp; rewatch</span>
+                        <span class="stat-popup-hint text-success">Open <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 0.65rem;"></i></span>
                     </div>
                 </div>
             </div>
             <div class="col-6 col-lg-3">
-                <div class="stat-metric-card h-100 d-flex align-items-center justify-content-between">
-                    <div>
-                        <span class="text-muted small fw-semibold text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.5px;">Certificates</span>
-                        <h3 class="fw-bold text-warning mt-0.5 mb-0 fs-4">{{ $stats['certificates_count'] ?? 0 }}</h3>
-                        <span class="text-warning small fw-medium" style="font-size: 0.75rem;">Available to Download</span>
+                <div class="stat-metric-card h-100 d-flex flex-column justify-content-between"
+                     role="button"
+                     tabindex="0"
+                     data-bs-toggle="modal"
+                     data-bs-target="#lecturesWatchedModal"
+                     aria-label="Open Lectures Watched progress popup">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <span class="text-muted small fw-semibold text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.5px;">Lectures Watched</span>
+                            <h3 class="fw-bold text-dark mt-0.5 mb-0 fs-4">{{ $stats['total_lectures_finished'] ?? 0 }}</h3>
+                            <span class="text-muted small fw-medium" style="font-size: 0.75rem;">of {{ $stats['total_lectures_count'] ?? 0 }} total lectures</span>
+                        </div>
+                        <div class="rounded-circle p-2.5 bg-info bg-opacity-10 text-info">
+                            <i class="fa-solid fa-play fs-5"></i>
+                        </div>
                     </div>
-                    <div class="rounded-circle p-2.5 bg-warning bg-opacity-10 text-warning">
-                        <i class="fa-solid fa-award fs-5"></i>
+                    <div class="pt-2 mt-2 border-top border-light d-flex justify-content-between align-items-center">
+                        <span class="text-muted" style="font-size: 0.72rem;">Lecture checklist</span>
+                        <span class="stat-popup-hint text-info">Open <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 0.65rem;"></i></span>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="stat-metric-card h-100 d-flex flex-column justify-content-between"
+                     role="button"
+                     tabindex="0"
+                     data-bs-toggle="modal"
+                     data-bs-target="#certificatesModal"
+                     aria-label="Open Certificates popup">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <span class="text-muted small fw-semibold text-uppercase" style="font-size: 0.72rem; letter-spacing: 0.5px;">Certificates</span>
+                            <h3 class="fw-bold text-warning mt-0.5 mb-0 fs-4">{{ $stats['certificates_count'] ?? 0 }}</h3>
+                            <span class="text-warning small fw-medium" style="font-size: 0.75rem;">Available to Download</span>
+                        </div>
+                        <div class="rounded-circle p-2.5 bg-warning bg-opacity-10 text-warning">
+                            <i class="fa-solid fa-award fs-5"></i>
+                        </div>
+                    </div>
+                    <div class="pt-2 mt-2 border-top border-light d-flex justify-content-between align-items-center">
+                        <span class="text-muted" style="font-size: 0.72rem;">Verified credentials</span>
+                        <span class="stat-popup-hint text-warning-emphasis">Open <i class="fa-solid fa-arrow-up-right-from-square" style="font-size: 0.65rem;"></i></span>
                     </div>
                 </div>
             </div>
@@ -536,6 +607,452 @@
 
     </div>
 </div>
+
+@php
+    $popupAllCourses = isset($allEnrolledItems) ? $allEnrolledItems : $enrolledItems;
+    $popupInProgress = $popupAllCourses->where('progress_percent', '<', 100)->values();
+    $popupCompleted = $popupAllCourses->where('progress_percent', '>=', 100)->values();
+    $popupAvgInProgress = $popupInProgress->isNotEmpty() ? (int) round($popupInProgress->avg('progress_percent')) : 0;
+    $popupRemainingLectures = max(0, (int) ($stats['total_lectures_count'] ?? 0) - (int) ($stats['total_lectures_finished'] ?? 0));
+    $popupOverallLecturePct = ($stats['total_lectures_count'] ?? 0) > 0
+        ? (int) round((($stats['total_lectures_finished'] ?? 0) / $stats['total_lectures_count']) * 100)
+        : 0;
+@endphp
+
+{{-- 1. IN PROGRESS COURSES POPUP (XL) --}}
+<div class="modal fade" id="inProgressCoursesModal" tabindex="-1" aria-labelledby="inProgressCoursesModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content rounded-4 border-0 shadow-lg overflow-hidden">
+            <div class="modal-header border-0 learning-modal-header-blue px-4 py-3.5">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="rounded-3 bg-white text-primary shadow-sm d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
+                        <i class="fa-solid fa-spinner fs-4"></i>
+                    </div>
+                    <div>
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <h5 class="modal-title fw-bold text-dark mb-0" id="inProgressCoursesModalLabel">In Progress Courses</h5>
+                            <span class="badge bg-primary rounded-pill px-3 py-1">{{ $popupInProgress->count() }} Active</span>
+                        </div>
+                        <p class="text-muted small mb-0">Pick up right where you left off across your active courses.</p>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4 bg-light bg-opacity-50">
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <div class="p-3.5 rounded-4 bg-white border shadow-sm text-center">
+                            <div class="h4 fw-bold text-primary mb-0">{{ $popupInProgress->count() }}</div>
+                            <div class="small text-muted fw-semibold">Active Courses</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="p-3.5 rounded-4 bg-white border shadow-sm text-center">
+                            <div class="h4 fw-bold text-dark mb-0">{{ $popupAvgInProgress }}%</div>
+                            <div class="small text-muted fw-semibold">Average Progress</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="p-3.5 rounded-4 bg-white border shadow-sm text-center">
+                            <div class="h4 fw-bold text-info mb-0">{{ $popupInProgress->sum(fn($c) => max(0, $c->total_lessons - $c->completed_lessons)) }}</div>
+                            <div class="small text-muted fw-semibold">Lectures Remaining</div>
+                        </div>
+                    </div>
+                </div>
+
+                @if($popupInProgress->isNotEmpty())
+                    <div class="row g-3">
+                        @foreach($popupInProgress as $item)
+                            <div class="col-12 col-lg-6">
+                                <div class="card border shadow-sm rounded-4 h-100 overflow-hidden bg-white">
+                                    <div class="row g-0 h-100">
+                                        <div class="col-sm-4 position-relative" style="min-height: 150px; background: #0f172a;">
+                                            <img src="{{ $item->thumbnail }}" alt="{{ $item->title }}" class="w-100 h-100" style="object-fit: cover;">
+                                            <span class="badge bg-dark bg-opacity-75 text-white position-absolute top-0 start-0 m-2 rounded-pill" style="font-size: 0.68rem;">
+                                                {{ $item->category }}
+                                            </span>
+                                        </div>
+                                        <div class="col-sm-8">
+                                            <div class="card-body p-3.5 d-flex flex-column justify-content-between h-100">
+                                                <div>
+                                                    <h6 class="fw-bold text-dark mb-1">{{ $item->title }}</h6>
+                                                    <div class="text-muted small mb-2">
+                                                        <i class="fa-solid fa-chalkboard-user text-primary me-1"></i> {{ $item->instructor }}
+                                                    </div>
+                                                    @if($item->next_up_lesson)
+                                                        <div class="next-lecture-pill mb-2.5 text-truncate">
+                                                            <i class="fa-solid fa-play text-primary me-1" style="font-size: 0.7rem;"></i>
+                                                            Next: {{ $item->next_up_lesson->lesson_name ?? $item->next_up_lesson->title ?? 'Next Lecture' }}
+                                                        </div>
+                                                    @endif
+                                                    <div class="mb-2.5">
+                                                        <div class="d-flex justify-content-between small fw-semibold mb-1">
+                                                            <span class="text-muted">{{ $item->completed_lessons }} of {{ $item->total_lessons }} lectures</span>
+                                                            <span class="text-primary">{{ $item->progress_percent }}%</span>
+                                                        </div>
+                                                        <div class="progress rounded-pill" style="height: 8px; background: #e2e8f0;">
+                                                            <div class="progress-bar progress-bar-learning rounded-pill" style="width: {{ $item->progress_percent }}%;"></div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <a href="{{ route('customer.course.learn', ['courseId' => $item->course_id, 'lessonId' => $item->last_watched_lesson_id]) }}"
+                                                   class="btn btn-primary btn-sm rounded-pill fw-bold w-100">
+                                                    <i class="fa-solid fa-circle-play me-1"></i> Resume Course
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                @else
+                    <div class="text-center py-5 bg-white rounded-4 border">
+                        <i class="fa-solid fa-circle-check text-success fs-1 mb-2"></i>
+                        <h6 class="fw-bold text-dark mb-1">All Enrolled Courses Completed!</h6>
+                        <p class="text-muted small mb-3">You don't have any unfinished courses right now. Explore more courses to keep learning.</p>
+                        <a href="{{ route('courses') }}" class="btn btn-primary btn-sm rounded-pill px-4">Browse More Courses</a>
+                    </div>
+                @endif
+            </div>
+            <div class="modal-footer border-top bg-white px-4 py-3 d-flex justify-content-between">
+                <a href="{{ route('customer.my-courses', ['tab' => 'in_progress']) }}" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold">
+                    Filter Main Grid by In Progress
+                </a>
+                <button type="button" class="btn btn-light border btn-sm rounded-pill px-4 fw-semibold" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- 2. COMPLETED COURSES POPUP (XL) --}}
+<div class="modal fade" id="completedCoursesModal" tabindex="-1" aria-labelledby="completedCoursesModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content rounded-4 border-0 shadow-lg overflow-hidden">
+            <div class="modal-header border-0 learning-modal-header-green px-4 py-3.5">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="rounded-3 bg-white text-success shadow-sm d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
+                        <i class="fa-solid fa-circle-check fs-4"></i>
+                    </div>
+                    <div>
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <h5 class="modal-title fw-bold text-dark mb-0" id="completedCoursesModalLabel">Completed Courses</h5>
+                            <span class="badge bg-success rounded-pill px-3 py-1">{{ $popupCompleted->count() }} 100% Finished</span>
+                        </div>
+                        <p class="text-muted small mb-0">Review completed courses, rewatch lessons anytime, and download certificates.</p>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4 bg-light bg-opacity-50">
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <div class="p-3.5 rounded-4 bg-white border shadow-sm text-center">
+                            <div class="h4 fw-bold text-success mb-0">{{ $popupCompleted->count() }}</div>
+                            <div class="small text-muted fw-semibold">Courses 100% Finished</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="p-3.5 rounded-4 bg-white border shadow-sm text-center">
+                            <div class="h4 fw-bold text-dark mb-0">{{ $popupCompleted->sum('total_lessons') }}</div>
+                            <div class="small text-muted fw-semibold">Lectures Mastered</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="p-3.5 rounded-4 bg-white border shadow-sm text-center">
+                            <div class="h4 fw-bold text-warning-emphasis mb-0">{{ $popupCompleted->count() }}</div>
+                            <div class="small text-muted fw-semibold">Certificates Unlocked</div>
+                        </div>
+                    </div>
+                </div>
+
+                @if($popupCompleted->isNotEmpty())
+                    <div class="row g-3">
+                        @foreach($popupCompleted as $item)
+                            <div class="col-12 col-lg-6">
+                                <div class="card border shadow-sm rounded-4 h-100 overflow-hidden bg-white">
+                                    <div class="row g-0 h-100">
+                                        <div class="col-sm-4 position-relative" style="min-height: 150px; background: #0f172a;">
+                                            <img src="{{ $item->thumbnail }}" alt="{{ $item->title }}" class="w-100 h-100" style="object-fit: cover;">
+                                            <span class="badge bg-success text-white position-absolute top-0 start-0 m-2 rounded-pill" style="font-size: 0.68rem;">
+                                                <i class="fa-solid fa-check me-1"></i> 100%
+                                            </span>
+                                        </div>
+                                        <div class="col-sm-8">
+                                            <div class="card-body p-3.5 d-flex flex-column justify-content-between h-100">
+                                                <div>
+                                                    <span class="badge bg-light text-secondary border mb-1" style="font-size: 0.68rem;">{{ $item->category }}</span>
+                                                    <h6 class="fw-bold text-dark mb-1">{{ $item->title }}</h6>
+                                                    <div class="text-muted small mb-2">
+                                                        <i class="fa-solid fa-chalkboard-user text-success me-1"></i> {{ $item->instructor }}
+                                                    </div>
+                                                    <div class="small text-success fw-semibold mb-3">
+                                                        <i class="fa-solid fa-circle-check me-1"></i> {{ $item->completed_lessons }} of {{ $item->total_lessons }} lectures completed
+                                                    </div>
+                                                </div>
+                                                <div class="d-flex gap-2">
+                                                    <a href="{{ route('customer.course.learn', ['courseId' => $item->course_id, 'lessonId' => $item->last_watched_lesson_id]) }}"
+                                                       class="btn btn-outline-primary btn-sm rounded-pill fw-semibold flex-fill">
+                                                        <i class="fa-solid fa-rotate-left me-1"></i> Rewatch
+                                                    </a>
+                                                    <a href="{{ route('customer.course.certificate', ['courseId' => $item->course_id]) }}"
+                                                       class="btn btn-success btn-sm rounded-pill fw-bold flex-fill">
+                                                        <i class="fa-solid fa-award me-1"></i> Certificate
+                                                    </a>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                @else
+                    <div class="text-center py-5 bg-white rounded-4 border">
+                        <i class="fa-regular fa-hourglass-half text-muted fs-1 mb-2"></i>
+                        <h6 class="fw-bold text-dark mb-1">No Completed Courses Yet</h6>
+                        <p class="text-muted small mb-0">Complete all lectures in an enrolled course to move it here and unlock its certificate.</p>
+                    </div>
+                @endif
+            </div>
+            <div class="modal-footer border-top bg-white px-4 py-3 d-flex justify-content-between">
+                <a href="{{ route('customer.my-courses', ['tab' => 'completed']) }}" class="btn btn-outline-success btn-sm rounded-pill px-3 fw-semibold">
+                    Filter Main Grid by Completed
+                </a>
+                <button type="button" class="btn btn-light border btn-sm rounded-pill px-4 fw-semibold" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- 3. LECTURES WATCHED POPUP (XL) --}}
+<div class="modal fade" id="lecturesWatchedModal" tabindex="-1" aria-labelledby="lecturesWatchedModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content rounded-4 border-0 shadow-lg overflow-hidden">
+            <div class="modal-header border-0 learning-modal-header-cyan px-4 py-3.5">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="rounded-3 bg-white text-info shadow-sm d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
+                        <i class="fa-solid fa-play fs-4"></i>
+                    </div>
+                    <div>
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <h5 class="modal-title fw-bold text-dark mb-0" id="lecturesWatchedModalLabel">Lectures Watched &amp; Curriculum Checklist</h5>
+                            <span class="badge bg-info text-dark rounded-pill px-3 py-1 fw-bold">{{ $stats['total_lectures_finished'] ?? 0 }} / {{ $stats['total_lectures_count'] ?? 0 }} Watched</span>
+                        </div>
+                        <p class="text-muted small mb-0">Detailed lecture-by-lecture progress across all your enrolled courses.</p>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4 bg-light bg-opacity-50">
+                <div class="row g-3 mb-3">
+                    <div class="col-md-4">
+                        <div class="p-3.5 rounded-4 bg-white border shadow-sm text-center">
+                            <div class="h4 fw-bold text-info mb-0">{{ $stats['total_lectures_finished'] ?? 0 }}</div>
+                            <div class="small text-muted fw-semibold">Lectures Completed</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="p-3.5 rounded-4 bg-white border shadow-sm text-center">
+                            <div class="h4 fw-bold text-dark mb-0">{{ $popupRemainingLectures }}</div>
+                            <div class="small text-muted fw-semibold">Lectures Remaining</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="p-3.5 rounded-4 bg-white border shadow-sm text-center">
+                            <div class="h4 fw-bold text-primary mb-0">{{ $popupOverallLecturePct }}%</div>
+                            <div class="small text-muted fw-semibold">Overall Lecture Progress</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card border rounded-4 p-3.5 mb-4 bg-white shadow-sm">
+                    <div class="d-flex justify-content-between align-items-center small fw-bold mb-1.5">
+                        <span class="text-dark">Cumulative Curriculum Completion</span>
+                        <span class="text-primary">{{ $stats['total_lectures_finished'] ?? 0 }} of {{ $stats['total_lectures_count'] ?? 0 }} total lectures ({{ $popupOverallLecturePct }}%)</span>
+                    </div>
+                    <div class="progress rounded-pill" style="height: 10px; background: #e2e8f0;">
+                        <div class="progress-bar progress-bar-learning rounded-pill" style="width: {{ $popupOverallLecturePct }}%;"></div>
+                    </div>
+                </div>
+
+                @if($popupAllCourses->isNotEmpty())
+                    <div class="d-flex flex-column gap-3">
+                        @foreach($popupAllCourses as $courseItem)
+                            <div class="card border rounded-4 shadow-sm overflow-hidden bg-white">
+                                <div class="card-header bg-white border-bottom px-4 py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                                    <div class="d-flex align-items-center gap-3">
+                                        <img src="{{ $courseItem->thumbnail }}" alt="{{ $courseItem->title }}" class="rounded-3 border" style="width: 56px; height: 40px; object-fit: cover;">
+                                        <div>
+                                            <h6 class="fw-bold text-dark mb-0">{{ $courseItem->title }}</h6>
+                                            <span class="text-muted small">{{ $courseItem->completed_lessons }} of {{ $courseItem->total_lessons }} lectures watched</span>
+                                        </div>
+                                    </div>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="badge {{ $courseItem->is_completed ? 'bg-success-subtle text-success' : 'bg-primary-subtle text-primary' }} rounded-pill px-3 py-1 fw-bold">
+                                            {{ $courseItem->progress_percent }}%
+                                        </span>
+                                        <a href="{{ route('customer.course.learn', ['courseId' => $courseItem->course_id, 'lessonId' => $courseItem->last_watched_lesson_id]) }}" class="btn btn-primary btn-sm rounded-pill px-3 fw-semibold">
+                                            Open Player
+                                        </a>
+                                    </div>
+                                </div>
+                                <div class="list-group list-group-flush">
+                                    @forelse($courseItem->all_lessons as $lIdx => $lesson)
+                                        @php
+                                            $isDone = in_array($lesson->id, $courseItem->completed_lesson_ids ?? [], false);
+                                            $lessonTitle = $lesson->lesson_name ?? $lesson->title ?? ('Lecture ' . ($lIdx + 1));
+                                        @endphp
+                                        <a href="{{ route('customer.course.learn', ['courseId' => $courseItem->course_id, 'lessonId' => $lesson->id]) }}"
+                                           class="list-group-item list-group-item-action d-flex align-items-center justify-content-between px-4 py-2.5 text-decoration-none">
+                                            <div class="d-flex align-items-center gap-3 min-width-0">
+                                                @if($isDone)
+                                                    <span class="rounded-circle bg-success-subtle text-success d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width: 28px; height: 28px;">
+                                                        <i class="fa-solid fa-check" style="font-size: 0.75rem;"></i>
+                                                    </span>
+                                                @else
+                                                    <span class="rounded-circle bg-light text-primary border d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width: 28px; height: 28px;">
+                                                        <i class="fa-solid fa-play" style="font-size: 0.65rem;"></i>
+                                                    </span>
+                                                @endif
+                                                <span class="text-dark fw-medium small text-truncate">{{ $lIdx + 1 }}. {{ $lessonTitle }}</span>
+                                            </div>
+                                            <span class="badge {{ $isDone ? 'bg-success-subtle text-success' : 'bg-light text-muted border' }} rounded-pill flex-shrink-0">
+                                                {{ $isDone ? 'Watched' : 'Watch Now' }}
+                                            </span>
+                                        </a>
+                                    @empty
+                                        <div class="list-group-item text-muted small px-4 py-3">No lectures available yet in this course.</div>
+                                    @endforelse
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                @else
+                    <div class="text-center py-5 bg-white rounded-4 border text-muted small">Enroll in a course to track lecture progress here.</div>
+                @endif
+            </div>
+            <div class="modal-footer border-top bg-white px-4 py-3 d-flex justify-content-end">
+                <button type="button" class="btn btn-light border btn-sm rounded-pill px-4 fw-semibold" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{{-- 4. CERTIFICATES POPUP (XL) --}}
+<div class="modal fade" id="certificatesModal" tabindex="-1" aria-labelledby="certificatesModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content rounded-4 border-0 shadow-lg overflow-hidden">
+            <div class="modal-header border-0 learning-modal-header-amber px-4 py-3.5">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="rounded-3 bg-white text-warning shadow-sm d-flex align-items-center justify-content-center" style="width: 48px; height: 48px;">
+                        <i class="fa-solid fa-award fs-4"></i>
+                    </div>
+                    <div>
+                        <div class="d-flex align-items-center gap-2 flex-wrap">
+                            <h5 class="modal-title fw-bold text-dark mb-0" id="certificatesModalLabel">Earned Certificates &amp; Credentials</h5>
+                            <span class="badge bg-warning text-dark rounded-pill px-3 py-1 fw-bold">{{ $popupCompleted->count() }} Available to Download</span>
+                        </div>
+                        <p class="text-muted small mb-0">Official completion certificates issued to <strong>{{ $user->name }}</strong>.</p>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4 bg-light bg-opacity-50">
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <div class="p-3.5 rounded-4 bg-white border shadow-sm text-center">
+                            <div class="h4 fw-bold text-warning-emphasis mb-0">{{ $popupCompleted->count() }}</div>
+                            <div class="small text-muted fw-semibold">Certificates Ready</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="p-3.5 rounded-4 bg-white border shadow-sm text-center">
+                            <div class="h4 fw-bold text-primary mb-0">{{ $popupInProgress->count() }}</div>
+                            <div class="small text-muted fw-semibold">In Progress to Unlock</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="p-3.5 rounded-4 bg-white border shadow-sm text-center">
+                            <div class="h6 fw-bold text-dark mb-0 text-truncate pt-1">{{ $user->name }}</div>
+                            <div class="small text-muted fw-semibold mt-1">Certificate Holder</div>
+                        </div>
+                    </div>
+                </div>
+
+                @if($popupCompleted->isNotEmpty())
+                    <h6 class="fw-bold text-dark text-uppercase small mb-3" style="letter-spacing: 0.04em;">Ready to Download</h6>
+                    <div class="row g-3 mb-4">
+                        @foreach($popupCompleted as $certCourse)
+                            <div class="col-12 col-lg-6">
+                                <div class="certificate-credential-card p-4 h-100 d-flex flex-column justify-content-between shadow-sm">
+                                    <div>
+                                        <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                                            <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill px-3 py-1 fw-bold">
+                                                <i class="fa-solid fa-shield-halved me-1"></i> Verified 100% Completion
+                                            </span>
+                                            <span class="text-muted small">{{ $certCourse->updated_at ? $certCourse->updated_at->format('d M Y') : 'Completed' }}</span>
+                                        </div>
+                                        <h5 class="fw-bold text-dark mb-1">{{ $certCourse->title }}</h5>
+                                        <div class="text-muted small mb-3">
+                                            Awarded to <strong>{{ $user->name }}</strong> • Instructor: {{ $certCourse->instructor }}
+                                        </div>
+                                        <div class="d-flex align-items-center gap-3 small text-secondary mb-3">
+                                            <span><i class="fa-solid fa-play text-success me-1"></i> {{ $certCourse->total_lessons }} Lectures Completed</span>
+                                            <span><i class="fa-solid fa-folder text-warning me-1"></i> {{ $certCourse->category }}</span>
+                                        </div>
+                                    </div>
+                                    <div class="d-flex gap-2 pt-3 border-top border-warning-subtle">
+                                        <a href="{{ route('customer.course.certificate', ['courseId' => $certCourse->course_id]) }}"
+                                           class="btn btn-warning text-dark fw-bold btn-sm rounded-pill px-4 flex-fill shadow-sm">
+                                            <i class="fa-solid fa-download me-1"></i> View &amp; Download Certificate
+                                        </a>
+                                        <a href="{{ route('customer.course.learn', ['courseId' => $certCourse->course_id, 'lessonId' => $certCourse->last_watched_lesson_id]) }}"
+                                           class="btn btn-outline-secondary btn-sm rounded-pill px-3 fw-semibold">
+                                            Course
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                @else
+                    <div class="text-center py-4 bg-white rounded-4 border mb-4">
+                        <i class="fa-solid fa-award text-warning fs-1 mb-2"></i>
+                        <h6 class="fw-bold text-dark mb-1">No Certificates Earned Yet</h6>
+                        <p class="text-muted small mb-0">Reach 100% completion in any enrolled course to unlock your downloadable certificate.</p>
+                    </div>
+                @endif
+
+                @if($popupInProgress->isNotEmpty())
+                    <h6 class="fw-bold text-dark text-uppercase small mb-3" style="letter-spacing: 0.04em;">Next Certificates to Unlock</h6>
+                    <div class="d-flex flex-column gap-2.5">
+                        @foreach($popupInProgress as $pendingCert)
+                            <div class="p-3 rounded-4 bg-white border d-flex flex-wrap align-items-center justify-content-between gap-3">
+                                <div class="flex-grow-1" style="min-width: 240px;">
+                                    <div class="fw-bold text-dark small mb-1">{{ $pendingCert->title }}</div>
+                                    <div class="progress rounded-pill mb-1" style="height: 7px; background: #e2e8f0;">
+                                        <div class="progress-bar progress-bar-learning rounded-pill" style="width: {{ $pendingCert->progress_percent }}%;"></div>
+                                    </div>
+                                    <div class="text-muted" style="font-size: 0.74rem;">
+                                        {{ $pendingCert->completed_lessons }}/{{ $pendingCert->total_lessons }} lectures finished ({{ 100 - $pendingCert->progress_percent }}% remaining to unlock certificate)
+                                    </div>
+                                </div>
+                                <a href="{{ route('customer.course.learn', ['courseId' => $pendingCert->course_id, 'lessonId' => $pendingCert->last_watched_lesson_id]) }}"
+                                   class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold flex-shrink-0">
+                                    Continue Learning &rarr;
+                                </a>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
+            </div>
+            <div class="modal-footer border-top bg-white px-4 py-3 d-flex justify-content-end">
+                <button type="button" class="btn btn-light border btn-sm rounded-pill px-4 fw-semibold" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
 @endsection
 
 @section('scripts')
@@ -617,5 +1134,16 @@ function toggleMyCourseWishlist(btn, payload) {
     })
     .catch(() => {});
 }
+
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.stat-metric-card[data-bs-target]').forEach(function (card) {
+        card.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                card.click();
+            }
+        });
+    });
+});
 </script>
 @endsection

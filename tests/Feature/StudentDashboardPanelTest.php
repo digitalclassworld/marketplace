@@ -156,4 +156,21 @@ class StudentDashboardPanelTest extends TestCase
         $wishlistResponse->assertSee('Already Added to Your Wishlist (1 Course)');
         $wishlistResponse->assertSee('Python Mastery Bootcamp');
     }
+
+    public function test_my_courses_metric_cards_open_large_popups_with_all_courses_even_on_completed_tab()
+    {
+        $response = $this->actingAs($this->student, 'web')
+            ->get(route('customer.my-courses', ['tab' => 'completed']));
+
+        $response->assertStatus(200);
+        $response->assertSee('#inProgressCoursesModal', false);
+        $response->assertSee('#completedCoursesModal', false);
+        $response->assertSee('#lecturesWatchedModal', false);
+        $response->assertSee('#certificatesModal', false);
+        $response->assertSee('modal-xl', false);
+        $response->assertSee('In Progress Courses');
+        $response->assertSee('Completed Courses');
+        $response->assertSee('Lectures Watched &amp; Curriculum Checklist', false);
+        $response->assertSee('Earned Certificates &amp; Credentials', false);
+    }
 }
