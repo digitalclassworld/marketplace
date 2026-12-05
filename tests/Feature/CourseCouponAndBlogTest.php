@@ -76,6 +76,8 @@ class CourseCouponAndBlogTest extends TestCase
         $indexResponse = $this->get(route('blog.index'));
         $indexResponse->assertStatus(200);
         $indexResponse->assertSee($post->title);
+        $indexResponse->assertSee('fa-share-nodes', false);
+        $indexResponse->assertSee('01');
 
         // Test blog show
         $showResponse = $this->get(route('blog.show', $post->slug));

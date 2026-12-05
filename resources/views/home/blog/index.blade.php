@@ -90,9 +90,40 @@
                             <div class="text-muted" style="font-size: 0.72rem;">{{ $featuredPost->published_at ? $featuredPost->published_at->format('M d, Y') : 'Recent' }}</div>
                         </div>
                     </div>
-                    <a href="{{ route('blog.show', $featuredPost->slug) }}" class="btn btn-sm btn-primary rounded-pill px-3">
-                        Read More <i class="fa-solid fa-arrow-right ms-1"></i>
-                    </a>
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="dropdown">
+                            <button type="button" class="btn btn-sm btn-light border rounded-pill px-2.5 text-secondary fw-semibold d-inline-flex align-items-center gap-1" data-bs-toggle="dropdown" aria-expanded="false" title="Share article">
+                                <i class="fa-solid fa-share-nodes text-primary"></i>
+                                <span class="small">Share</span>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 rounded-3 py-1" style="font-size: 0.8rem; min-width: 170px;">
+                                <li>
+                                    <a class="dropdown-item py-1.5 d-flex align-items-center gap-2" href="https://wa.me/?text={{ urlencode($featuredPost->title . ' ' . route('blog.show', $featuredPost->slug)) }}" target="_blank" rel="noopener noreferrer">
+                                        <i class="fa-brands fa-whatsapp text-success"></i> WhatsApp
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item py-1.5 d-flex align-items-center gap-2" href="https://www.linkedin.com/sharing/share-offsite/?url={{ urlencode(route('blog.show', $featuredPost->slug)) }}" target="_blank" rel="noopener noreferrer">
+                                        <i class="fa-brands fa-linkedin-in text-primary"></i> LinkedIn
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="dropdown-item py-1.5 d-flex align-items-center gap-2" href="https://twitter.com/intent/tweet?text={{ urlencode($featuredPost->title) }}&url={{ urlencode(route('blog.show', $featuredPost->slug)) }}" target="_blank" rel="noopener noreferrer">
+                                        <i class="fa-brands fa-x-twitter text-dark"></i> X (Twitter)
+                                    </a>
+                                </li>
+                                <li><hr class="dropdown-divider my-1"></li>
+                                <li>
+                                    <button type="button" class="dropdown-item py-1.5 d-flex align-items-center gap-2" onclick="copyBlogShareLink('{{ route('blog.show', $featuredPost->slug) }}')">
+                                        <i class="fa-solid fa-link text-secondary"></i> Copy Link
+                                    </button>
+                                </li>
+                            </ul>
+                        </div>
+                        <a href="{{ route('blog.show', $featuredPost->slug) }}" class="btn btn-sm btn-primary rounded-pill px-3">
+                            Read More <i class="fa-solid fa-arrow-right ms-1"></i>
+                        </a>
+                    </div>
                 </div>
             </div>
         </div>
@@ -120,8 +151,8 @@
                 <div class="row g-4">
                     @foreach($posts as $post)
                     <div class="col-md-6">
-                        <div class="card h-100 border-0 shadow-sm rounded-4 overflow-hidden bg-white hover-lift transition-all">
-                            <div class="position-relative">
+                        <div class="card h-100 border-0 shadow-sm rounded-4 bg-white hover-lift transition-all">
+                            <div class="position-relative rounded-top-4 overflow-hidden">
                                 <a href="{{ route('blog.show', $post->slug) }}">
                                     <img src="{{ $post->featured_image_url }}" alt="{{ $post->title }}" class="w-100 object-fit-cover" style="height: 190px;">
                                 </a>
@@ -145,14 +176,45 @@
                                 <p class="text-muted small mb-3 line-clamp-2 flex-grow-1">
                                     {{ $post->excerpt }}
                                 </p>
-                                <div class="pt-2.5 border-top d-flex align-items-center justify-content-between mt-auto">
-                                    <div class="d-flex align-items-center gap-2">
-                                        <img src="{{ $post->author_avatar_url }}" alt="{{ $post->author_name }}" class="rounded-circle" style="width: 28px; height: 28px; object-fit: cover;">
-                                        <span class="small fw-medium text-dark text-truncate" style="max-width: 120px;">{{ $post->author_name }}</span>
+                                <div class="pt-2.5 border-top d-flex align-items-center justify-content-between mt-auto gap-2">
+                                    <div class="d-flex align-items-center gap-2 min-width-0">
+                                        <img src="{{ $post->author_avatar_url }}" alt="{{ $post->author_name }}" class="rounded-circle flex-shrink-0" style="width: 28px; height: 28px; object-fit: cover;">
+                                        <span class="small fw-medium text-dark text-truncate" style="max-width: 110px;">{{ $post->author_name }}</span>
                                     </div>
-                                    <a href="{{ route('blog.show', $post->slug) }}" class="small fw-semibold text-primary text-decoration-none">
-                                        Read <i class="fa-solid fa-angle-right ms-0.5"></i>
-                                    </a>
+                                    <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                                        <div class="dropdown">
+                                            <button type="button" class="btn btn-sm btn-light border rounded-pill px-2 py-0.5 text-secondary d-inline-flex align-items-center gap-1" style="font-size: 0.74rem;" data-bs-toggle="dropdown" aria-expanded="false" title="Share this article">
+                                                <i class="fa-solid fa-share-nodes text-primary"></i>
+                                                <span>Share</span>
+                                            </button>
+                                            <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 rounded-3 py-1" style="font-size: 0.78rem; min-width: 165px;">
+                                                <li>
+                                                    <a class="dropdown-item py-1.5 d-flex align-items-center gap-2" href="https://wa.me/?text={{ urlencode($post->title . ' ' . route('blog.show', $post->slug)) }}" target="_blank" rel="noopener noreferrer">
+                                                        <i class="fa-brands fa-whatsapp text-success"></i> WhatsApp
+                                                    </a>
+                                                </li>
+                                                <li>
+                                                    <a class="dropdown-item py-1.5 d-flex align-items-center gap-2" href="https://www.linkedin.com/sharing/share-offsite/?url={{ urlencode(route('blog.show', $post->slug)) }}" target="_blank" rel="noopener noreferrer">
+                                                        <i class="fa-brands fa-linkedin-in text-primary"></i> LinkedIn
+                                                    </a>
+                                                </li>
+                                                <li>
+                                                    <a class="dropdown-item py-1.5 d-flex align-items-center gap-2" href="https://twitter.com/intent/tweet?text={{ urlencode($post->title) }}&url={{ urlencode(route('blog.show', $post->slug)) }}" target="_blank" rel="noopener noreferrer">
+                                                        <i class="fa-brands fa-x-twitter text-dark"></i> X (Twitter)
+                                                    </a>
+                                                </li>
+                                                <li><hr class="dropdown-divider my-1"></li>
+                                                <li>
+                                                    <button type="button" class="dropdown-item py-1.5 d-flex align-items-center gap-2" onclick="copyBlogShareLink('{{ route('blog.show', $post->slug) }}')">
+                                                        <i class="fa-solid fa-link text-secondary"></i> Copy Link
+                                                    </button>
+                                                </li>
+                                            </ul>
+                                        </div>
+                                        <a href="{{ route('blog.show', $post->slug) }}" class="small fw-semibold text-primary text-decoration-none">
+                                            Read <i class="fa-solid fa-angle-right ms-0.5"></i>
+                                        </a>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -189,8 +251,10 @@
                 </h3>
                 <div class="d-flex flex-column gap-3">
                     @foreach($popularPosts as $index => $pop)
-                    <div class="d-flex gap-3 align-items-center">
-                        <span class="fw-bold text-muted fs-5" style="width: 22px;">0{{ $index + 1 }}</span>
+                    <div class="d-flex gap-2.5 align-items-center">
+                        <span class="badge bg-primary-subtle text-primary fw-bold rounded-3 d-inline-flex align-items-center justify-content-center flex-shrink-0" style="width: 34px; height: 34px; font-size: 0.85rem; white-space: nowrap;">
+                            {{ sprintf('%02d', $index + 1) }}
+                        </span>
                         <a href="{{ route('blog.show', $pop->slug) }}" class="flex-shrink-0">
                             <img src="{{ $pop->featured_image_url }}" alt="{{ $pop->title }}" class="rounded-3 object-fit-cover" style="width: 64px; height: 50px;">
                         </a>
@@ -276,5 +340,50 @@
     transition: all 0.2s ease;
 }
 </style>
+
+<script>
+function copyBlogShareLink(url) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(() => showBlogToast('Article link copied to clipboard!'));
+    } else {
+        const tmp = document.createElement('input');
+        tmp.value = url;
+        document.body.appendChild(tmp);
+        tmp.select();
+        document.execCommand('copy');
+        document.body.removeChild(tmp);
+        showBlogToast('Article link copied to clipboard!');
+    }
+}
+
+function showBlogToast(msg) {
+    let el = document.getElementById('dcBlogShareToast');
+    if (!el) {
+        el = document.createElement('div');
+        el.id = 'dcBlogShareToast';
+        el.style.position = 'fixed';
+        el.style.bottom = '24px';
+        el.style.right = '24px';
+        el.style.zIndex = '9999';
+        el.style.background = '#0f172a';
+        el.style.color = '#ffffff';
+        el.style.padding = '0.7rem 1.15rem';
+        el.style.borderRadius = '10px';
+        el.style.boxShadow = '0 10px 25px rgba(0,0,0,0.2)';
+        el.style.fontSize = '0.85rem';
+        el.style.fontWeight = '600';
+        el.style.transition = 'all 0.25s ease';
+        document.body.appendChild(el);
+    }
+    el.innerHTML = '<i class="fa-solid fa-circle-check text-success me-2"></i>' + msg;
+    el.style.opacity = '1';
+    el.style.transform = 'translateY(0)';
+    clearTimeout(window.__blogShareTimer);
+    window.__blogShareTimer = setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(10px)';
+    }, 2400);
+}
+</script>
 @endsection
 
