@@ -1230,7 +1230,7 @@
      1. HERO MARKETPLACE SECTION
      ============================================================================ -->
 <section class="marketplace-hero">
-    <div class="container-fluid px-3 px-md-4 px-xl-5">
+    <div class="container">
         <div class="row align-items-center g-4">
 
             <!-- Left: Hero Headline & Search Box -->
@@ -1385,7 +1385,7 @@
      2. CATEGORY ICON NAVIGATION STRIP (Full-Width Seamless Strip - No Boxed Card)
      ============================================================================ -->
 <div class="home-categories-section">
-    <div class="container-fluid px-3 px-md-4 px-xl-5">
+    <div class="container">
         <div class="home-categories-grid">
             @foreach($categoryPills as $cp)
                 <a href="{{ $cp['url'] }}" class="home-cat-item" title="{{ $cp['name'] }}">
@@ -1402,7 +1402,7 @@
 <!-- ============================================================================
      MAIN MARKETPLACE CONTENT
      ============================================================================ -->
-<div class="container-fluid px-3 px-md-4 px-xl-5 py-4">
+<div class="container py-4">
 
     <!-- 3 Promotional Banners (Dynamically uploaded by Admin or curated defaults) -->
     <div class="promo-banners-row">
@@ -1630,7 +1630,7 @@
                     </a>
                 </div>
 
-                <div class="row g-3 g-xl-4 row-cols-1 row-cols-sm-2 row-cols-md-2 row-cols-lg-4">
+                <div class="row g-3 g-xxl-4 row-cols-1 row-cols-sm-2 row-cols-md-2 row-cols-lg-3 row-cols-xl-4">
                     @forelse($featuredServices as $service)
                         <div class="col">
                             <a href="{{ route('service.show', $service->slug) }}" class="text-decoration-none">
@@ -1682,7 +1682,7 @@
                     </a>
                 </div>
 
-                <div class="row g-3 g-xl-4 row-cols-1 row-cols-sm-2 row-cols-md-2 row-cols-lg-4">
+                <div class="row g-3 g-xxl-4 row-cols-1 row-cols-sm-2 row-cols-md-2 row-cols-lg-3 row-cols-xl-4">
                     @forelse($featuredProducts as $product)
                         <div class="col">
                             <a href="{{ route('product.show', $product->slug) }}" class="text-decoration-none">
@@ -1738,7 +1738,7 @@
                     </a>
                 </div>
 
-                <div class="row g-3 g-xl-4 row-cols-1 row-cols-sm-2 row-cols-md-2 row-cols-lg-4">
+                <div class="row g-3 g-xxl-4 row-cols-1 row-cols-sm-2 row-cols-md-2 row-cols-lg-3 row-cols-xl-4">
                     @forelse($popularBusinesses as $b)
                         <div class="col">
                             <a href="{{ $b->url }}" class="text-decoration-none">
@@ -1884,7 +1884,7 @@
      5. STATS & TRUST FOOTER RIBBON
      ============================================================================ -->
 <div class="marketplace-stats-ribbon">
-    <div class="container-fluid px-3 px-md-4 px-xl-5">
+    <div class="container">
         <div class="ribbon-grid">
             <div class="ribbon-item">
                 <div class="ribbon-num"><i class="fa-solid fa-users"></i> 3M+</div>

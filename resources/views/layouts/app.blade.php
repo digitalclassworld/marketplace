@@ -279,6 +279,8 @@
             color: #1e293b;
             outline: none;
             width: 100%;
+            min-width: 0;
+            flex: 1;
         }
         .dc-nav-search-input::placeholder {
             color: #94a3b8;
@@ -812,7 +814,7 @@
                 </ul>
 
                 <!-- Center Search Input with Modern Pill -->
-                <form action="{{ request()->routeIs('businesses') ? route('businesses') : (request()->routeIs('courses*') ? route('courses') : (request()->routeIs('services*') ? route('services') : (request()->routeIs('products*') ? route('products') : route('home')))) }}" method="GET" class="flex-grow-1 mx-xl-3 my-2 my-xl-0" style="max-width: 460px;">
+                <form action="{{ request()->routeIs('businesses') ? route('businesses') : (request()->routeIs('courses*') ? route('courses') : (request()->routeIs('services*') ? route('services') : (request()->routeIs('products*') ? route('products') : route('home')))) }}" method="GET" class="flex-grow-1 mx-xl-3 my-2 my-xl-0" style="max-width: 460px; min-width: 0;">
                     <div class="dc-nav-search-wrap">
                         <i class="fa-solid fa-magnifying-glass text-muted me-2" style="font-size: 0.85rem;"></i>
                         <input type="text" name="search" value="{{ request('search') }}" class="dc-nav-search-input" placeholder="Search courses, businesses, products, services...">
