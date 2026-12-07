@@ -228,13 +228,41 @@
         border-radius: 16px;
         overflow: hidden;
         box-shadow: 0 12px 30px -8px rgba(15, 23, 42, 0.1);
-        transition: max-width 0.25s ease, margin 0.25s ease;
+        transition: max-width 0.25s ease, margin 0.25s ease, border-radius 0.25s ease;
     }
     .side-preview-card.mobile-mode {
-        max-width: 340px;
+        max-width: min(340px, 100%);
         margin-inline: auto;
         border: 3px solid #0f172a;
         border-radius: 24px;
+        box-shadow: 0 18px 36px -12px rgba(15, 23, 42, 0.24);
+    }
+    .step7-preview-card {
+        transition: max-width 0.25s ease, margin 0.25s ease, border-radius 0.25s ease, box-shadow 0.25s ease;
+    }
+    .step7-preview-card.mobile-mode {
+        max-width: min(375px, 100%);
+        margin-inline: auto;
+        border: 3px solid #0f172a !important;
+        border-radius: 26px !important;
+        box-shadow: 0 18px 38px -12px rgba(15, 23, 42, 0.25) !important;
+    }
+    .step7-preview-card.mobile-mode .step7-header-row {
+        flex-direction: column !important;
+        align-items: flex-start !important;
+    }
+    .step7-preview-card.mobile-mode .step7-action-row {
+        width: 100%;
+    }
+    .step7-preview-card.mobile-mode .step7-action-row .btn {
+        flex: 1 1 auto;
+        font-size: 0.75rem;
+        padding-inline: 0.5rem !important;
+    }
+    .step7-preview-card.mobile-mode .nav-pills {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding-bottom: 4px;
     }
     .side-preview-banner {
         min-height: 112px;
@@ -273,6 +301,24 @@
             overflow-y: visible;
         }
     }
+    @media (max-width: 767.98px) {
+        .wizard-step-content > .card {
+            padding: 1.15rem !important;
+        }
+        .wizard-steps-container {
+            padding: 0.5rem;
+            gap: 0.35rem;
+        }
+        .wizard-step-item {
+            padding: 0.45rem 0.65rem;
+        }
+        .wizard-step-title {
+            font-size: 0.84rem;
+        }
+        .wizard-step-sub {
+            font-size: 0.7rem;
+        }
+    }
 </style>
 @endsection
 
@@ -280,7 +326,7 @@
 <div class="container-fluid px-0">
 
     <!-- Header -->
-    <div class="d-flex justify-content-between align-items-center mb-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <div>
             <h2 class="display-heading fw-bold text-dark mb-0" style="font-size: 1.5rem;">
                 Add Business Listing
@@ -523,22 +569,29 @@
                 </div>
 
                 <!-- Sub-tabs -->
-                <ul class="nav nav-pills mb-3 border-bottom pb-2">
+                <ul class="nav nav-pills mb-3 border-bottom pb-2 flex-nowrap overflow-auto gap-1" id="step3SubTabs">
                     <li class="nav-item">
-                        <button class="nav-link active py-1 px-3 small fw-semibold" type="button">Overview</button>
+                        <button class="nav-link active py-1 px-3 small fw-semibold" type="button" data-step3-tab="overview" onclick="switchStep3Tab('overview', this)">Overview</button>
                     </li>
                     <li class="nav-item">
-                        <button class="nav-link text-secondary py-1 px-3 small fw-semibold" type="button">Services</button>
+                        <button class="nav-link text-secondary py-1 px-3 small fw-semibold" type="button" data-step3-tab="services" onclick="switchStep3Tab('services', this)">
+                            Services <span class="badge bg-light text-dark border ms-1 d-none" id="step3ServicesBadge">0</span>
+                        </button>
                     </li>
                     <li class="nav-item">
-                        <button class="nav-link text-secondary py-1 px-3 small fw-semibold" type="button">Highlights</button>
+                        <button class="nav-link text-secondary py-1 px-3 small fw-semibold" type="button" data-step3-tab="highlights" onclick="switchStep3Tab('highlights', this)">
+                            Highlights <span class="badge bg-light text-dark border ms-1 d-none" id="step3HighlightsBadge">0</span>
+                        </button>
                     </li>
                     <li class="nav-item">
-                        <button class="nav-link text-secondary py-1 px-3 small fw-semibold" type="button">Awards</button>
+                        <button class="nav-link text-secondary py-1 px-3 small fw-semibold" type="button" data-step3-tab="awards" onclick="switchStep3Tab('awards', this)">
+                            Awards <span class="badge bg-light text-dark border ms-1 d-none" id="step3AwardsBadge">0</span>
+                        </button>
                     </li>
                 </ul>
 
-                <div class="mb-4">
+                <!-- Tab Pane: Overview -->
+                <div id="step3-pane-overview" class="step3-tab-pane mb-4">
                     <div class="d-flex justify-content-between align-items-center mb-1">
                         <label class="form-label fw-bold text-dark small mb-0">Detailed Description</label>
                         <small class="text-muted" id="descCounter">{{ strlen(old('description', '')) }}/1000</small>
@@ -546,18 +599,43 @@
 
                     <!-- Mini rich text toolbar -->
                     <div class="d-flex gap-1 p-1 bg-light border border-bottom-0 rounded-top" style="font-size: 0.8rem;">
-                        <button type="button" class="btn btn-sm btn-white border px-2 py-0 fw-bold">B</button>
-                        <button type="button" class="btn btn-sm btn-white border px-2 py-0 fst-italic">I</button>
-                        <button type="button" class="btn btn-sm btn-white border px-2 py-0 text-decoration-underline">U</button>
-                        <button type="button" class="btn btn-sm btn-white border px-2 py-0"><i class="fa-solid fa-list-ul"></i></button>
-                        <button type="button" class="btn btn-sm btn-white border px-2 py-0"><i class="fa-solid fa-list-ol"></i></button>
+                        <button type="button" class="btn btn-sm btn-white border px-2 py-0 fw-bold" title="Bold" onclick="formatDescription('bold')">B</button>
+                        <button type="button" class="btn btn-sm btn-white border px-2 py-0 fst-italic" title="Italic" onclick="formatDescription('italic')">I</button>
+                        <button type="button" class="btn btn-sm btn-white border px-2 py-0 text-decoration-underline" title="Highlight" onclick="formatDescription('underline')">U</button>
+                        <button type="button" class="btn btn-sm btn-white border px-2 py-0" title="Bullet List" onclick="formatDescription('ul')"><i class="fa-solid fa-list-ul"></i></button>
+                        <button type="button" class="btn btn-sm btn-white border px-2 py-0" title="Numbered List" onclick="formatDescription('ol')"><i class="fa-solid fa-list-ol"></i></button>
                     </div>
-                    <textarea name="description" class="form-control rounded-top-0" rows="5" maxlength="1000" placeholder="Provide complete information about your institute, business services, faculty and offerings..." oninput="document.getElementById('descCounter').textContent = this.value.length + '/1000'">{{ old('description', '') }}</textarea>
+                    <textarea name="description" id="inputDescription" class="form-control rounded-top-0" rows="5" maxlength="1000" placeholder="Provide complete information about your institute, business services, faculty and offerings..." oninput="document.getElementById('descCounter').textContent = this.value.length + '/1000'">{{ old('description', '') }}</textarea>
                 </div>
 
-                <!-- Key Features / Highlights -->
-                <div class="mb-4">
-                    <label class="form-label fw-bold text-dark small mb-2">Key Features / Highlights</label>
+                <!-- Tab Pane: Services -->
+                <div id="step3-pane-services" class="step3-tab-pane mb-4 d-none">
+                    <label class="form-label fw-bold text-dark small mb-1">Services Offered</label>
+                    <p class="text-muted small mb-2">List the core services, courses, or offerings your business provides.</p>
+                    @php
+                        $oldServices = array_values(array_filter((array) old('services', []), fn($item) => trim((string) $item) !== ''));
+                        if (empty($oldServices)) {
+                            $oldServices = [''];
+                        }
+                    @endphp
+                    <div id="servicesContainer" class="d-flex flex-column gap-2">
+                        @foreach($oldServices as $serviceValue)
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text bg-light text-primary"><i class="fa-solid fa-briefcase"></i></span>
+                            <input type="text" name="services[]" class="form-control" placeholder="e.g. Digital Marketing Training, Software Consulting" value="{{ $serviceValue }}">
+                            <button class="btn btn-outline-danger" type="button" onclick="this.parentElement.remove(); syncSidePreview();"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                        @endforeach
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-primary mt-2 fw-semibold" onclick="addServiceRow()">
+                        <i class="fa-solid fa-plus me-1"></i> Add Another Service
+                    </button>
+                </div>
+
+                <!-- Tab Pane: Key Features / Highlights -->
+                <div id="step3-pane-highlights" class="step3-tab-pane mb-4 d-none">
+                    <label class="form-label fw-bold text-dark small mb-1">Key Features / Highlights</label>
+                    <p class="text-muted small mb-2">Highlight key strengths customers notice first on your profile.</p>
                     @php
                         $oldFeatures = array_values(array_filter((array) old('features', []), fn($item) => trim((string) $item) !== ''));
                         if (empty($oldFeatures)) {
@@ -575,6 +653,30 @@
                     </div>
                     <button type="button" class="btn btn-sm btn-outline-primary mt-2 fw-semibold" onclick="addHighlightRow()">
                         <i class="fa-solid fa-plus me-1"></i> Add Another Highlight
+                    </button>
+                </div>
+
+                <!-- Tab Pane: Awards & Certifications -->
+                <div id="step3-pane-awards" class="step3-tab-pane mb-4 d-none">
+                    <label class="form-label fw-bold text-dark small mb-1">Awards &amp; Certifications</label>
+                    <p class="text-muted small mb-2">Add recognitions, accreditations, or certifications earned by your business.</p>
+                    @php
+                        $oldAwards = array_values(array_filter((array) old('awards', []), fn($item) => trim((string) $item) !== ''));
+                        if (empty($oldAwards)) {
+                            $oldAwards = [''];
+                        }
+                    @endphp
+                    <div id="awardsContainer" class="d-flex flex-column gap-2">
+                        @foreach($oldAwards as $awardValue)
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text bg-light text-warning"><i class="fa-solid fa-award"></i></span>
+                            <input type="text" name="awards[]" class="form-control" placeholder="e.g. Best Training Institute Award 2025, ISO 9001 Certified" value="{{ $awardValue }}">
+                            <button class="btn btn-outline-danger" type="button" onclick="this.parentElement.remove(); syncSidePreview();"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                        @endforeach
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-primary mt-2 fw-semibold" onclick="addAwardRow()">
+                        <i class="fa-solid fa-plus me-1"></i> Add Another Award
                     </button>
                 </div>
 
@@ -1039,53 +1141,56 @@
         <!-- ================= STEP 7: PREVIEW & PUBLISH ================= -->
         <div class="wizard-step-content d-none" id="step-content-7">
             <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
-                <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                     <div>
-                        <h5 class="display-heading fw-bold text-dark mb-1">Preview & Submit</h5>
+                        <h5 class="display-heading fw-bold text-dark mb-1">Preview &amp; Submit</h5>
                         <p class="text-muted small mb-0">Review your business listing details and submit for admin approval</p>
                     </div>
-                    <div class="btn-group btn-group-sm">
-                        <button type="button" class="btn btn-primary fw-semibold px-3" style="background-color: #0066ff;">Desktop View</button>
-                        <button type="button" class="btn btn-outline-secondary fw-semibold px-3">Mobile View</button>
+                    <div class="btn-group btn-group-sm" role="group" aria-label="Step 7 preview viewport toggle">
+                        <button type="button" class="btn btn-primary fw-semibold px-3" id="btnStep7Desktop" onclick="setStep7PreviewMode('desktop')">Desktop View</button>
+                        <button type="button" class="btn btn-outline-secondary fw-semibold px-3" id="btnStep7Mobile" onclick="setStep7PreviewMode('mobile')">Mobile View</button>
                     </div>
                 </div>
 
-                <!-- Full Business Directory Live Card Preview (Matching Page 40) -->
-                <div class="border rounded-4 overflow-hidden mb-4 shadow-sm">
+                <!-- Full Business Directory Live Card Preview -->
+                <div class="border rounded-4 overflow-hidden mb-4 shadow-sm step7-preview-card" id="step7PreviewCardFrame">
                     <!-- Banner -->
-                    <div class="text-white text-center d-flex align-items-center justify-content-center p-4 position-relative" style="background: linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.7)), url('https://images.unsplash.com/photo-1531482615713-2afd69097998?w=800') center/cover; min-height: 160px;">
-                        <h4 class="display-heading fw-bold mb-0 text-white" style="letter-spacing: 0.04em;" id="previewBannerHeading">BUSINESS SHOWCASE</h4>
+                    <div id="previewBannerBox" class="text-white text-center d-flex align-items-center justify-content-center p-4 position-relative" style="background: linear-gradient(rgba(0,0,0,0.45), rgba(0,0,0,0.72)), url('https://images.unsplash.com/photo-1531482615713-2afd69097998?w=800') center/cover; min-height: 160px;">
+                        <h4 class="display-heading fw-bold mb-0 text-white px-2" style="letter-spacing: 0.04em;" id="previewBannerHeading">BUSINESS SHOWCASE</h4>
                     </div>
 
                     <!-- Header Content -->
                     <div class="p-3 bg-white border-bottom">
-                        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
-                            <div class="d-flex align-items-center gap-3">
-                                <div class="rounded-3 border d-flex flex-column align-items-center justify-content-center p-2 bg-light flex-shrink-0" style="width: 60px; height: 60px;">
-                                    <span class="fw-bold text-primary display-heading fs-5" id="previewLogoChar">B</span>
-                                    <small class="fw-bold text-muted" style="font-size: 0.6rem;" id="previewLogoSub">LOGO</small>
+                        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 step7-header-row">
+                            <div class="d-flex align-items-center gap-3" style="min-width: 0;">
+                                <div class="rounded-3 border d-flex flex-column align-items-center justify-content-center bg-light flex-shrink-0 overflow-hidden" style="width: 60px; height: 60px;">
+                                    <img id="previewLogoImg" src="" alt="Business Logo" class="w-100 h-100 object-fit-cover d-none">
+                                    <div id="previewLogoFallback" class="text-center lh-1 p-1">
+                                        <span class="fw-bold text-primary display-heading fs-5 d-block" id="previewLogoChar">B</span>
+                                        <small class="fw-bold text-muted" style="font-size: 0.6rem;" id="previewLogoSub">LOGO</small>
+                                    </div>
                                 </div>
-                                <div>
+                                <div style="min-width: 0;">
                                     <div class="d-flex align-items-center gap-2 flex-wrap">
                                         <h5 class="display-heading fw-bold text-dark mb-0" id="previewTitle">
                                             Your Business Name
                                         </h5>
                                         <span class="badge bg-primary rounded-pill small px-2 py-1"><i class="fa-solid fa-circle-check me-1"></i> Verified</span>
                                     </div>
-                                    <div class="d-flex align-items-center gap-2 small mt-1">
+                                    <div class="d-flex align-items-center flex-wrap gap-2 small mt-1">
                                         <div class="text-warning">
                                             <i class="fa-solid fa-star"></i>
                                             <strong class="text-dark ms-1">New</strong>
                                         </div>
                                         <span class="text-muted">(0 reviews)</span>
-                                        <span class="text-muted">•</span>
+                                        <span class="text-muted">&bull;</span>
                                         <span class="text-muted" id="previewCategory">Category not selected</span>
                                     </div>
                                 </div>
                             </div>
 
                             <!-- Action Buttons -->
-                            <div class="d-flex flex-wrap gap-2">
+                            <div class="d-flex flex-wrap gap-2 step7-action-row">
                                 <button type="button" class="btn btn-success btn-sm px-3 fw-semibold"><i class="fa-solid fa-phone me-1"></i> Contact</button>
                                 <button type="button" class="btn btn-outline-success btn-sm px-3 fw-semibold"><i class="fa-brands fa-whatsapp me-1"></i> WhatsApp</button>
                                 <button type="button" class="btn btn-outline-primary btn-sm px-3 fw-semibold"><i class="fa-solid fa-globe me-1"></i> Website</button>
@@ -1104,19 +1209,76 @@
 
                     <!-- Inner Nav Tabs & Content -->
                     <div class="p-3 bg-light bg-opacity-50">
-                        <ul class="nav nav-pills mb-3">
-                            <li class="nav-item"><a class="nav-link active py-1 px-3 small fw-semibold" href="#">About</a></li>
-                            <li class="nav-item"><a class="nav-link text-secondary py-1 px-3 small fw-semibold" href="#">Services</a></li>
-                            <li class="nav-item"><a class="nav-link text-secondary py-1 px-3 small fw-semibold" href="#">Photos</a></li>
-                            <li class="nav-item"><a class="nav-link text-secondary py-1 px-3 small fw-semibold" href="#">Reviews</a></li>
-                            <li class="nav-item"><a class="nav-link text-secondary py-1 px-3 small fw-semibold" href="#">Location</a></li>
+                        <ul class="nav nav-pills mb-3 gap-1" id="step7InnerTabs">
+                            <li class="nav-item"><button type="button" class="nav-link active py-1 px-3 small fw-semibold" onclick="switchStep7InnerTab('about', this)">About</button></li>
+                            <li class="nav-item"><button type="button" class="nav-link text-secondary py-1 px-3 small fw-semibold" onclick="switchStep7InnerTab('services', this)">Services <span class="badge bg-light text-dark border ms-1 d-none" id="step7ServicesBadge">0</span></button></li>
+                            <li class="nav-item"><button type="button" class="nav-link text-secondary py-1 px-3 small fw-semibold" onclick="switchStep7InnerTab('photos', this)">Photos <span class="badge bg-light text-dark border ms-1 d-none" id="step7PhotosBadge">0</span></button></li>
+                            <li class="nav-item"><button type="button" class="nav-link text-secondary py-1 px-3 small fw-semibold" onclick="switchStep7InnerTab('reviews', this)">Reviews</button></li>
+                            <li class="nav-item"><button type="button" class="nav-link text-secondary py-1 px-3 small fw-semibold" onclick="switchStep7InnerTab('location', this)">Location</button></li>
                         </ul>
 
-                        <div class="p-3 bg-white rounded-3 border">
+                        <div id="step7-pane-about" class="step7-inner-pane p-3 bg-white rounded-3 border">
                             <h6 class="fw-bold text-dark mb-2" id="previewAboutHeading">About Your Business</h6>
                             <p class="text-muted small mb-0" id="previewAbout">
                                 Detailed business description will appear here.
                             </p>
+                            <div id="previewHighlightsWrap" class="mt-3 pt-2 border-top d-none">
+                                <div class="fw-semibold text-dark small mb-2"><i class="fa-solid fa-star text-primary me-1"></i> Key Highlights</div>
+                                <div class="d-flex flex-wrap gap-1" id="previewHighlightsChips"></div>
+                            </div>
+                            <div id="previewAwardsWrap" class="mt-3 pt-2 border-top d-none">
+                                <div class="fw-semibold text-dark small mb-2"><i class="fa-solid fa-award text-warning me-1"></i> Awards &amp; Certifications</div>
+                                <div class="d-flex flex-wrap gap-1" id="previewAwardsChips"></div>
+                            </div>
+                            <div id="previewQuickGalleryWrap" class="mt-3 pt-2 border-top d-none">
+                                <div class="fw-semibold text-dark small mb-2"><i class="fa-regular fa-images text-primary me-1"></i> Added Photos</div>
+                                <div class="d-flex flex-wrap gap-2" id="previewQuickGalleryStrip"></div>
+                            </div>
+                        </div>
+
+                        <div id="step7-pane-services" class="step7-inner-pane p-3 bg-white rounded-3 border d-none">
+                            <h6 class="fw-bold text-dark mb-2">Services Offered</h6>
+                            <div id="previewServicesList" class="d-flex flex-column gap-2 small text-muted">
+                                No services added yet.
+                            </div>
+                        </div>
+
+                        <div id="step7-pane-photos" class="step7-inner-pane p-3 bg-white rounded-3 border d-none">
+                            <h6 class="fw-bold text-dark mb-2">Uploaded Media &amp; Gallery</h6>
+                            <div class="d-flex flex-wrap gap-3 mb-3 align-items-center" id="step7LogoAndBannerWrap">
+                                <div class="d-flex align-items-center gap-2 d-none" id="step7PhotoLogoWrap">
+                                    <img id="step7PhotoLogoImg" src="" alt="Logo Preview" class="rounded border object-fit-cover" style="width: 56px; height: 56px;">
+                                    <span class="small fw-semibold text-dark">Business Logo</span>
+                                </div>
+                                <div class="d-flex align-items-center gap-2 d-none" id="step7PhotoBannerWrap">
+                                    <img id="step7PhotoBannerImg" src="" alt="Banner Preview" class="rounded border object-fit-cover" style="width: 112px; height: 56px;">
+                                    <span class="small fw-semibold text-dark">Cover Banner</span>
+                                </div>
+                            </div>
+                            <div class="d-flex flex-wrap gap-2" id="step7PreviewGalleryGrid"></div>
+                            <div class="text-muted small" id="step7NoPhotosMsg">No custom logo, banner, or gallery photos uploaded yet.</div>
+                            <div id="step7PreviewVideoBox" class="mt-3 pt-2 border-top d-none">
+                                <div class="fw-semibold small text-dark mb-1"><i class="fa-solid fa-video text-primary me-1"></i> Intro Video</div>
+                                <video id="step7PreviewVideoPlayer" class="w-100 rounded border d-none" style="max-height: 200px;" controls playsinline></video>
+                                <div id="step7PreviewVideoUrlText" class="small text-primary text-break d-none"></div>
+                            </div>
+                        </div>
+
+                        <div id="step7-pane-reviews" class="step7-inner-pane p-3 bg-white rounded-3 border d-none">
+                            <h6 class="fw-bold text-dark mb-1">Customer Reviews</h6>
+                            <p class="text-muted small mb-0">New Listing &mdash; Verified customer ratings and reviews will appear here after publication.</p>
+                        </div>
+
+                        <div id="step7-pane-location" class="step7-inner-pane p-3 bg-white rounded-3 border d-none">
+                            <h6 class="fw-bold text-dark mb-2">Contact &amp; Location Details</h6>
+                            <div class="row g-2 small">
+                                <div class="col-md-6"><span class="text-muted">Address:</span> <strong class="text-dark" id="previewLocAddress">-</strong></div>
+                                <div class="col-md-6"><span class="text-muted">Area / Landmark:</span> <strong class="text-dark" id="previewLocArea">-</strong></div>
+                                <div class="col-md-6"><span class="text-muted">City / State / PIN:</span> <strong class="text-dark" id="previewLocCityState">-</strong></div>
+                                <div class="col-md-6"><span class="text-muted">Phone / WhatsApp:</span> <strong class="text-dark" id="previewLocPhone">-</strong></div>
+                                <div class="col-md-6"><span class="text-muted">Email:</span> <strong class="text-dark" id="previewLocEmail">-</strong></div>
+                                <div class="col-md-6"><span class="text-muted">Website:</span> <strong class="text-dark text-break" id="previewLocWebsite">-</strong></div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -1243,6 +1405,8 @@
                                 <div class="fw-bold text-dark mb-1" style="font-size: 0.78rem;">Overview &amp; Highlights</div>
                                 <p class="text-muted mb-2" style="font-size: 0.74rem; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;" id="sidePreviewDesc"></p>
                                 <div class="d-flex flex-wrap gap-1" id="sidePreviewHighlights"></div>
+                                <div class="d-flex flex-wrap gap-1 mt-2 d-none" id="sidePreviewServices"></div>
+                                <div class="d-flex flex-wrap gap-1 mt-2 d-none" id="sidePreviewAwards"></div>
                             </div>
 
                             <div class="side-preview-section-box d-flex flex-column gap-2 text-secondary">
@@ -1331,54 +1495,82 @@
 
         // Update step 7 preview fields dynamically
         if (step === 7) {
-            const bName = (document.getElementById('inputBusinessName')?.value || '').trim();
-            const bCat = (document.getElementById('inputCategory')?.value || '').trim();
-            const bSub = (document.getElementById('inputSubCategory')?.value || '').trim();
-            const bYear = (document.getElementById('inputYear')?.value || '').trim();
-            const bEmp = (document.getElementById('inputEmployees')?.value || '').trim();
-            const bArea = (document.getElementById('inputArea')?.value || '').trim();
-            const bCity = (document.getElementById('inputCity')?.value || '').trim();
-            const bState = (document.getElementById('inputState')?.value || '').trim();
-            const bDesc = (document.querySelector('textarea[name="description"]')?.value || '').trim();
-
-            const previewTitle = document.getElementById('previewTitle');
-            const previewAboutHeading = document.getElementById('previewAboutHeading');
-            const previewLogoChar = document.getElementById('previewLogoChar');
-            const previewLogoSub = document.getElementById('previewLogoSub');
-            const previewBannerHeading = document.getElementById('previewBannerHeading');
-            if (bName) {
-                if (previewTitle) previewTitle.textContent = bName;
-                if (previewAboutHeading) previewAboutHeading.textContent = 'About ' + bName;
-                if (previewLogoChar) previewLogoChar.textContent = bName.charAt(0).toUpperCase();
-                if (previewLogoSub) previewLogoSub.textContent = bName.split(' ')[0].substring(0, 4).toUpperCase();
-                if (previewBannerHeading) previewBannerHeading.textContent = bName.toUpperCase();
-            } else {
-                if (previewTitle) previewTitle.textContent = 'Your Business Name';
-                if (previewAboutHeading) previewAboutHeading.textContent = 'About Your Business';
-                if (previewLogoChar) previewLogoChar.textContent = 'B';
-                if (previewLogoSub) previewLogoSub.textContent = 'LOGO';
-                if (previewBannerHeading) previewBannerHeading.textContent = 'BUSINESS SHOWCASE';
-            }
-
-            const catParts = [bSub, bCat].filter(Boolean);
-            const previewCat = document.getElementById('previewCategory');
-            if (previewCat) previewCat.textContent = catParts.length ? catParts.join(' • ') : 'Category not selected';
-
-            const previewYear = document.getElementById('previewYear');
-            if (previewYear) previewYear.textContent = bYear || '-';
-
-            const previewEmployees = document.getElementById('previewEmployees');
-            if (previewEmployees) previewEmployees.textContent = bEmp || '-';
-
-            const locParts = [bArea, bCity, bState].filter(Boolean);
-            const previewLocation = document.getElementById('previewLocation');
-            if (previewLocation) previewLocation.textContent = locParts.length ? locParts.join(', ') : '-';
-
-            const previewAbout = document.getElementById('previewAbout');
-            if (previewAbout) previewAbout.textContent = bDesc || 'Detailed business description will appear here.';
+            syncStep7Preview();
         }
 
         syncSidePreview();
+    }
+
+    function switchStep3Tab(tabName, buttonEl) {
+        document.querySelectorAll('#step3SubTabs .nav-link').forEach(btn => {
+            btn.classList.remove('active');
+            btn.classList.add('text-secondary');
+        });
+        if (buttonEl) {
+            buttonEl.classList.add('active');
+            buttonEl.classList.remove('text-secondary');
+        }
+        document.querySelectorAll('.step3-tab-pane').forEach(pane => pane.classList.add('d-none'));
+        const activePane = document.getElementById('step3-pane-' + tabName);
+        if (activePane) activePane.classList.remove('d-none');
+    }
+
+    function switchStep7InnerTab(tabName, buttonEl) {
+        document.querySelectorAll('#step7InnerTabs .nav-link').forEach(btn => {
+            btn.classList.remove('active');
+            btn.classList.add('text-secondary');
+        });
+        if (buttonEl) {
+            buttonEl.classList.add('active');
+            buttonEl.classList.remove('text-secondary');
+        }
+        document.querySelectorAll('.step7-inner-pane').forEach(pane => pane.classList.add('d-none'));
+        const activePane = document.getElementById('step7-pane-' + tabName);
+        if (activePane) activePane.classList.remove('d-none');
+    }
+
+    function formatDescription(type) {
+        const textarea = document.getElementById('inputDescription');
+        if (!textarea) return;
+        const start = textarea.selectionStart || 0;
+        const end = textarea.selectionEnd || 0;
+        const selected = textarea.value.substring(start, end);
+        let insertText = '';
+        if (type === 'bold') {
+            insertText = '**' + (selected || 'Bold Text') + '**';
+        } else if (type === 'italic') {
+            insertText = '_' + (selected || 'Italic Text') + '_';
+        } else if (type === 'underline') {
+            insertText = (selected || 'Highlighted Point');
+        } else if (type === 'ul') {
+            insertText = '\n• ' + (selected || 'Key point');
+        } else if (type === 'ol') {
+            insertText = '\n1. ' + (selected || 'Key point');
+        }
+        const nextVal = textarea.value.substring(0, start) + insertText + textarea.value.substring(end);
+        textarea.value = nextVal.substring(0, 1000);
+        const counter = document.getElementById('descCounter');
+        if (counter) counter.textContent = textarea.value.length + '/1000';
+        textarea.focus();
+        syncSidePreview();
+        syncStep7Preview();
+    }
+
+    function setStep7PreviewMode(mode) {
+        const frame = document.getElementById('step7PreviewCardFrame');
+        const btnDesktop = document.getElementById('btnStep7Desktop');
+        const btnMobile = document.getElementById('btnStep7Mobile');
+        if (!frame || !btnDesktop || !btnMobile) return;
+
+        if (mode === 'mobile') {
+            frame.classList.add('mobile-mode');
+            btnMobile.className = 'btn btn-primary fw-semibold px-3';
+            btnDesktop.className = 'btn btn-outline-secondary fw-semibold px-3';
+        } else {
+            frame.classList.remove('mobile-mode');
+            btnDesktop.className = 'btn btn-primary fw-semibold px-3';
+            btnMobile.className = 'btn btn-outline-secondary fw-semibold px-3';
+        }
     }
 
     function setSidePreviewMode(mode) {
@@ -1396,6 +1588,130 @@
             btnDesktop.className = 'btn btn-primary fw-semibold px-2 py-1';
             btnMobile.className = 'btn btn-outline-secondary fw-semibold px-2 py-1';
         }
+    }
+
+    function getStep3Values(selector) {
+        return Array.from(document.querySelectorAll(selector))
+            .map(el => el.value.trim())
+            .filter(Boolean);
+    }
+
+    function syncStep7Preview() {
+        const bName = (document.getElementById('inputBusinessName')?.value || '').trim();
+        const bCat = (document.getElementById('inputCategory')?.value || '').trim();
+        const bSub = (document.getElementById('inputSubCategory')?.value || '').trim();
+        const bYear = (document.getElementById('inputYear')?.value || '').trim();
+        const bEmp = (document.getElementById('inputEmployees')?.value || '').trim();
+        const bAddress = (document.getElementById('inputAddress')?.value || '').trim();
+        const bArea = (document.getElementById('inputArea')?.value || '').trim();
+        const bLandmark = (document.getElementById('inputLandmark')?.value || '').trim();
+        const bCity = (document.getElementById('inputCity')?.value || '').trim();
+        const bState = (document.getElementById('inputState')?.value || '').trim();
+        const bPincode = (document.getElementById('inputPincode')?.value || '').trim();
+        const bPhone = (document.getElementById('inputPhone')?.value || '').trim();
+        const bWhatsapp = (document.getElementById('inputWhatsapp')?.value || '').trim();
+        const bEmail = (document.getElementById('inputEmail')?.value || '').trim();
+        const bWebsite = (document.getElementById('inputWebsite')?.value || '').trim();
+        const bDesc = (document.querySelector('textarea[name="description"]')?.value || '').trim();
+
+        const previewTitle = document.getElementById('previewTitle');
+        const previewAboutHeading = document.getElementById('previewAboutHeading');
+        const previewLogoChar = document.getElementById('previewLogoChar');
+        const previewLogoSub = document.getElementById('previewLogoSub');
+        const previewBannerHeading = document.getElementById('previewBannerHeading');
+        if (bName) {
+            if (previewTitle) previewTitle.textContent = bName;
+            if (previewAboutHeading) previewAboutHeading.textContent = 'About ' + bName;
+            if (previewLogoChar) previewLogoChar.textContent = bName.charAt(0).toUpperCase();
+            if (previewLogoSub) previewLogoSub.textContent = bName.split(' ')[0].substring(0, 4).toUpperCase();
+            if (previewBannerHeading) previewBannerHeading.textContent = bName.toUpperCase();
+        } else {
+            if (previewTitle) previewTitle.textContent = 'Your Business Name';
+            if (previewAboutHeading) previewAboutHeading.textContent = 'About Your Business';
+            if (previewLogoChar) previewLogoChar.textContent = 'B';
+            if (previewLogoSub) previewLogoSub.textContent = 'LOGO';
+            if (previewBannerHeading) previewBannerHeading.textContent = 'BUSINESS SHOWCASE';
+        }
+
+        const catParts = [bSub, bCat].filter(Boolean);
+        const previewCat = document.getElementById('previewCategory');
+        if (previewCat) previewCat.textContent = catParts.length ? catParts.join(' • ') : 'Category not selected';
+
+        const previewYear = document.getElementById('previewYear');
+        if (previewYear) previewYear.textContent = bYear || '-';
+
+        const previewEmployees = document.getElementById('previewEmployees');
+        if (previewEmployees) previewEmployees.textContent = bEmp || '-';
+
+        const locParts = [bArea, bCity, bState].filter(Boolean);
+        const previewLocation = document.getElementById('previewLocation');
+        if (previewLocation) previewLocation.textContent = locParts.length ? locParts.join(', ') : '-';
+
+        const previewAbout = document.getElementById('previewAbout');
+        if (previewAbout) previewAbout.textContent = bDesc || 'Detailed business description will appear here.';
+
+        // Highlights, Services, Awards
+        const highlights = getStep3Values('#highlightsContainer input[name="features[]"]');
+        const services = getStep3Values('#servicesContainer input[name="services[]"]');
+        const awards = getStep3Values('#awardsContainer input[name="awards[]"]');
+
+        const hlWrap = document.getElementById('previewHighlightsWrap');
+        const hlChips = document.getElementById('previewHighlightsChips');
+        if (hlWrap && hlChips) {
+            hlChips.innerHTML = '';
+            highlights.forEach(item => {
+                const span = document.createElement('span');
+                span.className = 'badge bg-light text-dark border fw-normal';
+                span.textContent = '✓ ' + item;
+                hlChips.appendChild(span);
+            });
+            hlWrap.classList.toggle('d-none', highlights.length === 0);
+        }
+
+        const awWrap = document.getElementById('previewAwardsWrap');
+        const awChips = document.getElementById('previewAwardsChips');
+        if (awWrap && awChips) {
+            awChips.innerHTML = '';
+            awards.forEach(item => {
+                const span = document.createElement('span');
+                span.className = 'badge bg-warning-subtle text-dark border border-warning-subtle fw-normal';
+                span.textContent = '★ ' + item;
+                awChips.appendChild(span);
+            });
+            awWrap.classList.toggle('d-none', awards.length === 0);
+        }
+
+        const srvList = document.getElementById('previewServicesList');
+        if (srvList) {
+            srvList.innerHTML = '';
+            if (services.length) {
+                services.forEach(item => {
+                    const row = document.createElement('div');
+                    row.className = 'd-flex align-items-center gap-2 text-dark';
+                    row.innerHTML = '<i class="fa-solid fa-circle-check text-success"></i>';
+                    const txt = document.createElement('span');
+                    txt.textContent = item;
+                    row.appendChild(txt);
+                    srvList.appendChild(row);
+                });
+            } else {
+                srvList.textContent = 'No services added yet.';
+            }
+        }
+
+        // Location tab details
+        const setEl = (id, val) => {
+            const el = document.getElementById(id);
+            if (el) el.textContent = val || '-';
+        };
+        setEl('previewLocAddress', bAddress);
+        setEl('previewLocArea', [bArea, bLandmark].filter(Boolean).join(' • '));
+        setEl('previewLocCityState', [bCity, bState, bPincode].filter(Boolean).join(', '));
+        setEl('previewLocPhone', [bPhone ? '+91 ' + bPhone : '', bWhatsapp ? 'WA: +91 ' + bWhatsapp : ''].filter(Boolean).join(' | '));
+        setEl('previewLocEmail', bEmail);
+        setEl('previewLocWebsite', bWebsite);
+
+        syncMediaPreviews();
     }
 
     function syncSidePreview() {
@@ -1452,23 +1768,64 @@
         const descEl = document.getElementById('sidePreviewDesc');
         if (descEl) descEl.textContent = bDesc || 'Detailed business description will appear here.';
 
-        // Highlights chips
+        // Highlights, Services, Awards badges & chips
+        const hlItems = getStep3Values('#highlightsContainer input[name="features[]"]');
+        const srvItems = getStep3Values('#servicesContainer input[name="services[]"]');
+        const awItems = getStep3Values('#awardsContainer input[name="awards[]"]');
+
+        const updateCountBadge = (id, count) => {
+            const b = document.getElementById(id);
+            if (!b) return;
+            b.textContent = count;
+            b.classList.toggle('d-none', count === 0);
+        };
+        updateCountBadge('step3ServicesBadge', srvItems.length);
+        updateCountBadge('step3HighlightsBadge', hlItems.length);
+        updateCountBadge('step3AwardsBadge', awItems.length);
+
         const hlContainer = document.getElementById('sidePreviewHighlights');
         if (hlContainer) {
-            const items = Array.from(document.querySelectorAll('#highlightsContainer input[name="features[]"]'))
-                .map(el => el.value.trim())
-                .filter(Boolean);
             hlContainer.innerHTML = '';
-            items.slice(0, 5).forEach(text => {
+            hlItems.slice(0, 5).forEach(text => {
                 const span = document.createElement('span');
                 span.className = 'badge bg-light text-dark border fw-normal';
                 span.style.fontSize = '0.68rem';
                 span.textContent = '✓ ' + text;
                 hlContainer.appendChild(span);
             });
-            if (items.length === 0) {
+            if (hlItems.length === 0) {
                 hlContainer.innerHTML = '<span class="text-muted" style="font-size: 0.7rem;">No highlights added yet</span>';
             }
+        }
+
+        const srvContainer = document.getElementById('sidePreviewServices');
+        if (srvContainer) {
+            srvContainer.innerHTML = '';
+            srvItems.slice(0, 4).forEach(text => {
+                const span = document.createElement('span');
+                span.className = 'badge bg-primary-subtle text-primary border border-primary-subtle fw-normal';
+                span.style.fontSize = '0.66rem';
+                span.textContent = text;
+                srvContainer.appendChild(span);
+            });
+            srvContainer.classList.toggle('d-none', srvItems.length === 0);
+        }
+
+        const awContainer = document.getElementById('sidePreviewAwards');
+        if (awContainer) {
+            awContainer.innerHTML = '';
+            awItems.slice(0, 4).forEach(text => {
+                const span = document.createElement('span');
+                span.className = 'badge bg-warning-subtle text-dark border border-warning-subtle fw-normal';
+                span.style.fontSize = '0.66rem';
+                span.textContent = '★ ' + text;
+                awContainer.appendChild(span);
+            });
+            awContainer.classList.toggle('d-none', awItems.length === 0);
+        }
+
+        if (currentStep === 7) {
+            syncStep7Preview();
         }
 
         const yearEl = document.getElementById('sidePreviewYear');
@@ -1513,6 +1870,19 @@
         syncSidePreview();
     }
 
+    function addServiceRow() {
+        const container = document.getElementById('servicesContainer');
+        const div = document.createElement('div');
+        div.className = 'input-group input-group-sm';
+        div.innerHTML = `
+            <span class="input-group-text bg-light text-primary"><i class="fa-solid fa-briefcase"></i></span>
+            <input type="text" name="services[]" class="form-control" placeholder="e.g. Digital Marketing Training, Software Consulting">
+            <button class="btn btn-outline-danger" type="button" onclick="this.parentElement.remove(); syncSidePreview();"><i class="fa-solid fa-trash"></i></button>
+        `;
+        container.appendChild(div);
+        syncSidePreview();
+    }
+
     function addHighlightRow() {
         const container = document.getElementById('highlightsContainer');
         const div = document.createElement('div');
@@ -1520,6 +1890,19 @@
         div.innerHTML = `
             <span class="input-group-text bg-light text-muted"><i class="fa-solid fa-plus"></i></span>
             <input type="text" name="features[]" class="form-control" placeholder="Enter feature highlight...">
+            <button class="btn btn-outline-danger" type="button" onclick="this.parentElement.remove(); syncSidePreview();"><i class="fa-solid fa-trash"></i></button>
+        `;
+        container.appendChild(div);
+        syncSidePreview();
+    }
+
+    function addAwardRow() {
+        const container = document.getElementById('awardsContainer');
+        const div = document.createElement('div');
+        div.className = 'input-group input-group-sm';
+        div.innerHTML = `
+            <span class="input-group-text bg-light text-warning"><i class="fa-solid fa-award"></i></span>
+            <input type="text" name="awards[]" class="form-control" placeholder="e.g. Best Training Institute Award 2025, ISO 9001 Certified">
             <button class="btn btn-outline-danger" type="button" onclick="this.parentElement.remove(); syncSidePreview();"><i class="fa-solid fa-trash"></i></button>
         `;
         container.appendChild(div);
@@ -1777,6 +2160,178 @@
         xhr.send(formData);
     }
 
+    // Track selected / uploaded media sources cleanly for Step 4, Side Preview, and Step 7 Preview
+    let currentLogoPreviewUrl = '';
+    let currentCoverPreviewUrl = '';
+    let galleryItems = [];
+    let gallerySeq = 0;
+    let currentVideoPreviewSrc = '';
+
+    function syncMediaPreviews() {
+        // 1. Logo in Step 4, Side Preview & Step 7
+        const logoSrc = currentLogoPreviewUrl || (document.getElementById('inputThumbnailUrl')?.value || '').trim();
+        const badgeImg = document.getElementById('badgePreviewImg');
+        const badgeFallback = document.getElementById('badgeDefaultPlaceholder');
+        if (badgeImg && logoSrc) {
+            badgeImg.src = logoSrc;
+            badgeImg.classList.remove('d-none');
+            if (badgeFallback) badgeFallback.classList.add('d-none');
+        }
+        const sideLogo = document.getElementById('sidePreviewLogoImg');
+        const sideFallback = document.getElementById('sidePreviewLogoFallback');
+        if (sideLogo) {
+            if (logoSrc) sideLogo.src = logoSrc;
+            sideLogo.classList.toggle('d-none', !logoSrc);
+        }
+        if (sideFallback) sideFallback.classList.toggle('d-none', !!logoSrc);
+
+        const step7Logo = document.getElementById('previewLogoImg');
+        const step7Fallback = document.getElementById('previewLogoFallback');
+        if (step7Logo) {
+            if (logoSrc) step7Logo.src = logoSrc;
+            step7Logo.classList.toggle('d-none', !logoSrc);
+        }
+        if (step7Fallback) step7Fallback.classList.toggle('d-none', !!logoSrc);
+
+        const step7PhotoLogoWrap = document.getElementById('step7PhotoLogoWrap');
+        const step7PhotoLogoImg = document.getElementById('step7PhotoLogoImg');
+        if (step7PhotoLogoWrap && step7PhotoLogoImg) {
+            if (logoSrc) step7PhotoLogoImg.src = logoSrc;
+            step7PhotoLogoWrap.classList.toggle('d-none', !logoSrc);
+        }
+
+        // 2. Cover Banner in Side Preview & Step 7
+        const coverSrc = currentCoverPreviewUrl || (document.getElementById('inputCoverUrl')?.value || '').trim();
+        const defaultBanner = 'https://images.unsplash.com/photo-1531482615713-2afd69097998?w=800';
+        const effectiveCover = coverSrc || defaultBanner;
+
+        const bannerBox = document.getElementById('bannerPreviewBox');
+        if (bannerBox) {
+            bannerBox.style.background = coverSrc
+                ? "linear-gradient(rgba(0,0,0,0.35), rgba(0,0,0,0.65)), url('" + coverSrc + "') center/cover"
+                : "linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.7)), url('" + defaultBanner + "') center/cover";
+        }
+        const sideBanner = document.getElementById('sidePreviewBanner');
+        if (sideBanner) {
+            sideBanner.style.background = coverSrc
+                ? "linear-gradient(rgba(15, 23, 42, 0.35), rgba(15, 23, 42, 0.72)), url('" + coverSrc + "') center/cover"
+                : "linear-gradient(rgba(15, 23, 42, 0.45), rgba(15, 23, 42, 0.78)), url('" + defaultBanner + "') center/cover";
+        }
+        const previewBannerBox = document.getElementById('previewBannerBox');
+        if (previewBannerBox) {
+            previewBannerBox.style.background = coverSrc
+                ? "linear-gradient(rgba(0,0,0,0.35), rgba(0,0,0,0.65)), url('" + effectiveCover + "') center/cover"
+                : "linear-gradient(rgba(0,0,0,0.45), rgba(0,0,0,0.72)), url('" + defaultBanner + "') center/cover";
+        }
+        const step7PhotoBannerWrap = document.getElementById('step7PhotoBannerWrap');
+        const step7PhotoBannerImg = document.getElementById('step7PhotoBannerImg');
+        if (step7PhotoBannerWrap && step7PhotoBannerImg) {
+            if (coverSrc) step7PhotoBannerImg.src = coverSrc;
+            step7PhotoBannerWrap.classList.toggle('d-none', !coverSrc);
+        }
+
+        // 3. Gallery strip (Side Preview) & Photos grid (Step 7)
+        const mediaBox = document.getElementById('sidePreviewMediaBox');
+        const strip = document.getElementById('sidePreviewGalleryStrip');
+        const grid = document.getElementById('step7PreviewGalleryGrid');
+        const videoVal = (document.getElementById('inputVideoUrl')?.value || '').trim();
+        const videoFieldVal = (document.getElementById('inputVideoUrlField')?.value || '').trim();
+        const hasVideo = !!(currentVideoPreviewSrc || videoVal || videoFieldVal);
+
+        if (strip) {
+            strip.innerHTML = '';
+            galleryItems.forEach(item => {
+                const miniImg = document.createElement('img');
+                miniImg.src = item.previewSrc || item.url;
+                miniImg.className = 'rounded border object-fit-cover';
+                miniImg.style.width = '36px';
+                miniImg.style.height = '28px';
+                strip.appendChild(miniImg);
+            });
+        }
+
+        const videoBadge = document.getElementById('sidePreviewVideoBadge');
+        if (videoBadge) videoBadge.classList.toggle('d-none', !hasVideo);
+        if (mediaBox) mediaBox.classList.toggle('d-none', galleryItems.length === 0 && !hasVideo);
+
+        if (grid) {
+            grid.innerHTML = '';
+            galleryItems.forEach(item => {
+                const wrap = document.createElement('div');
+                wrap.className = 'rounded-3 border overflow-hidden';
+                wrap.style.width = '88px';
+                wrap.style.height = '64px';
+                const img = document.createElement('img');
+                img.src = item.previewSrc || item.url;
+                img.alt = 'Gallery image';
+                img.className = 'w-100 h-100 object-fit-cover';
+                wrap.appendChild(img);
+                grid.appendChild(wrap);
+            });
+        }
+
+        const srvBadge7 = document.getElementById('step7ServicesBadge');
+        if (srvBadge7) {
+            const srvCount = getStep3Values('#servicesContainer input[name="services[]"]').length;
+            srvBadge7.textContent = srvCount;
+            srvBadge7.classList.toggle('d-none', srvCount === 0);
+        }
+
+        const photosBadge7 = document.getElementById('step7PhotosBadge');
+        const photoTotal = (logoSrc ? 1 : 0) + (coverSrc ? 1 : 0) + galleryItems.length + (hasVideo ? 1 : 0);
+        if (photosBadge7) {
+            photosBadge7.textContent = photoTotal;
+            photosBadge7.classList.toggle('d-none', photoTotal === 0);
+        }
+
+        const quickWrap = document.getElementById('previewQuickGalleryWrap');
+        const quickStrip = document.getElementById('previewQuickGalleryStrip');
+        if (quickWrap && quickStrip) {
+            quickStrip.innerHTML = '';
+            galleryItems.forEach(item => {
+                const img = document.createElement('img');
+                img.src = item.previewSrc || item.url;
+                img.alt = 'Uploaded photo';
+                img.className = 'rounded border object-fit-cover';
+                img.style.width = '68px';
+                img.style.height = '50px';
+                quickStrip.appendChild(img);
+            });
+            quickWrap.classList.toggle('d-none', galleryItems.length === 0);
+        }
+
+        const noPhotosMsg = document.getElementById('step7NoPhotosMsg');
+        if (noPhotosMsg) {
+            const hasAnyPhoto = !!(logoSrc || coverSrc || galleryItems.length > 0);
+            noPhotosMsg.classList.toggle('d-none', hasAnyPhoto);
+        }
+
+        // 4. Video in Step 7 Photos tab
+        const step7VideoBox = document.getElementById('step7PreviewVideoBox');
+        const step7VideoPlayer = document.getElementById('step7PreviewVideoPlayer');
+        const step7VideoUrlText = document.getElementById('step7PreviewVideoUrlText');
+        if (step7VideoBox) {
+            step7VideoBox.classList.toggle('d-none', !hasVideo);
+            if (step7VideoPlayer) {
+                if (currentVideoPreviewSrc) {
+                    step7VideoPlayer.src = currentVideoPreviewSrc;
+                    step7VideoPlayer.classList.remove('d-none');
+                } else {
+                    step7VideoPlayer.classList.add('d-none');
+                }
+            }
+            if (step7VideoUrlText) {
+                const urlText = videoFieldVal || videoVal;
+                if (urlText && !currentVideoPreviewSrc) {
+                    step7VideoUrlText.textContent = urlText;
+                    step7VideoUrlText.classList.remove('d-none');
+                } else {
+                    step7VideoUrlText.classList.add('d-none');
+                }
+            }
+        }
+    }
+
     // 1. Thumbnail / Business Logo
     function handleThumbnailSelect(input) {
         if (!input.files || !input.files[0]) return;
@@ -1784,6 +2339,7 @@
 
         const reader = new FileReader();
         reader.onload = function(e) {
+            currentLogoPreviewUrl = e.target.result;
             const previewImg = document.getElementById('badgePreviewImg');
             const defaultPlaceholder = document.getElementById('badgeDefaultPlaceholder');
             if (previewImg) {
@@ -1791,14 +2347,7 @@
                 previewImg.classList.remove('d-none');
             }
             if (defaultPlaceholder) defaultPlaceholder.classList.add('d-none');
-
-            const sideLogo = document.getElementById('sidePreviewLogoImg');
-            const sideFallback = document.getElementById('sidePreviewLogoFallback');
-            if (sideLogo) {
-                sideLogo.src = e.target.result;
-                sideLogo.classList.remove('d-none');
-            }
-            if (sideFallback) sideFallback.classList.add('d-none');
+            syncMediaPreviews();
         };
         reader.readAsDataURL(file);
 
@@ -1812,6 +2361,8 @@
             if (uploadSub) uploadSub.textContent = (file.size / 1024).toFixed(1) + ' KB • Click to change';
             if (uploadIcon) uploadIcon.className = 'fa-solid fa-circle-check text-success fs-4 mb-1';
             document.getElementById('inputThumbnailUrl').value = res.url;
+            currentLogoPreviewUrl = currentLogoPreviewUrl || res.url;
+            syncMediaPreviews();
         }, function(err) {
             if (uploadText) uploadText.innerHTML = '<span class="text-primary"><i class="fa-solid fa-circle-check me-1"></i> Logo Selected: ' + file.name + '</span>';
             if (uploadSub) uploadSub.textContent = (file.size / 1024).toFixed(1) + ' KB • Ready for save';
@@ -1825,14 +2376,8 @@
 
         const reader = new FileReader();
         reader.onload = function(e) {
-            const bannerBox = document.getElementById('bannerPreviewBox');
-            if (bannerBox) {
-                bannerBox.style.background = "linear-gradient(rgba(0,0,0,0.35), rgba(0,0,0,0.65)), url('" + e.target.result + "') center/cover";
-            }
-            const sideBanner = document.getElementById('sidePreviewBanner');
-            if (sideBanner) {
-                sideBanner.style.background = "linear-gradient(rgba(15, 23, 42, 0.35), rgba(15, 23, 42, 0.72)), url('" + e.target.result + "') center/cover";
-            }
+            currentCoverPreviewUrl = e.target.result;
+            syncMediaPreviews();
         };
         reader.readAsDataURL(file);
 
@@ -1842,6 +2387,8 @@
         uploadFileAjax(file, 'cover', function(res) {
             if (sub) sub.innerHTML = '<i class="fa-solid fa-circle-check text-success me-1"></i> Custom Banner Ready: ' + file.name;
             document.getElementById('inputCoverUrl').value = res.url;
+            currentCoverPreviewUrl = currentCoverPreviewUrl || res.url;
+            syncMediaPreviews();
         }, function(err) {
             if (sub) sub.innerHTML = '<i class="fa-solid fa-check text-success me-1"></i> Banner Selected: ' + file.name;
         });
@@ -1851,14 +2398,8 @@
         const input = document.getElementById('inputCoverFile');
         if (input) input.value = '';
         document.getElementById('inputCoverUrl').value = '';
-        const bannerBox = document.getElementById('bannerPreviewBox');
-        if (bannerBox) {
-            bannerBox.style.background = "linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.7)), url('https://images.unsplash.com/photo-1531482615713-2afd69097998?w=800') center/cover";
-        }
-        const sideBanner = document.getElementById('sidePreviewBanner');
-        if (sideBanner) {
-            sideBanner.style.background = "linear-gradient(rgba(15, 23, 42, 0.48), rgba(15, 23, 42, 0.78)), url('https://images.unsplash.com/photo-1531482615713-2afd69097998?w=800') center/cover";
-        }
+        currentCoverPreviewUrl = '';
+        syncMediaPreviews();
         const sub = document.getElementById('bannerSubtext');
         if (sub) sub.textContent = 'Cover Banner Preview • Click anywhere to upload';
     }
@@ -1871,39 +2412,44 @@
         const addBtn = container.querySelector('.border-dashed');
 
         Array.from(input.files).forEach(file => {
+            const itemId = ++gallerySeq;
+            const entry = { id: itemId, url: '', previewSrc: '' };
+            galleryItems.push(entry);
+
             const reader = new FileReader();
             reader.onload = function(e) {
+                entry.previewSrc = e.target.result;
                 const itemDiv = document.createElement('div');
                 itemDiv.className = 'rounded-2 border overflow-hidden position-relative';
                 itemDiv.style.width = '70px';
                 itemDiv.style.height = '50px';
+                itemDiv.dataset.galleryId = String(itemId);
                 itemDiv.innerHTML = `
                     <img src="${e.target.result}" class="w-100 h-100 object-fit-cover">
                     <span class="position-absolute top-0 end-0 bg-danger text-white rounded-circle d-flex align-items-center justify-content-center" 
                           style="width: 16px; height: 16px; font-size: 0.55rem; cursor: pointer; margin: 2px;"
-                          onclick="this.parentElement.remove(); updateGalleryJson();" title="Remove">&times;</span>
+                          onclick="removeGalleryItem(${itemId}, this.parentElement)" title="Remove">&times;</span>
                 `;
                 container.insertBefore(itemDiv, addBtn);
-
-                const mediaBox = document.getElementById('sidePreviewMediaBox');
-                const strip = document.getElementById('sidePreviewGalleryStrip');
-                if (mediaBox && strip) {
-                    mediaBox.classList.remove('d-none');
-                    const miniImg = document.createElement('img');
-                    miniImg.src = e.target.result;
-                    miniImg.className = 'rounded border object-fit-cover';
-                    miniImg.style.width = '36px';
-                    miniImg.style.height = '28px';
-                    strip.appendChild(miniImg);
-                }
+                syncMediaPreviews();
             };
             reader.readAsDataURL(file);
 
             uploadFileAjax(file, 'gallery', function(res) {
-                galleryList.push(res.url);
+                entry.url = res.url;
+                galleryList = galleryItems.map(i => i.url).filter(Boolean);
                 updateGalleryJson();
+                syncMediaPreviews();
             });
         });
+    }
+
+    function removeGalleryItem(itemId, element) {
+        if (element) element.remove();
+        galleryItems = galleryItems.filter(i => i.id !== itemId);
+        galleryList = galleryItems.map(i => i.url).filter(Boolean);
+        updateGalleryJson();
+        syncMediaPreviews();
     }
 
     function updateGalleryJson() {
@@ -1915,10 +2461,11 @@
         if (!input.files || !input.files[0]) return;
         const file = input.files[0];
 
+        currentVideoPreviewSrc = URL.createObjectURL(file);
         const player = document.getElementById('videoPreviewPlayer');
         const placeholder = document.getElementById('videoPreviewPlaceholder');
         if (player) {
-            player.src = URL.createObjectURL(file);
+            player.src = currentVideoPreviewSrc;
             player.classList.remove('d-none');
         }
         if (placeholder) placeholder.classList.add('d-none');
@@ -1937,6 +2484,7 @@
             document.getElementById('inputVideoUrl').value = res.url;
             const urlField = document.getElementById('inputVideoUrlField');
             if (urlField) urlField.value = res.url;
+            syncMediaPreviews();
         }, function(err) {
             if (uploadText) uploadText.innerHTML = '<span class="text-primary"><i class="fa-solid fa-circle-check me-1"></i> Video Selected: ' + file.name + '</span>';
             if (uploadSub) uploadSub.textContent = sizeMb + ' MB • Ready for save';
@@ -1944,10 +2492,7 @@
             if (uploadSub) uploadSub.textContent = 'Uploading: ' + progress + '% (' + sizeMb + ' MB)';
         });
 
-        const mediaBox = document.getElementById('sidePreviewMediaBox');
-        const videoBadge = document.getElementById('sidePreviewVideoBadge');
-        if (mediaBox) mediaBox.classList.remove('d-none');
-        if (videoBadge) videoBadge.classList.remove('d-none');
+        syncMediaPreviews();
     }
 
     document.addEventListener('DOMContentLoaded', function() {
@@ -1958,15 +2503,10 @@
         }
         const videoUrlField = document.getElementById('inputVideoUrlField');
         if (videoUrlField) {
-            videoUrlField.addEventListener('input', function() {
-                const hasUrl = this.value.trim().length > 0;
-                const mediaBox = document.getElementById('sidePreviewMediaBox');
-                const videoBadge = document.getElementById('sidePreviewVideoBadge');
-                if (videoBadge) videoBadge.classList.toggle('d-none', !hasUrl);
-                if (mediaBox && hasUrl) mediaBox.classList.remove('d-none');
-            });
+            videoUrlField.addEventListener('input', syncMediaPreviews);
         }
         syncSidePreview();
+        syncStep7Preview();
     });
 </script>
 @endsection

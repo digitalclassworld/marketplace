@@ -76,6 +76,16 @@ class CatalogManagementTest extends TestCase
         $listingRes->assertSee('sidePreviewCardFrame', false);
         $listingRes->assertSee('sidePreviewStepBadge', false);
         $listingRes->assertSee('function syncSidePreview', false);
+        $listingRes->assertSee('setStep7PreviewMode', false);
+        $listingRes->assertSee('switchStep3Tab', false);
+        $listingRes->assertSee('switchStep7InnerTab', false);
+        $listingRes->assertSee('syncMediaPreviews', false);
+        $listingRes->assertSee('step3-pane-services', false);
+        $listingRes->assertSee('step3-pane-highlights', false);
+        $listingRes->assertSee('step3-pane-awards', false);
+        $listingRes->assertSee('previewLogoImg', false);
+        $listingRes->assertSee('previewBannerBox', false);
+        $listingRes->assertSee('step7PreviewGalleryGrid', false);
     }
 
     public function test_new_business_listing_page_starts_with_clean_empty_fields(): void
@@ -218,15 +228,25 @@ class CatalogManagementTest extends TestCase
             'city'          => 'Ahmedabad',
             'state'         => 'Gujarat',
             'pincode'       => '380015',
+            'features'      => ['Certified Faculty', 'Placement Support'],
+            'services'      => ['Full Stack Bootcamp', 'Career Mentorship'],
+            'awards'        => ['Best Coding Institute 2025'],
         ]);
 
         $response->assertRedirect(route('seller.listings.index'));
 
         $this->assertDatabaseHas('business_listings', [
-            'seller_id'     => $seller->id,
-            'business_name' => 'Apex Academy of Code',
-            'status'        => 'pending',
+            'seller_id'        => $seller->id,
+            'business_name'    => 'Apex Academy of Code',
+            'status'           => 'pending',
+            'established_year' => null,
+            'employees_count'  => null,
         ]);
+
+        $listing = BusinessListing::where('business_name', 'Apex Academy of Code')->first();
+        $this->assertNotNull($listing);
+        $this->assertSame(['Full Stack Bootcamp', 'Career Mentorship'], $listing->features['services'] ?? []);
+        $this->assertSame(['Best Coding Institute 2025'], $listing->features['awards'] ?? []);
     }
 
     public function test_pending_product_requires_admin_approval_before_appearing_on_marketplace(): void

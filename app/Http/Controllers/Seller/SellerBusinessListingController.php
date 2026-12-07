@@ -54,9 +54,11 @@ class SellerBusinessListingController extends Controller
             'sub_category'     => ['nullable', 'string', 'max:100'],
             'established_year' => ['nullable', 'string', 'max:20'],
             'employees_count'  => ['nullable', 'string', 'max:50'],
-            'tagline'          => ['nullable', 'string', 'max:255'],
+            'tagline'          => ['nullable', 'string', 'max:300'],
             'description'      => ['nullable', 'string'],
             'features'         => ['nullable'],
+            'services'         => ['nullable'],
+            'awards'           => ['nullable'],
             'phone'            => ['nullable', 'string', 'max:20'],
             'whatsapp_number'  => ['nullable', 'string', 'max:20'],
             'email'            => ['nullable', 'email', 'max:100'],
@@ -81,6 +83,22 @@ class SellerBusinessListingController extends Controller
         ]);
 
         $features = is_array($request->features) ? $request->features : (is_string($request->features) ? json_decode($request->features, true) : null);
+        $rawServices = is_array($request->services) ? $request->services : (is_string($request->services) ? json_decode($request->services, true) : []);
+        $rawAwards = is_array($request->awards) ? $request->awards : (is_string($request->awards) ? json_decode($request->awards, true) : []);
+        $cleanList = static function ($items): array {
+            if (!is_array($items)) {
+                return [];
+            }
+
+            return array_values(array_filter(
+                array_map(static fn($val) => is_scalar($val) ? trim((string) $val) : '', $items),
+                static fn(string $val): bool => $val !== ''
+            ));
+        };
+        $highlights = $cleanList($features);
+        $servicesList = $cleanList($rawServices);
+        $awardsList = $cleanList($rawAwards);
+
         $addOns = is_array($request->add_ons) ? $request->add_ons : (is_string($request->add_ons) ? json_decode($request->add_ons, true) : []);
         $addOns = is_array($addOns) ? $addOns : [];
 
@@ -128,8 +146,12 @@ class SellerBusinessListingController extends Controller
             $listingType = 'Premium';
         }
 
-        if (!is_array($features)) {
-            $features = [];
+        $features = $highlights;
+        if (!empty($servicesList)) {
+            $features['services'] = $servicesList;
+        }
+        if (!empty($awardsList)) {
+            $features['awards'] = $awardsList;
         }
         if ($listingType === 'Featured') {
             $features['badge'] = 'Featured';
@@ -146,9 +168,9 @@ class SellerBusinessListingController extends Controller
             'slug'             => Str::slug($validated['business_name']) . '-' . Str::random(5),
             'category'         => $validated['category'],
             'listing_type'     => $listingType,
-            'sub_category'     => $validated['sub_category'] ?? 'Computer Training Institute',
-            'established_year' => $validated['established_year'] ?? '2015',
-            'employees_count'  => $validated['employees_count'] ?? '5 - 10',
+            'sub_category'     => !empty($validated['sub_category']) ? $validated['sub_category'] : null,
+            'established_year' => !empty($validated['established_year']) ? $validated['established_year'] : null,
+            'employees_count'  => !empty($validated['employees_count']) ? $validated['employees_count'] : null,
             'tagline'          => $validated['tagline'] ?? null,
             'description'      => $validated['description'] ?? null,
             'features'         => $features,
