@@ -1272,7 +1272,16 @@
                                         @endif
                                     </div>
 
-                                    <button class="card-heart-btn" onclick="toggleFavorite(this, '{{ addslashes($b->business_name) }}')" title="Save to favorites">
+                                    <button type="button" class="card-heart-btn"
+                                            data-listing-id="{{ $b->id ?? '' }}"
+                                            data-business-name="{{ $b->business_name }}"
+                                            data-category="{{ $b->category ?? 'Coaching Institute' }}"
+                                            data-city="{{ $b->city ?? 'India' }}"
+                                            data-phone="{{ $b->phone ?? '' }}"
+                                            data-slug="{{ $b->slug ?? '' }}"
+                                            data-logo="{{ $b->logo ?? '' }}"
+                                            onclick="toggleFavorite(this, @js($b->business_name))"
+                                            title="Save to Saved Businesses">
                                         <i class="fa-regular fa-heart"></i>
                                     </button>
                                 </div>
@@ -1532,19 +1541,41 @@
      JAVASCRIPT LOGIC
      ============================================================================ -->
 <script>
-    // Toggle Heart / Favorite
-    function toggleFavorite(btn, name) {
+    // Toggle Heart / Favorite & Persist to Customer Saved Businesses
+    async function toggleFavorite(btn, name) {
         btn.classList.toggle('active');
         const icon = btn.querySelector('i');
-        if (btn.classList.contains('active')) {
-            icon.classList.remove('fa-regular');
-            icon.classList.add('fa-solid');
+        const isActive = btn.classList.contains('active');
+        if (icon) {
+            icon.classList.toggle('fa-regular', !isActive);
+            icon.classList.toggle('fa-solid', isActive);
+        }
+        if (isActive) {
             showToast('Saved!', name + ' added to your saved businesses.');
         } else {
-            icon.classList.remove('fa-solid');
-            icon.classList.add('fa-regular');
             showToast('Removed', name + ' removed from your saved businesses.');
         }
+
+        try {
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            await fetch("{{ route('customer.saved-businesses.toggle') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrf
+                },
+                body: JSON.stringify({
+                    business_listing_id: btn.getAttribute('data-listing-id') || null,
+                    business_name: btn.getAttribute('data-business-name') || name,
+                    category: btn.getAttribute('data-category') || 'Coaching Institute',
+                    city: btn.getAttribute('data-city') || 'India',
+                    phone: btn.getAttribute('data-phone') || '',
+                    slug: btn.getAttribute('data-slug') || '',
+                    logo: btn.getAttribute('data-logo') || ''
+                })
+            });
+        } catch (e) {}
     }
 
     // Switch between Grid and Map view

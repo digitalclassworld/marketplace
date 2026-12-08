@@ -205,4 +205,79 @@ class StudentDashboardPanelTest extends TestCase
         $certResponse->assertDontSee('Accredited E-Learning Platform');
         $certResponse->assertDontSee('web.digitalclassworld.in/verify');
     }
+
+    public function test_customer_sidebar_wishlist_badge_reviews_saved_businesses_seller_dropdown_and_live_support_work(): void
+    {
+        // 1. Sidebar displays rounded wishlist count badge
+        $dashRes = $this->actingAs($this->student, 'web')
+            ->withSession(['wishlist' => [['id' => 1, 'title' => 'Wishlist Test Course', 'type' => 'Course', 'price' => 999]]])
+            ->get(route('customer.wishlist'));
+
+        $dashRes->assertStatus(200);
+        $dashRes->assertSee('sidebarWishlistBadge', false);
+        $dashRes->assertSee('sendLiveSupportMessage', false);
+        $dashRes->assertSee(route('customer.reviews'), false);
+        $dashRes->assertSee(route('customer.saved-businesses'), false);
+
+        // 2. Customer Messages includes all sellers (Active & Approved) with searchable readable picker
+        $approvedSellerUser = User::factory()->create(['name' => 'Vaibhavi Educator', 'role' => 'seller']);
+        \App\Models\Seller::create([
+            'user_id'             => $approvedSellerUser->id,
+            'seller_code'         => 'DC-SELL-APPR01',
+            'account_type'        => \App\Models\Seller::ACCOUNT_TYPE_INSTITUTE,
+            'seller_status'       => 'Approved',
+            'verification_status' => \App\Models\Seller::VERIFICATION_VERIFIED,
+            'registration_date'   => now(),
+        ]);
+
+        $msgRes = $this->actingAs($this->student, 'web')
+            ->get(route('customer.messages', ['tab' => 'sellers']));
+        $msgRes->assertStatus(200);
+        $msgRes->assertSee('sellerFilterInput', false);
+        $msgRes->assertSee('Vaibhavi Educator');
+
+        // 3. Live Support JSON submission creates real SupportTicket in DB
+        $supportRes = $this->actingAs($this->student, 'web')
+            ->postJson(route('customer.messages.send'), [
+                'target'  => 'support',
+                'subject' => 'Live Support Chat',
+                'message' => 'Need help unlocking my course video module.',
+            ]);
+        $supportRes->assertStatus(200)->assertJsonPath('success', true);
+        $this->assertDatabaseHas('support_tickets', [
+            'customer_email' => $this->student->email,
+            'last_message'   => 'Need help unlocking my course video module.',
+        ]);
+
+        // 4. Customer Reviews page + submit + delete
+        $this->actingAs($this->student, 'web')->get(route('customer.reviews'))
+            ->assertStatus(200)
+            ->assertSee('custReviewsKpiModal', false);
+
+        $this->actingAs($this->student, 'web')->post(route('customer.reviews.store'), [
+            'review_type' => 'course',
+            'item_title'  => 'Python Mastery Bootcamp',
+            'rating'      => 5,
+            'review_text' => 'Very practical lessons and helpful projects.',
+        ])->assertRedirect(route('customer.reviews'));
+
+        $this->assertDatabaseHas('reviews', [
+            'user_id'     => $this->student->id,
+            'item_title'  => 'Python Mastery Bootcamp',
+            'rating'      => 5,
+        ]);
+
+        // 5. Saved Businesses toggle + display inside dashboard
+        $this->actingAs($this->student, 'web')->postJson(route('customer.saved-businesses.toggle'), [
+            'business_name' => 'VCEC Ahmedabad Coaching',
+            'category'      => 'Coaching Institute',
+            'city'          => 'Ahmedabad',
+            'slug'          => 'vcec-ahmedabad',
+        ])->assertStatus(200)->assertJsonPath('saved', true);
+
+        $this->actingAs($this->student, 'web')->get(route('customer.saved-businesses'))
+            ->assertStatus(200)
+            ->assertSee('VCEC Ahmedabad Coaching')
+            ->assertSee('savedBizKpiModal', false);
+    }
 }

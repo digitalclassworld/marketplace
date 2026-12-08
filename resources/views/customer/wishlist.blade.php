@@ -42,16 +42,23 @@
         @if($wishlistItems->count() > 0)
             <div class="row g-4 mb-4">
                 @foreach($wishlistItems as $item)
+                    @php
+                        $itemTitle = $item['title'] ?? 'Course';
+                        $itemType = $item['type'] ?? 'Course';
+                        $itemProvider = $item['provider'] ?? 'Digital Class Academy';
+                        $itemThumb = !empty($item['thumbnail']) ? $item['thumbnail'] : 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=600&auto=format&fit=crop&q=80';
+                        $itemPrice = (float) ($item['price'] ?? 0);
+                    @endphp
                     <div class="col-md-6 col-lg-4">
                         <div class="card border-0 shadow-sm rounded-4 h-100 overflow-hidden d-flex flex-column bg-white transition-hover">
                             <!-- Card Thumbnail -->
                             <div class="position-relative" style="height: 170px; background: #e2e8f0;">
-                                <img src="{{ $item['thumbnail'] }}" alt="{{ $item['title'] }}" class="w-100 h-100" style="object-fit: cover;">
+                                <img src="{{ $itemThumb }}" alt="{{ $itemTitle }}" class="w-100 h-100" style="object-fit: cover;">
                                 <span class="position-absolute top-0 start-0 m-3 badge bg-dark bg-opacity-75 text-white rounded-pill px-3 py-1">
-                                    {{ $item['type'] }}
+                                    {{ $itemType }}
                                 </span>
                                 <!-- Quick Remove from Wishlist Form -->
-                                <form action="{{ route('customer.wishlist.remove', $item['id']) }}" method="POST" class="position-absolute top-0 end-0 m-2">
+                                <form action="{{ route('customer.wishlist.remove', $item['id'] ?? 0) }}" method="POST" class="position-absolute top-0 end-0 m-2">
                                     @csrf
                                     <button type="submit" class="btn btn-sm btn-white bg-white text-danger shadow-sm rounded-pill px-2 py-1 fw-bold d-flex align-items-center gap-1 border-0" title="Remove from wishlist" style="font-size: 0.75rem;">
                                         <i class="fa-solid fa-trash-can"></i> <span>Remove</span>
@@ -62,10 +69,10 @@
                             <!-- Card Body -->
                             <div class="card-body p-3 d-flex flex-column flex-grow-1">
                                 <div class="text-muted small mb-1">
-                                    <i class="fa-solid fa-chalkboard-user text-primary me-1"></i> {{ $item['provider'] }}
+                                    <i class="fa-solid fa-chalkboard-user text-primary me-1"></i> {{ $itemProvider }}
                                 </div>
                                 <h6 class="fw-bold text-dark mb-2 text-truncate-2" style="min-height: 2.6rem; line-height: 1.35;">
-                                    {{ $item['title'] }}
+                                    {{ $itemTitle }}
                                 </h6>
 
                                 <div class="d-flex align-items-center gap-2 mb-3">
@@ -79,21 +86,21 @@
                                     <div class="d-flex align-items-baseline justify-content-between mb-2">
                                         <span class="text-muted small">Price:</span>
                                         <div>
-                                            <span class="fw-bold fs-5 text-primary">&#8377;{{ number_format($item['price']) }}</span>
-                                            @if(!empty($item['mrp']) && $item['mrp'] > $item['price'])
+                                            <span class="fw-bold fs-5 text-primary">&#8377;{{ number_format($itemPrice) }}</span>
+                                            @if(!empty($item['mrp']) && $item['mrp'] > $itemPrice)
                                                 <span class="text-muted text-decoration-line-through small ms-1">&#8377;{{ number_format($item['mrp']) }}</span>
                                             @endif
                                         </div>
                                     </div>
                                     <div class="d-flex gap-2">
-                                        <form action="{{ route('customer.wishlist.remove', $item['id']) }}" method="POST" class="flex-fill">
+                                        <form action="{{ route('customer.wishlist.remove', $item['id'] ?? 0) }}" method="POST" class="flex-fill">
                                             @csrf
                                             <button type="submit" class="btn btn-outline-danger btn-sm w-100 rounded-pill fw-semibold py-1">
                                                 <i class="fa-solid fa-trash-can me-1"></i> Remove
                                             </button>
                                         </form>
                                         <a href="{{ $item['url'] ?? route('courses') }}" class="btn btn-primary btn-sm flex-fill rounded-pill fw-semibold py-1 shadow-sm text-center">
-                                            {{ $item['type'] === 'Service' ? 'Hire Expert' : 'Enroll Now' }}
+                                            {{ $itemType === 'Service' ? 'Hire Expert' : 'Enroll Now' }}
                                         </a>
                                     </div>
                                 </div>

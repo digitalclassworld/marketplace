@@ -9,10 +9,15 @@ use App\Models\CourseEnrollment;
 use App\Models\ElearnCourse;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\Review;
 use App\Models\Service;
 use App\Models\StudentCourseProgress;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
@@ -625,12 +630,15 @@ class CustomerDashboardController extends Controller
         }
 
         // Available sellers/instructors list for starting a new chat
-        // We prioritize sellers who have active courses, services, or business listings, plus all active sellers
         $availableSellers = collect();
         if (Schema::hasTable('sellers')) {
             try {
-                // Get active sellers with their business details and users
-                $availableSellers = \App\Models\Seller::where('seller_status', 'Active')
+                $availableSellers = \App\Models\Seller::query()
+                    ->where(function ($q) {
+                        $q->whereIn('seller_status', ['Active', 'active', 'Approved', 'approved'])
+                          ->orWhere('verification_status', 'Verified')
+                          ->orWhereNull('seller_status');
+                    })
                     ->with(['businessDetail', 'user'])
                     ->orderByRaw("CASE 
                         WHEN id IN (SELECT DISTINCT seller_id FROM courses WHERE seller_id IS NOT NULL) THEN 1 
@@ -642,12 +650,19 @@ class CustomerDashboardController extends Controller
                     ->get();
 
                 if ($availableSellers->isEmpty()) {
-                    $availableSellers = \App\Models\Seller::with(['businessDetail', 'user'])->get();
+                    $availableSellers = \App\Models\Seller::with(['businessDetail', 'user'])->orderBy('id', 'asc')->get();
+                }
+
+                // Append remaining sellers if any active sellers had non-standard status strings
+                $allRemainingCount = \App\Models\Seller::count();
+                if ($availableSellers->count() < $allRemainingCount && $allRemainingCount <= 500) {
+                    $existingIds = $availableSellers->pluck('id')->all();
+                    $moreSellers = \App\Models\Seller::whereNotIn('id', $existingIds)->with(['businessDetail', 'user'])->get();
+                    $availableSellers = $availableSellers->concat($moreSellers);
                 }
             } catch (\Throwable $e) {
                 \Illuminate\Support\Facades\Log::warning('Available sellers fetch note: ' . $e->getMessage());
-                // Fallback safe collection
-                $availableSellers = \App\Models\Seller::with(['businessDetail', 'user'])->take(200)->get();
+                $availableSellers = \App\Models\Seller::with(['businessDetail', 'user'])->get();
             }
         }
 
@@ -705,11 +720,12 @@ class CustomerDashboardController extends Controller
         ]);
 
         $user = Auth::guard('web')->user();
+        $createdTicketNumber = 'TICK-' . strtoupper(substr(uniqid(), -6));
 
         if ($user && Schema::hasTable('support_tickets')) {
             try {
                 $ticket = \App\Models\SupportTicket::create([
-                    'ticket_number'   => 'TICK-' . strtoupper(substr(uniqid(), -6)),
+                    'ticket_number'   => $createdTicketNumber,
                     'customer_name'   => $user->name ?: 'Customer',
                     'customer_email'  => $user->email,
                     'customer_phone'  => $user->phone,
@@ -735,14 +751,27 @@ class CustomerDashboardController extends Controller
         }
 
         $sessionMessages = session('customer_sent_messages', []);
-        $sessionMessages[] = [
-            'id'         => count($sessionMessages) + 1,
-            'subject'    => $validated['subject'] ?: 'General Support Inquiry',
-            'message'    => $validated['message'],
-            'created_at' => now()->format('M d, Y h:i A'),
-            'status'     => 'Received by Support',
+        $entry = [
+            'id'            => count($sessionMessages) + 1,
+            'ticket_number' => $createdTicketNumber,
+            'subject'       => $validated['subject'] ?: 'General Support Inquiry',
+            'message'       => $validated['message'],
+            'created_at'    => now()->format('M d, Y h:i A'),
+            'status'        => 'Open',
         ];
+        $sessionMessages[] = $entry;
         session(['customer_sent_messages' => $sessionMessages]);
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json([
+                'success'       => true,
+                'ticket_number' => $createdTicketNumber,
+                'subject'       => $entry['subject'],
+                'message'       => $entry['message'],
+                'created_at'    => $entry['created_at'],
+                'support_url'   => route('customer.messages', ['tab' => 'support']),
+            ]);
+        }
 
         return redirect()->route('customer.messages', ['tab' => 'support'])
             ->with('success', 'Your message has been sent to Digital Class Support! Our team will respond shortly.');
@@ -858,5 +887,331 @@ class CustomerDashboardController extends Controller
 
         return redirect()->route('customer.messages', ['tab' => 'sellers'])
             ->with('error', 'Could not locate seller conversation. Please select a valid seller.');
+    }
+
+    /**
+     * Customer Reviews & Ratings page.
+     */
+    public function reviews(Request $request): View|RedirectResponse
+    {
+        $user = Auth::guard('web')->user();
+        if (!$user) {
+            return redirect()->route('customer.login')->with('warning', 'Please login to manage your reviews.');
+        }
+
+        $myReviews = collect();
+        if (Schema::hasTable('reviews')) {
+            $myReviews = Review::where(function ($q) use ($user) {
+                    $q->where('user_id', $user->id);
+                    if (!empty($user->email)) {
+                        $q->orWhere('user_email', $user->email);
+                    }
+                })
+                ->latest('id')
+                ->get();
+        }
+
+        // Gather purchased/enrolled items to allow quick review submission
+        $reviewableItems = collect();
+        if (Schema::hasTable('orders')) {
+            $orders = Order::where(function ($q) use ($user) {
+                    if (!empty($user->email)) $q->where('customer_email', $user->email);
+                    if (!empty($user->phone)) $q->orWhere('customer_phone', $user->phone);
+                })
+                ->latest('placed_at')
+                ->get();
+            foreach ($orders as $o) {
+                $reviewableItems->push([
+                    'type'       => strtolower((string) ($o->order_type ?: 'course')),
+                    'item_id'    => $o->id,
+                    'item_title' => $o->item_title,
+                    'seller_id'  => $o->seller_id,
+                ]);
+            }
+        }
+        if (Schema::hasTable('course_enrollments')) {
+            $enrollments = CourseEnrollment::with('course')->where('user_id', $user->id)->get();
+            foreach ($enrollments as $enr) {
+                if ($enr->course) {
+                    $reviewableItems->push([
+                        'type'       => 'course',
+                        'item_id'    => $enr->course->id,
+                        'item_title' => $enr->course->title,
+                        'seller_id'  => $enr->course->seller_id,
+                    ]);
+                }
+            }
+        }
+        if ($reviewableItems->isEmpty() && Schema::hasTable('courses')) {
+            foreach (Course::whereIn('status', ['approved', 'active', 'published'])->latest('id')->take(15)->get() as $c) {
+                $reviewableItems->push([
+                    'type'       => 'course',
+                    'item_id'    => $c->id,
+                    'item_title' => $c->title,
+                    'seller_id'  => $c->seller_id,
+                ]);
+            }
+        }
+        $reviewableItems = $reviewableItems->unique('item_title')->values();
+
+        $reviewedTitles = $myReviews->pluck('item_title')->map(fn($t) => strtolower((string) $t))->all();
+        $pendingItems = $reviewableItems->filter(fn($i) => !in_array(strtolower((string) $i['item_title']), $reviewedTitles))->values();
+
+        $kpis = [
+            'total_written' => $myReviews->count(),
+            'avg_rating'    => $myReviews->count() > 0 ? round((float) $myReviews->avg('rating'), 1) : 0.0,
+            'pending_count' => $pendingItems->count(),
+            'five_star'     => $myReviews->filter(fn($r) => (float) $r->rating >= 4.5)->count(),
+        ];
+
+        $kpiPopupsData = [
+            'all' => $myReviews->map(fn($r) => [
+                'title'  => $r->item_title ?: 'Marketplace Offering',
+                'type'   => ucfirst((string) ($r->review_type ?: 'Course')),
+                'rating' => number_format((float) $r->rating, 1),
+                'text'   => $r->review_text ?: '',
+                'date'   => $r->created_at ? $r->created_at->format('d M Y') : '',
+            ])->values()->all(),
+            'pending' => $pendingItems->map(fn($i) => [
+                'title'  => $i['item_title'],
+                'type'   => ucfirst((string) $i['type']),
+                'rating' => 'Pending',
+                'text'   => 'Share your learning or service experience',
+                'date'   => 'Ready to review',
+            ])->values()->all(),
+        ];
+
+        return view('customer.reviews', compact('user', 'myReviews', 'reviewableItems', 'pendingItems', 'kpis', 'kpiPopupsData'));
+    }
+
+    public function storeReview(Request $request): RedirectResponse
+    {
+        $user = Auth::guard('web')->user();
+        if (!$user) {
+            return redirect()->route('customer.login');
+        }
+
+        $validated = $request->validate([
+            'review_type' => ['required', 'string', 'max:50'],
+            'item_title'  => ['required', 'string', 'max:255'],
+            'item_id'     => ['nullable', 'integer'],
+            'seller_id'   => ['nullable', 'integer'],
+            'rating'      => ['required', 'integer', 'min:1', 'max:5'],
+            'review_text' => ['required', 'string', 'max:2000'],
+        ]);
+
+        if (Schema::hasTable('reviews')) {
+            Review::create([
+                'user_id'     => $user->id,
+                'user_name'   => $user->name,
+                'user_email'  => $user->email,
+                'user_city'   => $user->city ?? 'India',
+                'rating'      => (int) $validated['rating'],
+                'review_text' => $validated['review_text'],
+                'review_type' => $validated['review_type'],
+                'item_id'     => $validated['item_id'] ?? null,
+                'item_title'  => $validated['item_title'],
+                'seller_id'   => $validated['seller_id'] ?? null,
+                'status'      => 'Published',
+            ]);
+        }
+
+        return redirect()->route('customer.reviews')->with('success', 'Your review has been published!');
+    }
+
+    public function destroyReview(int $id): RedirectResponse
+    {
+        $user = Auth::guard('web')->user();
+        if (!$user) {
+            return redirect()->route('customer.login');
+        }
+
+        if (Schema::hasTable('reviews')) {
+            $rev = Review::where('id', $id)
+                ->where(function ($q) use ($user) {
+                    $q->where('user_id', $user->id);
+                    if (!empty($user->email)) {
+                        $q->orWhere('user_email', $user->email);
+                    }
+                })
+                ->first();
+            if ($rev) {
+                $rev->delete();
+            }
+        }
+
+        return redirect()->route('customer.reviews')->with('success', 'Review deleted.');
+    }
+
+    public static function ensureSavedBusinessesTable(): void
+    {
+        if (!Schema::hasTable('saved_businesses')) {
+            Schema::create('saved_businesses', function (Blueprint $table) {
+                $table->id();
+                $table->unsignedBigInteger('user_id')->index();
+                $table->unsignedBigInteger('business_listing_id')->nullable()->index();
+                $table->string('business_name', 255);
+                $table->string('category', 120)->nullable();
+                $table->string('city', 120)->nullable();
+                $table->string('phone', 40)->nullable();
+                $table->string('slug', 255)->nullable();
+                $table->string('logo', 500)->nullable();
+                $table->timestamps();
+            });
+        }
+    }
+
+    public function savedBusinesses(Request $request): View
+    {
+        $user = Auth::guard('web')->user();
+        static::ensureSavedBusinessesTable();
+
+        $savedList = collect();
+        if ($user) {
+            $savedList = DB::table('saved_businesses')
+                ->where('user_id', $user->id)
+                ->orderByDesc('id')
+                ->get();
+        } else {
+            foreach (session('saved_businesses', []) as $item) {
+                $savedList->push((object) $item);
+            }
+        }
+
+        // Enrich with full BusinessListing model when available
+        $listingIds = $savedList->pluck('business_listing_id')->filter()->all();
+        $listingsMap = !empty($listingIds) && Schema::hasTable('business_listings')
+            ? BusinessListing::whereIn('id', $listingIds)->get()->keyBy('id')
+            : collect();
+
+        $savedBusinesses = $savedList->map(function ($row) use ($listingsMap) {
+            $listing = $row->business_listing_id ? $listingsMap->get($row->business_listing_id) : null;
+            return (object) [
+                'id'            => $row->id ?? null,
+                'listing_id'    => $row->business_listing_id ?? ($listing?->id),
+                'business_name' => $listing?->business_name ?? $row->business_name,
+                'category'      => $listing?->category ?? ($row->category ?: 'Coaching Institute'),
+                'city'          => $listing?->city ?? ($row->city ?: 'India'),
+                'phone'         => $listing?->phone ?? ($row->phone ?? ''),
+                'slug'          => $listing?->slug ?? ($row->slug ?? ''),
+                'logo'          => $listing?->logo ?? ($row->logo ?? ''),
+                'url'           => $listing ? $listing->url : (!empty($row->slug) ? url('/business-listing/coaching/' . $row->slug) : route('businesses')),
+                'saved_at'      => isset($row->created_at) ? date('d M Y', strtotime((string) $row->created_at)) : 'Recently',
+            ];
+        });
+
+        $kpis = [
+            'total_saved' => $savedBusinesses->count(),
+            'cities_count'=> $savedBusinesses->pluck('city')->filter()->unique()->count(),
+            'categories'  => $savedBusinesses->pluck('category')->filter()->unique()->count(),
+        ];
+
+        $kpiPopupsData = [
+            'all' => $savedBusinesses->map(fn($b) => [
+                'business_name' => $b->business_name,
+                'category'      => $b->category,
+                'city'          => $b->city,
+                'url'           => $b->url,
+                'saved_at'      => $b->saved_at,
+            ])->values()->all(),
+        ];
+
+        return view('customer.saved-businesses', compact('user', 'savedBusinesses', 'kpis', 'kpiPopupsData'));
+    }
+
+    public function toggleSavedBusiness(Request $request): JsonResponse|RedirectResponse
+    {
+        $validated = $request->validate([
+            'business_listing_id' => ['nullable', 'integer'],
+            'business_name'       => ['required', 'string', 'max:255'],
+            'category'            => ['nullable', 'string', 'max:120'],
+            'city'                => ['nullable', 'string', 'max:120'],
+            'phone'               => ['nullable', 'string', 'max:40'],
+            'slug'                => ['nullable', 'string', 'max:255'],
+            'logo'                => ['nullable', 'string', 'max:500'],
+        ]);
+
+        static::ensureSavedBusinessesTable();
+        $user = Auth::guard('web')->user();
+        $isSaved = false;
+
+        if ($user) {
+            $existing = DB::table('saved_businesses')
+                ->where('user_id', $user->id)
+                ->where(function ($q) use ($validated) {
+                    if (!empty($validated['business_listing_id'])) {
+                        $q->where('business_listing_id', $validated['business_listing_id']);
+                    } else {
+                        $q->where('business_name', $validated['business_name']);
+                    }
+                })
+                ->first();
+
+            if ($existing) {
+                DB::table('saved_businesses')->where('id', $existing->id)->delete();
+                $isSaved = false;
+            } else {
+                DB::table('saved_businesses')->insert([
+                    'user_id'             => $user->id,
+                    'business_listing_id' => $validated['business_listing_id'] ?? null,
+                    'business_name'       => $validated['business_name'],
+                    'category'            => $validated['category'] ?? 'Coaching Institute',
+                    'city'                => $validated['city'] ?? 'India',
+                    'phone'               => $validated['phone'] ?? null,
+                    'slug'                => $validated['slug'] ?? null,
+                    'logo'                => $validated['logo'] ?? null,
+                    'created_at'          => now(),
+                    'updated_at'          => now(),
+                ]);
+                $isSaved = true;
+            }
+            $totalCount = DB::table('saved_businesses')->where('user_id', $user->id)->count();
+        } else {
+            $saved = collect(session('saved_businesses', []));
+            $idx = $saved->search(fn($s) => strcasecmp($s['business_name'] ?? '', $validated['business_name']) === 0);
+            if ($idx !== false) {
+                $saved->forget($idx);
+                $isSaved = false;
+            } else {
+                $saved->push($validated + ['id' => uniqid(), 'created_at' => now()->toDateTimeString()]);
+                $isSaved = true;
+            }
+            session(['saved_businesses' => $saved->values()->all()]);
+            $totalCount = $saved->count();
+        }
+
+        if ($request->wantsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'saved'   => $isSaved,
+                'count'   => $totalCount,
+                'message' => $isSaved ? 'Saved to your Businesses list.' : 'Removed from Saved Businesses.',
+            ]);
+        }
+
+        return back()->with('success', $isSaved ? 'Business saved!' : 'Removed from Saved Businesses.');
+    }
+
+    public function removeSavedBusiness(string $id): RedirectResponse
+    {
+        static::ensureSavedBusinessesTable();
+        $user = Auth::guard('web')->user();
+
+        if ($user) {
+            DB::table('saved_businesses')
+                ->where('user_id', $user->id)
+                ->where(function ($q) use ($id) {
+                    $q->where('id', $id)->orWhere('business_listing_id', $id);
+                })
+                ->delete();
+        } else {
+            $saved = collect(session('saved_businesses', []))
+                ->reject(fn($s) => (string) ($s['id'] ?? '') === (string) $id)
+                ->values()
+                ->all();
+            session(['saved_businesses' => $saved]);
+        }
+
+        return redirect()->route('customer.saved-businesses')->with('success', 'Business removed from Saved Businesses.');
     }
 }

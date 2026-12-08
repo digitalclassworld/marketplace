@@ -517,10 +517,20 @@
                     </a>
                 </li>
 
+                @php
+                    $sidebarWishlistCount = count(session('wishlist', []));
+                    $sidebarSavedBizCount = 0;
+                    if (Auth::guard('web')->check() && \Illuminate\Support\Facades\Schema::hasTable('saved_businesses')) {
+                        $sidebarSavedBizCount = (int) \Illuminate\Support\Facades\DB::table('saved_businesses')->where('user_id', Auth::guard('web')->id())->count();
+                    } else {
+                        $sidebarSavedBizCount = count(session('saved_businesses', []));
+                    }
+                @endphp
                 <li class="dc-nav-item">
                     <a href="{{ route('customer.wishlist') }}" class="dc-nav-link {{ request()->routeIs('customer.wishlist') ? 'active' : '' }}">
                         <i class="fa-regular fa-heart"></i>
                         <span>Wishlist</span>
+                        <span class="dc-nav-badge rounded-pill {{ $sidebarWishlistCount > 0 ? '' : 'bg-secondary bg-opacity-25 text-dark' }}" id="sidebarWishlistBadge">{{ $sidebarWishlistCount }}</span>
                     </a>
                 </li>
 
@@ -532,16 +542,19 @@
                 </li>
 
                 <li class="dc-nav-item">
-                    <a href="{{ route('customer.dashboard') }}#recommended" class="dc-nav-link">
+                    <a href="{{ route('customer.reviews') }}" class="dc-nav-link {{ request()->routeIs('customer.reviews') ? 'active' : '' }}">
                         <i class="fa-regular fa-star"></i>
                         <span>Reviews &amp; Ratings</span>
                     </a>
                 </li>
 
                 <li class="dc-nav-item">
-                    <a href="{{ route('businesses') }}" class="dc-nav-link">
+                    <a href="{{ route('customer.saved-businesses') }}" class="dc-nav-link {{ request()->routeIs('customer.saved-businesses') ? 'active' : '' }}">
                         <i class="fa-regular fa-bookmark"></i>
                         <span>Saved Businesses</span>
+                        @if($sidebarSavedBizCount > 0)
+                            <span class="dc-nav-badge rounded-pill bg-primary">{{ $sidebarSavedBizCount }}</span>
+                        @endif
                     </a>
                 </li>
 
@@ -734,7 +747,7 @@
 
 <!-- Live Chat Toast Widget -->
 <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1090;">
-    <div id="liveChatToast" class="toast border-0 shadow-lg rounded-4 overflow-hidden" role="alert" aria-live="assertive" aria-atomic="true" data-bs-autohide="false">
+    <div id="liveChatToast" class="toast border-0 shadow-lg rounded-4 overflow-hidden" style="min-width: 320px;" role="alert" aria-live="assertive" aria-atomic="true" data-bs-autohide="false">
         <div class="toast-header bg-primary text-white py-2 px-3">
             <i class="fa-solid fa-headset me-2"></i>
             <strong class="me-auto">Digital Class Support</strong>
@@ -742,10 +755,14 @@
             <button type="button" class="btn-close btn-close-white ms-2" data-bs-dismiss="toast"></button>
         </div>
         <div class="toast-body p-3 bg-white" style="font-size: 0.84rem;">
-            <p class="mb-2 text-dark">Hello {{ Auth::check() ? Auth::user()->name : 'Student' }}! How can we assist with your courses or orders today?</p>
+            <div id="liveChatMessages" class="d-flex flex-column gap-2 mb-2.5" style="max-height: 220px; overflow-y: auto;">
+                <div class="p-2 rounded-3 bg-light border text-dark">
+                    Hello {{ Auth::check() ? Auth::user()->name : 'Student' }}! How can we assist with your courses or orders today?
+                </div>
+            </div>
             <div class="d-flex gap-2">
-                <input type="text" class="form-control form-control-sm" placeholder="Type your message...">
-                <button class="btn btn-sm btn-primary" onclick="alert('Message sent to Digital Class support advisor!')"><i class="fa-solid fa-paper-plane"></i></button>
+                <input type="text" id="liveChatMessageInput" class="form-control form-control-sm" placeholder="Type your message..." onkeydown="if(event.key==='Enter'){event.preventDefault();sendLiveSupportMessage();}">
+                <button type="button" id="btnSendLiveSupport" class="btn btn-sm btn-primary" onclick="sendLiveSupportMessage()"><i class="fa-solid fa-paper-plane"></i></button>
             </div>
         </div>
     </div>
@@ -802,6 +819,59 @@
         if (toastEl) {
             const toast = new bootstrap.Toast(toastEl);
             toast.show();
+            setTimeout(() => document.getElementById('liveChatMessageInput')?.focus(), 150);
+        }
+    }
+
+    async function sendLiveSupportMessage() {
+        const input = document.getElementById('liveChatMessageInput');
+        const box = document.getElementById('liveChatMessages');
+        const btn = document.getElementById('btnSendLiveSupport');
+        if (!input || !box) return;
+        const msg = input.value.trim();
+        if (!msg) {
+            input.focus();
+            return;
+        }
+        if (btn) btn.disabled = true;
+
+        try {
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const res = await fetch("{{ route('customer.messages.send') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrf
+                },
+                body: JSON.stringify({
+                    target: 'support',
+                    subject: 'Live Support Chat',
+                    message: msg
+                })
+            });
+            const data = await res.json();
+            if (res.ok && data.success) {
+                const userBubble = document.createElement('div');
+                userBubble.className = 'p-2 rounded-3 bg-primary text-white align-self-end';
+                userBubble.style.maxWidth = '85%';
+                userBubble.textContent = msg;
+                box.appendChild(userBubble);
+
+                const ackBubble = document.createElement('div');
+                ackBubble.className = 'p-2 rounded-3 bg-success-subtle text-dark border small';
+                ackBubble.innerHTML = `Ticket <strong>${data.ticket_number || ''}</strong> created! <a href="${data.support_url || '{{ route('customer.messages', ['tab' => 'support']) }}'}" class="fw-bold text-primary text-decoration-underline">View Support Desk &rarr;</a>`;
+                box.appendChild(ackBubble);
+
+                input.value = '';
+                box.scrollTop = box.scrollHeight;
+            } else {
+                alert((data && data.message) ? data.message : 'Unable to send support message.');
+            }
+        } catch (err) {
+            alert('Network error sending message. Please use Messages & Support Desk.');
+        } finally {
+            if (btn) btn.disabled = false;
         }
     }
 </script>

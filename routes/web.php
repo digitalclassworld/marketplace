@@ -194,6 +194,12 @@ Route::prefix('customer')->name('customer.')->group(function () {
     Route::match(['get', 'post'], '/wishlist/clear', [CustomerDashboardController::class, 'clearWishlist'])->name('wishlist.clear');
     Route::get('/messages', [CustomerDashboardController::class, 'messages'])->name('messages');
     Route::post('/messages/send', [CustomerDashboardController::class, 'sendMessage'])->name('messages.send');
+    Route::get('/reviews', [CustomerDashboardController::class, 'reviews'])->name('reviews');
+    Route::post('/reviews', [CustomerDashboardController::class, 'storeReview'])->name('reviews.store');
+    Route::delete('/reviews/{id}', [CustomerDashboardController::class, 'destroyReview'])->name('reviews.destroy');
+    Route::get('/saved-businesses', [CustomerDashboardController::class, 'savedBusinesses'])->name('saved-businesses');
+    Route::post('/saved-businesses/toggle', [CustomerDashboardController::class, 'toggleSavedBusiness'])->name('saved-businesses.toggle');
+    Route::post('/saved-businesses/remove/{id}', [CustomerDashboardController::class, 'removeSavedBusiness'])->name('saved-businesses.remove');
 });
 
 // Convenient Top-Level Aliases for Student Learning & Customer Dashboard
