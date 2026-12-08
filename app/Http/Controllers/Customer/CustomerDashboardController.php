@@ -770,6 +770,7 @@ class CustomerDashboardController extends Controller
 
     /**
      * Resolve seller IDs and course IDs strictly for courses the customer actually purchased or enrolled in.
+     * Always prefers the true Course/ElearnTutor owner over fallback default seller IDs on legacy orders.
      */
     protected function getPurchasedInstructorScope($user): array
     {
@@ -781,23 +782,48 @@ class CustomerDashboardController extends Controller
             return ['seller_ids' => [], 'course_ids' => [], 'order_titles' => []];
         }
 
+        $resolveCourseSellerId = static function (?string $title): ?int {
+            $cleanTitle = strtolower(trim((string) $title));
+            if ($cleanTitle === '') {
+                return null;
+            }
+            if (Schema::hasTable('courses')) {
+                $cat = Course::whereRaw('LOWER(TRIM(title)) = ?', [$cleanTitle])->first(['id', 'seller_id']);
+                if ($cat && !empty($cat->seller_id)) {
+                    return (int) $cat->seller_id;
+                }
+            }
+            return null;
+        };
+
         // 1. Courses bought via Orders (excluding cancelled/failed/refunded)
         if (Schema::hasTable('orders')) {
             try {
-                $courseOrders = Order::where(function ($q) use ($user) {
-                        if (!empty($user->email)) $q->where('customer_email', $user->email);
-                        if (!empty($user->phone)) $q->orWhere('customer_phone', $user->phone);
+                $emailLower = strtolower(trim((string) ($user->email ?? '')));
+                $phoneClean = trim((string) ($user->phone ?? ''));
+
+                $courseOrders = Order::where(function ($q) use ($emailLower, $phoneClean) {
+                        if ($emailLower !== '') {
+                            $q->whereRaw('LOWER(TRIM(customer_email)) = ?', [$emailLower]);
+                        }
+                        if ($phoneClean !== '') {
+                            $q->orWhere('customer_phone', $phoneClean);
+                        }
                     })
                     ->whereNotIn('status', ['cancelled', 'failed', 'refunded'])
                     ->whereRaw("LOWER(COALESCE(order_type, '')) LIKE '%course%'")
                     ->get();
 
                 foreach ($courseOrders as $ord) {
-                    if (!empty($ord->seller_id)) {
-                        $sellerIds[] = (int) $ord->seller_id;
-                    }
                     if (!empty($ord->item_title)) {
                         $orderTitles[] = $ord->item_title;
+                    }
+                    // Prefer the authentic course creator if the title matches a catalog Course
+                    $trueCourseSellerId = $resolveCourseSellerId($ord->item_title);
+                    if ($trueCourseSellerId) {
+                        $sellerIds[] = $trueCourseSellerId;
+                    } elseif (!empty($ord->seller_id)) {
+                        $sellerIds[] = (int) $ord->seller_id;
                     }
                 }
             } catch (\Throwable $e) {
@@ -808,33 +834,46 @@ class CustomerDashboardController extends Controller
         if (Schema::hasTable('course_enrollments')) {
             try {
                 $enrollments = CourseEnrollment::where('user_id', $user->id)->get();
-                $orderIdsFromEnroll = $enrollments->pluck('order_id')->filter()->all();
-                if (!empty($orderIdsFromEnroll) && Schema::hasTable('orders')) {
-                    $ordSellerIds = Order::whereIn('id', $orderIdsFromEnroll)->pluck('seller_id')->filter()->all();
-                    foreach ($ordSellerIds as $sid) {
-                        $sellerIds[] = (int) $sid;
-                    }
-                }
                 foreach ($enrollments as $enr) {
-                    if ($enr->course_type === 'catalog' && !empty($enr->course_id)) {
-                        $courseIds[] = (int) $enr->course_id;
-                    }
-                    try {
-                        $cObj = $enr->course;
-                        if ($cObj && !empty($cObj->seller_id)) {
-                            $sellerIds[] = (int) $cObj->seller_id;
+                    $matchedSeller = null;
+                    if (!empty($enr->course_id) && Schema::hasTable('courses')) {
+                        if ($enr->course_type === 'catalog') {
+                            $cat = Course::find($enr->course_id);
+                            if ($cat) {
+                                $courseIds[] = (int) $cat->id;
+                                $matchedSeller = !empty($cat->seller_id) ? (int) $cat->seller_id : null;
+                            }
+                        } elseif ($enr->order_id && Schema::hasTable('orders')) {
+                            $ord = Order::find($enr->order_id);
+                            if ($ord && !empty($ord->item_title)) {
+                                $matchedSeller = $resolveCourseSellerId($ord->item_title);
+                            }
                         }
-                    } catch (\Throwable $e) {
+                    }
+
+                    if ($matchedSeller) {
+                        $sellerIds[] = $matchedSeller;
+                    } elseif ($enr->order_id && Schema::hasTable('orders')) {
+                        $ord = Order::find($enr->order_id);
+                        if ($ord && !empty($ord->seller_id)) {
+                            $sellerIds[] = (int) $ord->seller_id;
+                        }
                     }
                 }
             } catch (\Throwable $e) {
             }
         }
 
-        // 3. Match catalog courses by ordered course titles if enrollment record omitted seller_id
+        // 3. Collect all purchased catalog Course IDs cleanly for the optional Course dropdown
         if (!empty($orderTitles) && Schema::hasTable('courses')) {
             try {
-                $matchedCourses = Course::whereIn('title', $orderTitles)->get(['id', 'seller_id']);
+                $lowerTitles = array_map(fn($t) => strtolower(trim((string) $t)), $orderTitles);
+                $matchedCourses = Course::where(function ($q) use ($lowerTitles) {
+                    foreach ($lowerTitles as $lt) {
+                        $q->orWhereRaw('LOWER(TRIM(title)) = ?', [$lt]);
+                    }
+                })->get(['id', 'seller_id']);
+
                 foreach ($matchedCourses as $mc) {
                     $courseIds[] = (int) $mc->id;
                     if (!empty($mc->seller_id)) {

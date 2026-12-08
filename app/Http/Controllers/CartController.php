@@ -280,6 +280,8 @@ class CartController extends Controller
             }
         }
 
+        $customerUser = Auth::user();
+
         // Accept items from either JSON payload or session
         $cartItems = $request->input('items');
         if (empty($cartItems)) {
@@ -345,7 +347,25 @@ class CartController extends Controller
 
                 $totalAmount += $finalAmount;
 
-                $sellerId = !empty($item['seller_id']) ? (int)$item['seller_id'] : $defaultSellerId;
+                $itemType = strtolower((string) ($item['type'] ?? 'course'));
+                $itemId = !empty($item['id']) ? (int) $item['id'] : null;
+                $itemTitle = trim((string) ($item['title'] ?? ''));
+                $resolvedCatalogCourse = null;
+
+                if ($itemType === 'course') {
+                    $resolvedCatalogCourse = Course::where(function ($q) use ($itemId, $itemTitle) {
+                        if ($itemId) {
+                            $q->where('id', $itemId);
+                        }
+                        if ($itemTitle !== '') {
+                            $q->orWhereRaw('LOWER(title) = ?', [strtolower($itemTitle)]);
+                        }
+                    })->first();
+                }
+
+                $sellerId = $resolvedCatalogCourse?->seller_id
+                    ?: (!empty($item['seller_id']) ? (int) $item['seller_id'] : $defaultSellerId);
+
                 // Verify seller exists
                 if (!Seller::where('id', $sellerId)->exists()) {
                     $sellerId = $defaultSellerId;
@@ -387,14 +407,15 @@ class CartController extends Controller
                 ]);
 
                 // If this is a Course order and user exists, automatically enroll them
-                if (strtolower($item['type'] ?? '') === 'course' && !empty($customerUser)) {
-                    $courseId = !empty($item['id']) ? (int)$item['id'] : null;
-                    if ($courseId) {
+                if ($itemType === 'course' && !empty($customerUser)) {
+                    $enrollCourseId = $resolvedCatalogCourse?->id ?: $itemId;
+                    $enrollCourseType = $resolvedCatalogCourse ? 'catalog' : 'elearn';
+                    if ($enrollCourseId) {
                         CourseEnrollment::firstOrCreate(
                             [
                                 'user_id'     => $customerUser->id,
-                                'course_id'   => $courseId,
-                                'course_type' => 'elearn',
+                                'course_id'   => $enrollCourseId,
+                                'course_type' => $enrollCourseType,
                             ],
                             [
                                 'order_id'         => $order->id,

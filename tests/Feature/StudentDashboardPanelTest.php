@@ -275,6 +275,35 @@ class StudentDashboardPanelTest extends TestCase
         ])->assertRedirect(route('customer.messages', ['tab' => 'sellers']))
           ->assertSessionHas('error');
 
+        // Legacy fallback order where Order.seller_id mistakenly pointed to $otherSeller->id
+        // while the catalog Course is owned by $purchasedSeller->id must credit $purchasedSeller ONLY
+        $legacyFallbackCourse = \App\Models\Course::create([
+            'seller_id' => $purchasedSeller->id,
+            'title'     => 'Real Owner Legacy Course ' . uniqid(),
+            'slug'      => 'real-owner-legacy-' . uniqid(),
+            'category'  => 'Marketing',
+            'price'     => 1599,
+            'status'    => 'approved',
+        ]);
+        \App\Models\Order::create([
+            'seller_id'      => $otherSeller->id,
+            'order_number'   => '#DC' . rand(10000, 99999),
+            'customer_name'  => $this->student->name,
+            'customer_email' => $this->student->email,
+            'order_type'     => 'Course',
+            'item_title'     => $legacyFallbackCourse->title,
+            'amount'         => 1599,
+            'subtotal'       => 1599,
+            'status'         => 'completed',
+            'placed_at'      => now(),
+        ]);
+
+        $this->actingAs($this->student, 'web')
+            ->get(route('customer.messages', ['tab' => 'sellers']))
+            ->assertStatus(200)
+            ->assertSee('Vaibhavi Educator')
+            ->assertDontSee('Other Unpurchased Tutor');
+
         // Messaging purchased course instructor succeeds
         $this->actingAs($this->student, 'web')->post(route('customer.messages.send'), [
             'target'        => 'seller',
