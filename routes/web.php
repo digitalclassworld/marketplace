@@ -193,7 +193,9 @@ Route::prefix('customer')->name('customer.')->group(function () {
     Route::match(['get', 'post'], '/wishlist/remove/{id}', [CustomerDashboardController::class, 'removeFromWishlist'])->name('wishlist.remove');
     Route::match(['get', 'post'], '/wishlist/clear', [CustomerDashboardController::class, 'clearWishlist'])->name('wishlist.clear');
     Route::get('/messages', [CustomerDashboardController::class, 'messages'])->name('messages');
+    Route::get('/messages/open-seller', [CustomerDashboardController::class, 'openSellerChat'])->name('messages.open-seller');
     Route::post('/messages/send', [CustomerDashboardController::class, 'sendMessage'])->name('messages.send');
+    Route::post('/messages/seller-status/{conversation}', [CustomerDashboardController::class, 'updateSellerChatStatus'])->name('messages.seller-status');
     Route::get('/reviews', [CustomerDashboardController::class, 'reviews'])->name('reviews');
     Route::post('/reviews', [CustomerDashboardController::class, 'storeReview'])->name('reviews.store');
     Route::delete('/reviews/{id}', [CustomerDashboardController::class, 'destroyReview'])->name('reviews.destroy');

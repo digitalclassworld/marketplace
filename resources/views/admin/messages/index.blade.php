@@ -660,9 +660,17 @@
                                     <div class="text-muted mt-0.5" style="font-size: 0.72rem;">{{ $sc->last_message_at ? $sc->last_message_at->diffForHumans() : '' }}</div>
                                 </td>
                                 <td>
+                                    @php
+                                        $attachmentCount = $sc->messages ? $sc->messages->filter(fn($m) => !empty($m->attachment_url))->count() : 0;
+                                    @endphp
                                     <span class="badge bg-light text-dark border rounded-pill px-2.5 py-1 text-nowrap">
                                         <i class="fa-regular fa-comment-dots me-1 text-primary"></i> {{ $sc->messages ? $sc->messages->count() : ($sc->total_messages ?? 0) }}
                                     </span>
+                                    @if($attachmentCount > 0)
+                                        <span class="badge bg-info-subtle text-primary border rounded-pill px-2 py-1 text-nowrap ms-1">
+                                            <i class="fa-solid fa-paperclip me-1"></i> {{ $attachmentCount }}
+                                        </span>
+                                    @endif
                                 </td>
                                 <td>
                                     <span class="badge {{ $statusClass }} rounded-pill px-2.5 py-1 text-nowrap">
@@ -724,7 +732,12 @@
                                         $bubbleBg = $isCust ? '#ffffff' : ($isAdminMsg ? '#fffbeb' : '#0066ff');
                                         $bubbleColor = ($isCust || $isAdminMsg) ? '#1e293b' : '#ffffff';
                                         $bubbleBorder = $isCust ? '1px solid #e2e8f0' : ($isAdminMsg ? '1px solid #fcd34d' : 'none');
-                                        $formattedMessage = preg_replace('/\*\*(.*?)\*\*/', '<strong>$1</strong>', e($m->message ?? ''));
+                                        $rawAttUrl = trim((string) ($m->attachment_url ?? ''));
+                                        $attUrl = $rawAttUrl === '/assets/brochures/course-syllabus.pdf'
+                                            ? route('messages.brochure.download', $sc->id)
+                                            : $rawAttUrl;
+                                        $attType = $m->attachment_type;
+                                        $attName = \App\Support\ChatAttachmentHelper::attachmentDisplayName($attUrl, $attType);
                                     @endphp
                                     <div class="d-flex {{ $isCust ? 'justify-content-start' : 'justify-content-end' }}">
                                         <div class="p-3 rounded-3 shadow-sm" style="max-width: 85%; background: {{ $bubbleBg }}; color: {{ $bubbleColor }}; border: {{ $bubbleBorder }};">
@@ -738,16 +751,24 @@
                                                 </strong>
                                                 <small style="font-size: 0.68rem; opacity: 0.8;" class="text-nowrap">{{ $m->created_at ? $m->created_at->format('d M Y, h:i A') : '' }}</small>
                                             </div>
-                                            <div style="font-size: 0.87rem; line-height: 1.55; white-space: pre-line; word-break: break-word;">{!! $formattedMessage !!}</div>
-                                            @if(!empty($m->attachment_name) || !empty($m->attachment_type) || !empty($m->coupon_code))
-                                                <div class="mt-2 pt-2 border-top d-flex flex-wrap gap-2 align-items-center" style="border-color: {{ $isCust || $isAdminMsg ? 'rgba(15,23,42,0.1)' : 'rgba(255,255,255,0.22)' }} !important; font-size: 0.75rem;">
-                                                    @if(!empty($m->attachment_name))
-                                                        <span><i class="fa-solid fa-paperclip me-1"></i> {{ $m->attachment_name }} @if(!empty($m->attachment_size)) ({{ $m->attachment_size }}) @endif</span>
-                                                    @endif
-                                                    @if(!empty($m->coupon_code))
-                                                        <span class="badge bg-success-subtle text-success border">Coupon: {{ $m->coupon_code }}</span>
-                                                    @endif
+                                            <div style="font-size: 0.87rem; line-height: 1.55; word-break: break-word;">{!! \App\Support\ChatAttachmentHelper::formatHtml($m->message ?? '') !!}</div>
+
+                                            @if($attType === 'image' && $attUrl !== '')
+                                                <div class="mt-2 rounded-3 overflow-hidden" style="max-width: 240px;">
+                                                    <a href="{{ $attUrl }}" target="_blank">
+                                                        <img src="{{ $attUrl }}" alt="{{ $attName }}" class="img-fluid rounded-3" style="max-height: 200px; object-fit: cover;">
+                                                    </a>
                                                 </div>
+                                                <a href="{{ $attUrl }}" download="{{ $attName }}" class="small {{ ($isCust || $isAdminMsg) ? 'text-primary' : 'text-white-50' }} text-decoration-none d-inline-block mt-1">
+                                                    <i class="fa-solid fa-download me-1"></i> Download Image ({{ $attName }})
+                                                </a>
+                                            @elseif(($attType === 'pdf' || $attType === 'document') && $attUrl !== '')
+                                                <a href="{{ $attUrl }}" target="_blank" download="{{ $attName }}"
+                                                   class="mt-2 p-2 rounded-3 d-flex align-items-center gap-2 text-decoration-none {{ ($isCust || $isAdminMsg) ? 'bg-light border text-dark' : 'bg-white bg-opacity-25 text-white' }}">
+                                                    <i class="fa-solid {{ $attType === 'pdf' ? 'fa-file-pdf text-danger' : 'fa-file-lines text-primary' }} fs-5"></i>
+                                                    <span class="small text-truncate flex-grow-1">{{ $attName }}</span>
+                                                    <i class="fa-solid fa-download"></i>
+                                                </a>
                                             @endif
                                         </div>
                                     </div>

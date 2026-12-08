@@ -619,22 +619,79 @@ class CustomerDashboardController extends Controller
         $purchasedSellerIds = $purchasedScope['seller_ids'];
         $purchasedCourseTargets = collect($purchasedScope['targets'] ?? []);
 
-        // 2. Direct Seller Conversations (Restricted strictly to instructors whose course the customer purchased)
+        // 2. Direct Seller Conversations (Restricted strictly to sellers whose course or service the customer purchased)
         $sellerChats = collect();
         if (Schema::hasTable('conversations') && Auth::guard('web')->check() && !empty($purchasedSellerIds) && (!empty($user->email) || !empty($user->phone))) {
             try {
+                $emailLower = strtolower(trim((string) ($user->email ?? '')));
+                $phoneClean = trim((string) ($user->phone ?? ''));
+
                 $sellerChats = \App\Models\Conversation::whereIn('seller_id', $purchasedSellerIds)
-                    ->where(function($q) use ($user) {
-                        if (!empty($user->email)) $q->where('customer_email', $user->email);
-                        if (!empty($user->phone)) $q->orWhere('customer_phone', $user->phone);
+                    ->where(function ($q) use ($emailLower, $phoneClean) {
+                        if ($emailLower !== '') {
+                            $q->whereRaw('LOWER(TRIM(customer_email)) = ?', [$emailLower]);
+                        }
+                        if ($phoneClean !== '') {
+                            $q->orWhere('customer_phone', $phoneClean);
+                        }
                     })
                     ->with(['seller.businessDetail', 'seller.user', 'messages'])
-                    ->latest('last_message_at')
+                    ->orderByDesc('last_message_at')
+                    ->orderByDesc('id')
                     ->get();
             } catch (\Throwable $e) {
                 \Illuminate\Support\Facades\Log::warning('Seller conversations fetch note: ' . $e->getMessage());
             }
         }
+
+        // Load seller models for purchased targets to build crisp profile cards (avatar, store name, city, items)
+        $sellerModels = (!empty($purchasedSellerIds) && Schema::hasTable('sellers'))
+            ? \App\Models\Seller::with(['businessDetail', 'user'])->whereIn('id', $purchasedSellerIds)->get()->keyBy('id')
+            : collect();
+
+        $sellerProfilesMap = [];
+        foreach ($purchasedCourseTargets as $target) {
+            $sid = (int) ($target['seller_id'] ?? 0);
+            if ($sid <= 0) {
+                continue;
+            }
+            $sellerObj = $sellerModels->get($sid);
+            $resolvedName = $sellerObj?->businessDetail?->business_name
+                ?: ($sellerObj?->store_name ?: ($sellerObj?->user?->name ?: ($target['instructor_name'] ?: 'Course Seller')));
+            $rawAvatar = $sellerObj?->user?->avatar;
+
+            if (!isset($sellerProfilesMap[$sid])) {
+                $matchingChats = $sellerChats->where('seller_id', $sid);
+                $latestChat = $matchingChats->first();
+                $sellerProfilesMap[$sid] = [
+                    'seller_id'          => $sid,
+                    'name'               => $resolvedName,
+                    'avatar_url'         => \App\Support\ChatAttachmentHelper::resolveAvatarUrl($rawAvatar),
+                    'initials'           => \App\Support\ChatAttachmentHelper::initials($resolvedName),
+                    'city'               => $sellerObj?->businessDetail?->city ?: ($sellerObj?->user?->city ?: ''),
+                    'business_slug'      => $sellerObj?->businessDetail?->slug ?? null,
+                    'items'              => [],
+                    'item_types'         => [],
+                    'primary_item_title' => $target['course_title'],
+                    'primary_course_id'  => (($target['course_type'] ?? '') === 'catalog') ? ($target['course_id'] ?? null) : null,
+                    'conversation_id'    => $latestChat?->id,
+                    'last_snippet'       => $latestChat ? \App\Support\ChatAttachmentHelper::plainSnippet($latestChat->last_message, 58) : ('Purchased: ' . $target['course_title']),
+                    'last_message_at'    => $latestChat?->last_message_at,
+                    'sort_ts'            => ($latestChat?->last_message_at ?? $latestChat?->created_at)?->timestamp ?? 0,
+                ];
+            }
+
+            $sellerProfilesMap[$sid]['items'][] = [
+                'id'    => $target['course_id'] ?? null,
+                'type'  => $target['item_type'] ?? 'course',
+                'title' => $target['course_title'],
+            ];
+            $itemType = $target['item_type'] ?? 'course';
+            if (!in_array($itemType, $sellerProfilesMap[$sid]['item_types'], true)) {
+                $sellerProfilesMap[$sid]['item_types'][] = $itemType;
+            }
+        }
+        $purchasedSellerProfiles = collect(array_values($sellerProfilesMap))->sortByDesc('sort_ts')->values();
 
         // Available sellers list kept for backward compatibility
         $availableSellers = $purchasedCourseTargets;
@@ -643,24 +700,33 @@ class CustomerDashboardController extends Controller
         $sessionMessages = session('customer_sent_messages', []);
 
         $activeTab = $request->query('tab', 'support'); // 'support' or 'sellers'
+        $sellerSubTab = $request->query('filter', 'all'); // 'all', 'profiles', 'courses', 'services'
         $activeChatId = $request->query('chat_id');
         $activeSellerChat = null;
         if ($activeChatId && $sellerChats->isNotEmpty()) {
-            $activeSellerChat = $sellerChats->firstWhere('id', (int)$activeChatId);
+            $activeSellerChat = $sellerChats->firstWhere('id', (int) $activeChatId);
         }
         if (!$activeSellerChat && $sellerChats->isNotEmpty()) {
             $activeSellerChat = $sellerChats->first();
         }
+
+        // Fallback profile items for right sidebar when viewing active chat
+        $activeSellerProfile = $activeSellerChat
+            ? $purchasedSellerProfiles->firstWhere('seller_id', (int) $activeSellerChat->seller_id)
+            : $purchasedSellerProfiles->first();
 
         return view('customer.messages', compact(
             'user',
             'conversations',
             'sellerChats',
             'purchasedCourseTargets',
+            'purchasedSellerProfiles',
+            'activeSellerProfile',
             'availableSellers',
             'availableCourses',
             'sessionMessages',
             'activeTab',
+            'sellerSubTab',
             'activeSellerChat'
         ));
     }
@@ -768,24 +834,49 @@ class CustomerDashboardController extends Controller
                 ->first();
         };
 
-        $resolveSellerForTutor = static function ($tutor): ?int {
-            if (!$tutor || !Schema::hasTable('sellers')) {
+        $resolveCatalogServiceByTitle = static function (?string $title): ?Service {
+            $cleanTitle = strtolower(trim((string) $title));
+            if ($cleanTitle === '' || !Schema::hasTable('services')) {
                 return null;
             }
-            if (!empty($tutor->email)) {
-                $u = \App\Models\User::whereRaw('LOWER(email) = ?', [strtolower(trim((string) $tutor->email))])->first();
-                if ($u && $u->seller) {
-                    return (int) $u->seller->id;
-                }
+            return Service::with(['seller.businessDetail', 'seller.user'])
+                ->whereRaw('LOWER(TRIM(title)) = ?', [$cleanTitle])
+                ->first();
+        };
+
+        $resolveSellerByName = static function (?string $name): ?int {
+            $clean = strtolower(trim((string) $name));
+            if ($clean === '' || !Schema::hasTable('sellers')) {
+                return null;
             }
-            $names = array_filter([trim((string) ($tutor->company_name ?? '')), trim((string) ($tutor->name ?? ''))]);
-            foreach ($names as $nm) {
-                $s = \App\Models\Seller::whereHas('businessDetail', fn($q) => $q->whereRaw('LOWER(business_name) = ?', [strtolower($nm)]))
-                    ->orWhereHas('user', fn($q) => $q->whereRaw('LOWER(name) = ?', [strtolower($nm)]))
-                    ->first();
-                if ($s) {
-                    return (int) $s->id;
+            $s = \App\Models\Seller::whereRaw('LOWER(TRIM(store_name)) = ?', [$clean])
+                ->orWhereHas('businessDetail', fn($q) => $q->whereRaw('LOWER(TRIM(business_name)) = ?', [$clean]))
+                ->orWhereHas('user', fn($q) => $q->whereRaw('LOWER(TRIM(name)) = ?', [$clean]))
+                ->first();
+            return $s ? (int) $s->id : null;
+        };
+
+        $resolveSellerForTutor = static function ($tutor, ?string $fallbackName = null) use ($resolveSellerByName): ?int {
+            if ($tutor && Schema::hasTable('sellers')) {
+                if (!empty($tutor->email)) {
+                    $u = \App\Models\User::whereRaw('LOWER(TRIM(email)) = ?', [strtolower(trim((string) $tutor->email))])->first();
+                    if ($u && $u->seller) {
+                        return (int) $u->seller->id;
+                    }
                 }
+                $names = array_filter([
+                    trim((string) ($tutor->company_name ?? '')),
+                    trim((string) ($tutor->name ?? '')),
+                    trim((string) ($fallbackName ?? '')),
+                ]);
+                foreach ($names as $nm) {
+                    $resolved = $resolveSellerByName($nm);
+                    if ($resolved) {
+                        return $resolved;
+                    }
+                }
+            } elseif (!empty($fallbackName)) {
+                return $resolveSellerByName($fallbackName);
             }
             return null;
         };
@@ -793,18 +884,20 @@ class CustomerDashboardController extends Controller
         $pushTarget = static function (array $item) use (&$targetsByKey, &$sellerIds, &$courseIds): void {
             $cTitle = trim((string) ($item['course_title'] ?? ''));
             $instName = trim((string) ($item['instructor_name'] ?? ''));
+            $itemType = $item['item_type'] ?? 'course';
             if ($cTitle === '') {
                 return;
             }
             if ($instName === '') {
-                $instName = 'Course Instructor';
+                $instName = $itemType === 'service' ? 'Service Provider' : 'Course Instructor';
             }
-            $key = strtolower($cTitle);
+            $key = $itemType . ':' . strtolower($cTitle);
             if (!isset($targetsByKey[$key])) {
                 $targetsByKey[$key] = [
                     'seller_id'       => (int) ($item['seller_id'] ?? 0),
                     'course_id'       => $item['course_id'] ?? null,
                     'course_type'     => $item['course_type'] ?? 'catalog',
+                    'item_type'       => $itemType,
                     'course_title'    => $cTitle,
                     'instructor_name' => $instName,
                     'label'           => $instName . ' (' . $cTitle . ')',
@@ -813,7 +906,7 @@ class CustomerDashboardController extends Controller
             if (!empty($item['seller_id'])) {
                 $sellerIds[] = (int) $item['seller_id'];
             }
-            if (!empty($item['course_id']) && ($item['course_type'] ?? '') === 'catalog') {
+            if (!empty($item['course_id']) && ($item['course_type'] ?? '') === 'catalog' && $itemType === 'course') {
                 $courseIds[] = (int) $item['course_id'];
             }
         };
@@ -859,7 +952,7 @@ class CustomerDashboardController extends Controller
                         if ($catMatch) {
                             $resolvedSellerId = (int) $catMatch->seller_id;
                         } else {
-                            $resolvedSellerId = $resolveSellerForTutor($courseObj->tutor);
+                            $resolvedSellerId = $resolveSellerForTutor($courseObj->tutor, $instName);
                         }
                     }
 
@@ -877,6 +970,7 @@ class CustomerDashboardController extends Controller
                         'seller_id'       => $resolvedSellerId,
                         'course_id'       => $courseObj->id,
                         'course_type'     => $type,
+                        'item_type'       => 'course',
                         'course_title'    => $cTitle,
                         'instructor_name' => $instName,
                     ]);
@@ -885,13 +979,13 @@ class CustomerDashboardController extends Controller
             }
         }
 
-        // 2. Non-cancelled Course Orders (covers any bought order not yet synced into CourseEnrollment)
+        // 2. Non-cancelled Course & Service Orders (covers any bought course or service order)
         if (Schema::hasTable('orders')) {
             try {
                 $emailLower = strtolower(trim((string) ($user->email ?? '')));
                 $phoneClean = trim((string) ($user->phone ?? ''));
 
-                $courseOrders = Order::with(['seller.businessDetail', 'seller.user'])
+                $purchasedOrders = Order::with(['seller.businessDetail', 'seller.user'])
                     ->where(function ($q) use ($emailLower, $phoneClean) {
                         if ($emailLower !== '') {
                             $q->whereRaw('LOWER(TRIM(customer_email)) = ?', [$emailLower]);
@@ -901,13 +995,47 @@ class CustomerDashboardController extends Controller
                         }
                     })
                     ->whereNotIn('status', ['cancelled', 'failed', 'refunded'])
-                    ->whereRaw("LOWER(COALESCE(order_type, '')) LIKE '%course%'")
+                    ->where(function ($q) {
+                        $q->whereRaw("LOWER(COALESCE(order_type, '')) LIKE '%course%'")
+                          ->orWhereRaw("LOWER(COALESCE(order_type, '')) LIKE '%service%'");
+                    })
                     ->latest('placed_at')
                     ->get();
 
-                foreach ($courseOrders as $ord) {
+                foreach ($purchasedOrders as $ord) {
                     if (!empty($ord->item_title)) {
                         $orderTitles[] = $ord->item_title;
+                    }
+
+                    $isServiceOrder = str_contains(strtolower((string) ($ord->order_type ?? '')), 'service');
+
+                    if ($isServiceOrder) {
+                        $srv = $resolveCatalogServiceByTitle($ord->item_title);
+                        if ($srv) {
+                            $srvSellerName = $srv->seller?->businessDetail?->business_name
+                                ?: ($srv->seller?->store_name ?: ($srv->seller?->user?->name ?: 'Service Provider'));
+                            $pushTarget([
+                                'seller_id'       => $srv->seller_id,
+                                'course_id'       => $srv->id,
+                                'course_type'     => 'service',
+                                'item_type'       => 'service',
+                                'course_title'    => $srv->title,
+                                'instructor_name' => $srvSellerName,
+                            ]);
+                            continue;
+                        }
+
+                        $ordSellerName = $ord->seller?->businessDetail?->business_name
+                            ?: ($ord->seller?->store_name ?: ($ord->seller?->user?->name ?: 'Service Provider'));
+                        $pushTarget([
+                            'seller_id'       => $ord->seller_id ?: $defaultSellerId,
+                            'course_id'       => null,
+                            'course_type'     => 'order',
+                            'item_type'       => 'service',
+                            'course_title'    => $ord->item_title ?: 'Purchased Service',
+                            'instructor_name' => $ordSellerName,
+                        ]);
+                        continue;
                     }
 
                     $cat = $resolveCatalogCourseByTitle($ord->item_title);
@@ -918,6 +1046,7 @@ class CustomerDashboardController extends Controller
                             'seller_id'       => $cat->seller_id,
                             'course_id'       => $cat->id,
                             'course_type'     => 'catalog',
+                            'item_type'       => 'course',
                             'course_title'    => $cat->title,
                             'instructor_name' => $instName,
                         ]);
@@ -930,11 +1059,12 @@ class CustomerDashboardController extends Controller
                         : null;
 
                     if ($el) {
-                        $sid = $resolveSellerForTutor($el->tutor) ?: ((int) $ord->seller_id ?: $defaultSellerId);
+                        $sid = $resolveSellerForTutor($el->tutor, $el->instructor_name) ?: ((int) $ord->seller_id ?: $defaultSellerId);
                         $pushTarget([
                             'seller_id'       => $sid,
                             'course_id'       => $el->id,
                             'course_type'     => 'elearn',
+                            'item_type'       => 'course',
                             'course_title'    => $el->course_name,
                             'instructor_name' => $el->instructor_name,
                         ]);
@@ -947,6 +1077,7 @@ class CustomerDashboardController extends Controller
                         'seller_id'       => $ord->seller_id ?: $defaultSellerId,
                         'course_id'       => null,
                         'course_type'     => 'order',
+                        'item_type'       => 'course',
                         'course_title'    => $ord->item_title ?: 'Purchased Course',
                         'instructor_name' => $ordSellerName,
                     ]);
@@ -964,7 +1095,116 @@ class CustomerDashboardController extends Controller
     }
 
     /**
-     * Send or reply to a message for a purchased course's seller/instructor only.
+     * Click any purchased seller profile from Customer Messages and open (or initialize) the chat tab directly.
+     */
+    public function openSellerChat(Request $request)
+    {
+        $user = Auth::guard('web')->user();
+        if (!$user) {
+            return redirect()->route('login')->with('error', 'Please login to message sellers.');
+        }
+
+        $purchasedScope = $this->getPurchasedInstructorScope($user);
+        $purchasedSellerIds = $purchasedScope['seller_ids'];
+        $purchasedTargets = collect($purchasedScope['targets'] ?? []);
+
+        $sellerId = (int) $request->query('seller_id', 0);
+        $reqTitle = strtolower(trim((string) $request->query('course_title', '')));
+        $matchedTarget = $reqTitle !== ''
+            ? $purchasedTargets->first(fn($t) => strtolower(trim((string) ($t['course_title'] ?? ''))) === $reqTitle)
+            : $purchasedTargets->first(fn($t) => (int) ($t['seller_id'] ?? 0) === $sellerId);
+
+        if ($sellerId <= 0 && $matchedTarget && !empty($matchedTarget['seller_id'])) {
+            $sellerId = (int) $matchedTarget['seller_id'];
+        }
+
+        if ($sellerId <= 0 || !in_array($sellerId, $purchasedSellerIds, true)) {
+            return redirect()->route('customer.messages', ['tab' => 'sellers'])
+                ->with('error', 'You can only message sellers whose courses or services you have purchased.');
+        }
+
+        $seller = \App\Models\Seller::with(['businessDetail', 'user'])->find($sellerId);
+        if (!$seller) {
+            return redirect()->route('customer.messages', ['tab' => 'sellers'])
+                ->with('error', 'Seller profile not found.');
+        }
+
+        $emailLower = strtolower(trim((string) ($user->email ?? '')));
+        $phoneClean = trim((string) ($user->phone ?? ''));
+
+        $conversation = \App\Models\Conversation::where('seller_id', $seller->id)
+            ->where(function ($q) use ($emailLower, $phoneClean) {
+                if ($emailLower !== '') {
+                    $q->whereRaw('LOWER(TRIM(customer_email)) = ?', [$emailLower]);
+                }
+                if ($phoneClean !== '') {
+                    $q->orWhere('customer_phone', $phoneClean);
+                }
+            })
+            ->orderByDesc('last_message_at')
+            ->orderByDesc('id')
+            ->first();
+
+        if (!$conversation) {
+            $chosenItemTitle = trim((string) $request->query('course_title', $matchedTarget['course_title'] ?? ''));
+            $chosenInstName = trim((string) $request->query('instructor_name', $matchedTarget['instructor_name'] ?? ''));
+            if ($chosenInstName === '') {
+                $chosenInstName = $seller->businessDetail?->business_name ?: ($seller->store_name ?: ($seller->user?->name ?: 'Seller'));
+            }
+            $subjectTitle = $chosenItemTitle !== '' ? ('Inquiry for ' . $chosenItemTitle) : ('Chat with ' . $chosenInstName);
+            $itemType = $matchedTarget['item_type'] ?? 'course';
+
+            $conversation = \App\Models\Conversation::create([
+                'seller_id'              => $seller->id,
+                'customer_name'          => $user->name ?: 'Customer',
+                'customer_email'         => $user->email ?: 'customer@digitalclassworld.in',
+                'customer_phone'         => $user->phone,
+                'customer_avatar'        => $user->avatar,
+                'customer_city'          => $user->city,
+                'customer_online_status' => 'Online',
+                'subject_title'          => $subjectTitle,
+                'subject_type'           => $chosenInstName,
+                'category'               => $itemType === 'service' ? 'orders' : 'inquiries',
+                'status'                 => 'Active',
+                'total_messages'         => 0,
+                'unread_count'           => 0,
+                'last_message'           => null,
+                'last_message_at'        => now(),
+                'active_since'           => now(),
+            ]);
+        }
+
+        return redirect()->route('customer.messages', [
+            'tab'     => 'sellers',
+            'chat_id' => $conversation->id,
+        ]);
+    }
+
+    /**
+     * Update conversation status from customer chat header menu.
+     */
+    public function updateSellerChatStatus(Request $request, \App\Models\Conversation $conversation)
+    {
+        $request->validate(['action' => 'required|string|in:resolve,active']);
+        $user = Auth::guard('web')->user();
+        if (!$user) {
+            abort(403);
+        }
+
+        $emailMatch = !empty($user->email) && strtolower(trim($user->email)) === strtolower(trim((string) $conversation->customer_email));
+        $phoneMatch = !empty($user->phone) && trim($user->phone) === trim((string) $conversation->customer_phone);
+        if (!$emailMatch && !$phoneMatch) {
+            abort(403);
+        }
+
+        $conversation->update(['status' => $request->action === 'resolve' ? 'Resolved' : 'Active']);
+
+        return redirect()->route('customer.messages', ['tab' => 'sellers', 'chat_id' => $conversation->id])
+            ->with('success', $request->action === 'resolve' ? 'Conversation marked as Resolved.' : 'Conversation reopened.');
+    }
+
+    /**
+     * Send or reply to a message for a purchased course or service's seller/instructor only.
      */
     public function sendSellerMessage(Request $request)
     {
@@ -1000,7 +1240,14 @@ class CustomerDashboardController extends Controller
 
         // If replying to existing conversation
         if (!empty($validated['conversation_id']) && Schema::hasTable('conversations')) {
-            $conversation = \App\Models\Conversation::find($validated['conversation_id']);
+            $candidateConv = \App\Models\Conversation::find($validated['conversation_id']);
+            if ($candidateConv) {
+                $emailMatch = !empty($user->email) && strtolower(trim($user->email)) === strtolower(trim((string) $candidateConv->customer_email));
+                $phoneMatch = !empty($user->phone) && trim($user->phone) === trim((string) $candidateConv->customer_phone);
+                if ($emailMatch || $phoneMatch) {
+                    $conversation = $candidateConv;
+                }
+            }
         }
 
         $targetSellerId = (int) ($conversation?->seller_id ?: ($validated['seller_id'] ?? 0));
@@ -1017,7 +1264,7 @@ class CustomerDashboardController extends Controller
         $isAuthorizedBySeller = $targetSellerId > 0 && in_array($targetSellerId, $purchasedSellerIds, true);
         if (!$isAuthorizedBySeller && !$matchedPurchasedByCourse) {
             return redirect()->route('customer.messages', ['tab' => 'sellers'])
-                ->with('error', 'You can only message instructors whose courses you have purchased.');
+                ->with('error', 'You can only message sellers whose courses or services you have purchased.');
         }
 
         // If starting a new conversation with a seller
@@ -1037,10 +1284,16 @@ class CustomerDashboardController extends Controller
                 }
 
                 // Reuse existing conversation only if subject matches
+                $emailLower = strtolower(trim((string) ($user->email ?? '')));
+                $phoneClean = trim((string) ($user->phone ?? ''));
                 $conversation = \App\Models\Conversation::where('seller_id', $seller->id)
-                    ->where(function($q) use ($user) {
-                        if ($user->email) $q->where('customer_email', $user->email);
-                        if ($user->phone) $q->orWhere('customer_phone', $user->phone);
+                    ->where(function ($q) use ($emailLower, $phoneClean) {
+                        if ($emailLower !== '') {
+                            $q->whereRaw('LOWER(TRIM(customer_email)) = ?', [$emailLower]);
+                        }
+                        if ($phoneClean !== '') {
+                            $q->orWhere('customer_phone', $phoneClean);
+                        }
                     })
                     ->where('subject_title', $subjectTitle)
                     ->first();
