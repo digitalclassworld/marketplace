@@ -126,14 +126,29 @@ class ElearnCourse extends Model
     }
 
     /**
-     * Uniform Selling Price accessor
+     * Uniform Selling Price accessor (prefers discounted final amount when discounted, or applies course_discount)
      */
     public function getPriceAttribute(): float
     {
-        if ($this->course_final_amount !== null && $this->course_final_amount !== '') {
-            return (float) $this->course_final_amount;
+        $orig = (float) ($this->course_price ?? 0);
+        $final = ($this->course_final_amount !== null && $this->course_final_amount !== '')
+            ? (float) $this->course_final_amount
+            : 0.0;
+        $discPct = (float) ($this->course_discount ?? 0);
+
+        if ($final > 0 && ($orig <= 0 || $final < $orig)) {
+            return $final;
         }
-        return (float) ($this->course_price ?? 0);
+
+        if ($orig > 0 && $discPct > 0 && $discPct < 100) {
+            return round($orig * (1 - ($discPct / 100)), 2);
+        }
+
+        if ($final > 0) {
+            return $final;
+        }
+
+        return $orig;
     }
 
     /**

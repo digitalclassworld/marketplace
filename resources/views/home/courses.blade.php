@@ -790,14 +790,30 @@
                 <div class="row g-3">
                     @forelse($courses as $c)
                         @php
-                            $sellPrice = (float)($c->price ?? 0);
-                            $mrpPrice = (float)($c->original_price ?? 0);
-                            if ($mrpPrice == 0 && isset($c->course_price) && (float)$c->course_price > $sellPrice) {
-                                $mrpPrice = (float)$c->course_price;
+                            $sellPrice = (float) ($c->selling_price ?? 0);
+                            $mrpPrice = (float) ($c->original_price ?? 0);
+                            if ($sellPrice <= 0 && !($c->is_free ?? false)) {
+                                if (isset($c->discount_price) && (float)$c->discount_price > 0 && (float)($c->price ?? 0) > (float)$c->discount_price) {
+                                    $sellPrice = (float) $c->discount_price;
+                                    $mrpPrice = (float) $c->price;
+                                } else {
+                                    $sellPrice = (float) ($c->price ?? 0);
+                                }
                             }
-                            $discText = $c->discount_text ?? $c->discount_percentage ?? '';
-                            if (empty($discText) && $mrpPrice > $sellPrice && $sellPrice > 0) {
-                                $discText = round((($mrpPrice - $sellPrice) / $mrpPrice) * 100) . '% off';
+                            if ($mrpPrice <= 0 && isset($c->course_price) && (float)$c->course_price > $sellPrice) {
+                                $mrpPrice = (float) $c->course_price;
+                            }
+                            if ($mrpPrice <= 0 && isset($c->price) && (float)$c->price > $sellPrice && !($c instanceof \App\Models\ElearnCourse)) {
+                                $mrpPrice = (float) $c->price;
+                            }
+                            $discText = '';
+                            if ($mrpPrice > $sellPrice && $mrpPrice > 0 && $sellPrice > 0) {
+                                $pct = round((($mrpPrice - $sellPrice) / $mrpPrice) * 100);
+                                $discText = $pct > 0 ? ($pct . '% off') : '';
+                            } elseif (!empty($c->discount_text) && !str_starts_with(trim((string) $c->discount_text), '0%')) {
+                                $discText = $c->discount_text;
+                            } elseif (!empty($c->discount_percentage) && !str_starts_with(trim((string) $c->discount_percentage), '0%')) {
+                                $discText = $c->discount_percentage;
                             }
                             $courseUrl = !empty($c->url) ? $c->url : route('course.show', $c->slug);
                             $sessionWishlist = collect(session('wishlist', []));
@@ -847,16 +863,21 @@
                                         <i class="fa-regular fa-user me-1"></i> {{ $c->instructor_name }}
                                     </div>
 
-                                    <!-- Price Row -->
-                                    <div class="course-price-row mt-auto">
+                                    <!-- Price Row (Real Discount Price + Strikethrough Original MRP) -->
+                                    <div class="course-price-row mt-auto flex-wrap">
                                         @if($sellPrice > 0)
-                                            <span class="price-current">₹ {{ number_format($sellPrice) }}</span>
+                                            <span class="price-current">₹{{ number_format($sellPrice) }}</span>
                                             @if($mrpPrice > $sellPrice)
-                                                <span class="price-mrp">₹ {{ number_format($mrpPrice) }}</span>
-                                                <span class="badge-discount-orange">{{ $discText ?: '50% off' }}</span>
+                                                <span class="price-mrp text-decoration-line-through">₹{{ number_format($mrpPrice) }}</span>
+                                                @if(!empty($discText))
+                                                    <span class="badge-discount-orange">{{ $discText }}</span>
+                                                @endif
                                             @endif
                                         @else
                                             <span class="price-current text-success">Free</span>
+                                            @if($mrpPrice > 0)
+                                                <span class="price-mrp text-decoration-line-through">₹{{ number_format($mrpPrice) }}</span>
+                                            @endif
                                             <span class="badge-discount-orange">Free</span>
                                         @endif
                                     </div>

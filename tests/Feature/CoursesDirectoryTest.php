@@ -43,6 +43,10 @@ class CoursesDirectoryTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee('Courses for you');
         $response->assertSee('Digital Marketing Complete Course 2026');
+        $response->assertSee('₹2,999');
+        $response->assertSee('₹5,999');
+        $response->assertSee('50% off');
+        $response->assertSee('price-mrp text-decoration-line-through', false);
         $response->assertSee('Pricing');
         $response->assertSee('Certification');
     }

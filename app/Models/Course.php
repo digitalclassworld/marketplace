@@ -114,6 +114,9 @@ class Course extends Model
 
     public function getSellingPriceAttribute(): float
     {
+        if ($this->is_free) {
+            return 0.0;
+        }
         if ($this->discount_price > 0 && $this->discount_price < $this->price) {
             return (float)$this->discount_price;
         }
@@ -130,7 +133,7 @@ class Course extends Model
         if ($this->price > 0 && $this->discount_price > 0 && $this->discount_price < $this->price) {
             return round((($this->price - $this->discount_price) / $this->price) * 100) . '% OFF';
         }
-        return '50% OFF';
+        return '';
     }
 
     public function getInstructorNameAttribute(): string
