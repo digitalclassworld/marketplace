@@ -301,7 +301,9 @@ class StudentDashboardPanelTest extends TestCase
         $this->actingAs($this->student, 'web')
             ->get(route('customer.messages', ['tab' => 'sellers']))
             ->assertStatus(200)
-            ->assertSee('Vaibhavi Educator')
+            ->assertSee('Vaibhavi Educator (' . $purchasedCourse->title . ')')
+            ->assertSee('Vaibhavi Educator (' . $legacyFallbackCourse->title . ')')
+            ->assertSee('2 purchased')
             ->assertDontSee('Other Unpurchased Tutor');
 
         // Messaging purchased course instructor succeeds

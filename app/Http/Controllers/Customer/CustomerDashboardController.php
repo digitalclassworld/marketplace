@@ -615,9 +615,9 @@ class CustomerDashboardController extends Controller
 
         $purchasedScope = $user && Auth::guard('web')->check()
             ? $this->getPurchasedInstructorScope($user)
-            : ['seller_ids' => [], 'course_ids' => [], 'order_titles' => []];
+            : ['seller_ids' => [], 'course_ids' => [], 'order_titles' => [], 'targets' => []];
         $purchasedSellerIds = $purchasedScope['seller_ids'];
-        $purchasedCourseIds = $purchasedScope['course_ids'];
+        $purchasedCourseTargets = collect($purchasedScope['targets'] ?? []);
 
         // 2. Direct Seller Conversations (Restricted strictly to instructors whose course the customer purchased)
         $sellerChats = collect();
@@ -636,39 +636,9 @@ class CustomerDashboardController extends Controller
             }
         }
 
-        // Available sellers/instructors list: ONLY instructors whose courses the customer purchased/enrolled in
-        $availableSellers = collect();
-        if (Schema::hasTable('sellers') && !empty($purchasedSellerIds)) {
-            try {
-                $availableSellers = \App\Models\Seller::whereIn('id', $purchasedSellerIds)
-                    ->with(['businessDetail', 'user'])
-                    ->orderBy('id', 'asc')
-                    ->get();
-            } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::warning('Available sellers fetch note: ' . $e->getMessage());
-            }
-        }
-
-        // Available courses list: ONLY courses the customer purchased/enrolled in
+        // Available sellers list kept for backward compatibility
+        $availableSellers = $purchasedCourseTargets;
         $availableCourses = collect();
-        if (Schema::hasTable('courses') && (!empty($purchasedCourseIds) || !empty($purchasedSellerIds))) {
-            try {
-                $availableCourses = \App\Models\Course::select('id', 'title', 'seller_id', 'price', 'discount_price')
-                    ->where(function ($q) use ($purchasedCourseIds, $purchasedScope) {
-                        if (!empty($purchasedCourseIds)) {
-                            $q->whereIn('id', $purchasedCourseIds);
-                        }
-                        if (!empty($purchasedScope['order_titles'])) {
-                            $q->orWhereIn('title', $purchasedScope['order_titles']);
-                        }
-                    })
-                    ->with(['seller.businessDetail', 'seller.user'])
-                    ->orderBy('title', 'asc')
-                    ->get();
-            } catch (\Throwable $e) {
-                \Illuminate\Support\Facades\Log::warning('Available courses fetch note: ' . $e->getMessage());
-            }
-        }
 
         $sessionMessages = session('customer_sent_messages', []);
 
@@ -686,6 +656,7 @@ class CustomerDashboardController extends Controller
             'user',
             'conversations',
             'sellerChats',
+            'purchasedCourseTargets',
             'availableSellers',
             'availableCourses',
             'sessionMessages',
@@ -769,40 +740,159 @@ class CustomerDashboardController extends Controller
     }
 
     /**
-     * Resolve seller IDs and course IDs strictly for courses the customer actually purchased or enrolled in.
-     * Always prefers the true Course/ElearnTutor owner over fallback default seller IDs on legacy orders.
+     * Resolve purchased course entries formatted as Instructor Name (Course Name)
+     * plus allowed seller_ids and course_ids strictly for courses the customer bought/enrolled in.
      */
     protected function getPurchasedInstructorScope($user): array
     {
         $sellerIds = [];
         $courseIds = [];
         $orderTitles = [];
+        $targetsByKey = [];
 
         if (!$user || empty($user->id)) {
-            return ['seller_ids' => [], 'course_ids' => [], 'order_titles' => []];
+            return ['seller_ids' => [], 'course_ids' => [], 'order_titles' => [], 'targets' => []];
         }
 
-        $resolveCourseSellerId = static function (?string $title): ?int {
+        $defaultSellerId = Schema::hasTable('sellers')
+            ? ((int) (\App\Models\Seller::value('id') ?? 0))
+            : 0;
+
+        $resolveCatalogCourseByTitle = static function (?string $title): ?Course {
             $cleanTitle = strtolower(trim((string) $title));
-            if ($cleanTitle === '') {
+            if ($cleanTitle === '' || !Schema::hasTable('courses')) {
                 return null;
             }
-            if (Schema::hasTable('courses')) {
-                $cat = Course::whereRaw('LOWER(TRIM(title)) = ?', [$cleanTitle])->first(['id', 'seller_id']);
-                if ($cat && !empty($cat->seller_id)) {
-                    return (int) $cat->seller_id;
+            return Course::with(['seller.businessDetail', 'seller.user'])
+                ->whereRaw('LOWER(TRIM(title)) = ?', [$cleanTitle])
+                ->first();
+        };
+
+        $resolveSellerForTutor = static function ($tutor): ?int {
+            if (!$tutor || !Schema::hasTable('sellers')) {
+                return null;
+            }
+            if (!empty($tutor->email)) {
+                $u = \App\Models\User::whereRaw('LOWER(email) = ?', [strtolower(trim((string) $tutor->email))])->first();
+                if ($u && $u->seller) {
+                    return (int) $u->seller->id;
+                }
+            }
+            $names = array_filter([trim((string) ($tutor->company_name ?? '')), trim((string) ($tutor->name ?? ''))]);
+            foreach ($names as $nm) {
+                $s = \App\Models\Seller::whereHas('businessDetail', fn($q) => $q->whereRaw('LOWER(business_name) = ?', [strtolower($nm)]))
+                    ->orWhereHas('user', fn($q) => $q->whereRaw('LOWER(name) = ?', [strtolower($nm)]))
+                    ->first();
+                if ($s) {
+                    return (int) $s->id;
                 }
             }
             return null;
         };
 
-        // 1. Courses bought via Orders (excluding cancelled/failed/refunded)
+        $pushTarget = static function (array $item) use (&$targetsByKey, &$sellerIds, &$courseIds): void {
+            $cTitle = trim((string) ($item['course_title'] ?? ''));
+            $instName = trim((string) ($item['instructor_name'] ?? ''));
+            if ($cTitle === '') {
+                return;
+            }
+            if ($instName === '') {
+                $instName = 'Course Instructor';
+            }
+            $key = strtolower($cTitle);
+            if (!isset($targetsByKey[$key])) {
+                $targetsByKey[$key] = [
+                    'seller_id'       => (int) ($item['seller_id'] ?? 0),
+                    'course_id'       => $item['course_id'] ?? null,
+                    'course_type'     => $item['course_type'] ?? 'catalog',
+                    'course_title'    => $cTitle,
+                    'instructor_name' => $instName,
+                    'label'           => $instName . ' (' . $cTitle . ')',
+                ];
+            }
+            if (!empty($item['seller_id'])) {
+                $sellerIds[] = (int) $item['seller_id'];
+            }
+            if (!empty($item['course_id']) && ($item['course_type'] ?? '') === 'catalog') {
+                $courseIds[] = (int) $item['course_id'];
+            }
+        };
+
+        // 1. All active CourseEnrollments (matches My Learning 1-for-1)
+        if (Schema::hasTable('course_enrollments')) {
+            try {
+                $enrollments = CourseEnrollment::where('user_id', $user->id)
+                    ->latest('updated_at')
+                    ->get();
+
+                foreach ($enrollments as $enr) {
+                    $courseObj = null;
+                    $type = $enr->course_type === 'catalog' ? 'catalog' : 'elearn';
+
+                    if ($type === 'catalog' && Schema::hasTable('courses')) {
+                        $courseObj = Course::with(['seller.businessDetail', 'seller.user'])->find($enr->course_id);
+                    } elseif (Schema::hasTable('dc_elearn_course')) {
+                        $courseObj = ElearnCourse::with('tutor')->find($enr->course_id);
+                    }
+                    if (!$courseObj && Schema::hasTable('courses')) {
+                        $courseObj = Course::with(['seller.businessDetail', 'seller.user'])->find($enr->course_id);
+                        if ($courseObj) {
+                            $type = 'catalog';
+                        }
+                    }
+
+                    if (!$courseObj) {
+                        continue;
+                    }
+
+                    $cTitle = $courseObj->title ?? ($courseObj->course_name ?? '');
+                    $instName = '';
+                    $resolvedSellerId = null;
+
+                    if ($courseObj instanceof Course) {
+                        $resolvedSellerId = $courseObj->seller_id ? (int) $courseObj->seller_id : null;
+                        $instName = $courseObj->seller?->businessDetail?->business_name
+                            ?: ($courseObj->seller?->store_name ?: ($courseObj->seller?->user?->name ?: $courseObj->instructor_name));
+                    } elseif ($courseObj instanceof ElearnCourse) {
+                        $instName = $courseObj->instructor_name;
+                        $catMatch = $resolveCatalogCourseByTitle($cTitle);
+                        if ($catMatch) {
+                            $resolvedSellerId = (int) $catMatch->seller_id;
+                        } else {
+                            $resolvedSellerId = $resolveSellerForTutor($courseObj->tutor);
+                        }
+                    }
+
+                    if (!$resolvedSellerId && $enr->order_id && Schema::hasTable('orders')) {
+                        $ord = Order::find($enr->order_id);
+                        if ($ord && !empty($ord->seller_id)) {
+                            $resolvedSellerId = (int) $ord->seller_id;
+                        }
+                    }
+                    if (!$resolvedSellerId) {
+                        $resolvedSellerId = $defaultSellerId;
+                    }
+
+                    $pushTarget([
+                        'seller_id'       => $resolvedSellerId,
+                        'course_id'       => $courseObj->id,
+                        'course_type'     => $type,
+                        'course_title'    => $cTitle,
+                        'instructor_name' => $instName,
+                    ]);
+                }
+            } catch (\Throwable $e) {
+            }
+        }
+
+        // 2. Non-cancelled Course Orders (covers any bought order not yet synced into CourseEnrollment)
         if (Schema::hasTable('orders')) {
             try {
                 $emailLower = strtolower(trim((string) ($user->email ?? '')));
                 $phoneClean = trim((string) ($user->phone ?? ''));
 
-                $courseOrders = Order::where(function ($q) use ($emailLower, $phoneClean) {
+                $courseOrders = Order::with(['seller.businessDetail', 'seller.user'])
+                    ->where(function ($q) use ($emailLower, $phoneClean) {
                         if ($emailLower !== '') {
                             $q->whereRaw('LOWER(TRIM(customer_email)) = ?', [$emailLower]);
                         }
@@ -812,73 +902,54 @@ class CustomerDashboardController extends Controller
                     })
                     ->whereNotIn('status', ['cancelled', 'failed', 'refunded'])
                     ->whereRaw("LOWER(COALESCE(order_type, '')) LIKE '%course%'")
+                    ->latest('placed_at')
                     ->get();
 
                 foreach ($courseOrders as $ord) {
                     if (!empty($ord->item_title)) {
                         $orderTitles[] = $ord->item_title;
                     }
-                    // Prefer the authentic course creator if the title matches a catalog Course
-                    $trueCourseSellerId = $resolveCourseSellerId($ord->item_title);
-                    if ($trueCourseSellerId) {
-                        $sellerIds[] = $trueCourseSellerId;
-                    } elseif (!empty($ord->seller_id)) {
-                        $sellerIds[] = (int) $ord->seller_id;
-                    }
-                }
-            } catch (\Throwable $e) {
-            }
-        }
 
-        // 2. Active/completed CourseEnrollments
-        if (Schema::hasTable('course_enrollments')) {
-            try {
-                $enrollments = CourseEnrollment::where('user_id', $user->id)->get();
-                foreach ($enrollments as $enr) {
-                    $matchedSeller = null;
-                    if (!empty($enr->course_id) && Schema::hasTable('courses')) {
-                        if ($enr->course_type === 'catalog') {
-                            $cat = Course::find($enr->course_id);
-                            if ($cat) {
-                                $courseIds[] = (int) $cat->id;
-                                $matchedSeller = !empty($cat->seller_id) ? (int) $cat->seller_id : null;
-                            }
-                        } elseif ($enr->order_id && Schema::hasTable('orders')) {
-                            $ord = Order::find($enr->order_id);
-                            if ($ord && !empty($ord->item_title)) {
-                                $matchedSeller = $resolveCourseSellerId($ord->item_title);
-                            }
-                        }
+                    $cat = $resolveCatalogCourseByTitle($ord->item_title);
+                    if ($cat) {
+                        $instName = $cat->seller?->businessDetail?->business_name
+                            ?: ($cat->seller?->store_name ?: ($cat->seller?->user?->name ?: $cat->instructor_name));
+                        $pushTarget([
+                            'seller_id'       => $cat->seller_id,
+                            'course_id'       => $cat->id,
+                            'course_type'     => 'catalog',
+                            'course_title'    => $cat->title,
+                            'instructor_name' => $instName,
+                        ]);
+                        continue;
                     }
 
-                    if ($matchedSeller) {
-                        $sellerIds[] = $matchedSeller;
-                    } elseif ($enr->order_id && Schema::hasTable('orders')) {
-                        $ord = Order::find($enr->order_id);
-                        if ($ord && !empty($ord->seller_id)) {
-                            $sellerIds[] = (int) $ord->seller_id;
-                        }
-                    }
-                }
-            } catch (\Throwable $e) {
-            }
-        }
+                    // Check ElearnCourse by title
+                    $el = Schema::hasTable('dc_elearn_course')
+                        ? ElearnCourse::with('tutor')->whereRaw('LOWER(TRIM(course_name)) = ?', [strtolower(trim((string) $ord->item_title))])->first()
+                        : null;
 
-        // 3. Collect all purchased catalog Course IDs cleanly for the optional Course dropdown
-        if (!empty($orderTitles) && Schema::hasTable('courses')) {
-            try {
-                $lowerTitles = array_map(fn($t) => strtolower(trim((string) $t)), $orderTitles);
-                $matchedCourses = Course::where(function ($q) use ($lowerTitles) {
-                    foreach ($lowerTitles as $lt) {
-                        $q->orWhereRaw('LOWER(TRIM(title)) = ?', [$lt]);
+                    if ($el) {
+                        $sid = $resolveSellerForTutor($el->tutor) ?: ((int) $ord->seller_id ?: $defaultSellerId);
+                        $pushTarget([
+                            'seller_id'       => $sid,
+                            'course_id'       => $el->id,
+                            'course_type'     => 'elearn',
+                            'course_title'    => $el->course_name,
+                            'instructor_name' => $el->instructor_name,
+                        ]);
+                        continue;
                     }
-                })->get(['id', 'seller_id']);
 
-                foreach ($matchedCourses as $mc) {
-                    $courseIds[] = (int) $mc->id;
-                    if (!empty($mc->seller_id)) {
-                        $sellerIds[] = (int) $mc->seller_id;
-                    }
+                    $ordSellerName = $ord->seller?->businessDetail?->business_name
+                        ?: ($ord->seller?->store_name ?: ($ord->seller?->user?->name ?: 'Course Instructor'));
+                    $pushTarget([
+                        'seller_id'       => $ord->seller_id ?: $defaultSellerId,
+                        'course_id'       => null,
+                        'course_type'     => 'order',
+                        'course_title'    => $ord->item_title ?: 'Purchased Course',
+                        'instructor_name' => $ordSellerName,
+                    ]);
                 }
             } catch (\Throwable $e) {
             }
@@ -888,6 +959,7 @@ class CustomerDashboardController extends Controller
             'seller_ids'   => array_values(array_unique(array_filter($sellerIds))),
             'course_ids'   => array_values(array_unique(array_filter($courseIds))),
             'order_titles' => array_values(array_unique(array_filter($orderTitles))),
+            'targets'      => array_values($targetsByKey),
         ];
     }
 
@@ -937,22 +1009,23 @@ class CustomerDashboardController extends Controller
         if (!$conversation && !empty($validated['seller_id']) && Schema::hasTable('conversations')) {
             $seller = \App\Models\Seller::find($validated['seller_id']);
             if ($seller) {
-                // Find existing conversation between this customer and seller, or create new
-                $conversation = \App\Models\Conversation::where('seller_id', $seller->id)
-                    ->where(function($q) use ($user) {
-                        if ($user->email) $q->where('customer_email', $user->email);
-                        if ($user->phone) $q->orWhere('customer_phone', $user->phone);
-                    })
-                    ->first();
-
                 $subjectTitle = $validated['subject_title'];
                 if (empty($subjectTitle)) {
                     if ($course) {
                         $subjectTitle = 'Inquiry for Course: ' . $course->title;
                     } else {
-                        $subjectTitle = 'Query for ' . $seller->store_name;
+                        $subjectTitle = 'Query for ' . ($seller->store_name ?: 'Instructor');
                     }
                 }
+
+                // Reuse existing conversation only if subject matches (or fallback if no specific subject provided)
+                $conversation = \App\Models\Conversation::where('seller_id', $seller->id)
+                    ->where(function($q) use ($user) {
+                        if ($user->email) $q->where('customer_email', $user->email);
+                        if ($user->phone) $q->orWhere('customer_phone', $user->phone);
+                    })
+                    ->where('subject_title', $subjectTitle)
+                    ->first();
 
                 if (!$conversation) {
                     $conversation = \App\Models\Conversation::create([

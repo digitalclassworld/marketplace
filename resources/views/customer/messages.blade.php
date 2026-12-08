@@ -375,55 +375,29 @@
             <form action="{{ route('customer.messages.send') }}" method="POST">
                 @csrf
                 <input type="hidden" name="target" value="seller">
+                <input type="hidden" name="course_id" id="selectedCourseIdInput" value="">
                 <div class="modal-body pt-3" style="color: #0f172a;">
-                    @if(isset($availableSellers) && $availableSellers->isNotEmpty())
-                        <!-- Purchased Course Selection -->
-                        @if(isset($availableCourses) && $availableCourses->isNotEmpty())
-                            <div class="mb-3">
-                                <div class="d-flex justify-content-between align-items-center mb-1">
-                                    <label class="form-label small fw-bold text-dark mb-0">Your Purchased Course (Optional)</label>
-                                    <span class="badge bg-light text-muted border small">Auto-picks instructor</span>
-                                </div>
-                                <input type="text" id="courseFilterInput" class="form-control form-control-sm mb-1.5 bg-white text-dark border-secondary-subtle" placeholder="Filter your purchased courses..." oninput="filterSelectOptions('courseFilterInput', 'courseSelect')">
-                                <select name="course_id" id="courseSelect" class="form-select rounded-3 bg-white text-dark fw-medium border" style="color: #0f172a !important; background-color: #ffffff !important; font-size: 0.9rem;" onchange="handleCourseChange(this)">
-                                    <option value="" style="color: #0f172a; background: #ffffff;">-- Select Purchased Course --</option>
-                                    @foreach($availableCourses as $c)
-                                        @php
-                                            $cSellerName = $c->seller?->businessDetail?->business_name ?: ($c->seller?->store_name ?: ($c->seller?->user?->name ?: 'Seller #' . $c->seller_id));
-                                            $cPrice = ($c->discount_price > 0 && $c->discount_price < $c->price) ? $c->discount_price : $c->price;
-                                        @endphp
-                                        <option value="{{ $c->id }}" style="color: #0f172a; background: #ffffff; padding: 6px;" data-seller-id="{{ $c->seller_id }}" data-course-title="{{ $c->title }}" data-seller-name="{{ $cSellerName }}">
-                                            {{ $c->title }} — by {{ $cSellerName }} (₹{{ number_format((float)$cPrice) }})
-                                        </option>
-                                    @endforeach
-                                </select>
-                            </div>
-                        @endif
-
-                        <!-- Purchased Course Instructor Picker -->
+                    @if(isset($purchasedCourseTargets) && $purchasedCourseTargets->isNotEmpty())
+                        <!-- Purchased Course Instructor Picker: Instructor Name (Course Name) -->
                         <div class="mb-3">
                             <div class="d-flex justify-content-between align-items-center mb-1">
                                 <label class="form-label small fw-bold text-dark mb-0">Select Purchased Course Instructor *</label>
-                                <span class="badge bg-primary-subtle text-primary small">{{ $availableSellers->count() }} purchased</span>
+                                <span class="badge bg-primary-subtle text-primary small">{{ $purchasedCourseTargets->count() }} purchased</span>
                             </div>
-                            <input type="text" id="sellerFilterInput" class="form-control form-control-sm mb-1.5 bg-white text-dark border-secondary-subtle" placeholder="Search instructor or institute..." oninput="filterSelectOptions('sellerFilterInput', 'sellerSelect')">
-                            <select name="seller_id" id="sellerSelect" size="{{ min(5, max(2, $availableSellers->count())) }}" class="form-select rounded-3 bg-white text-dark border" style="color: #0f172a !important; background-color: #ffffff !important; font-size: 0.9rem; line-height: 1.5; padding: 0.45rem;" required>
-                                @foreach($availableSellers as $seller)
-                                    @php
-                                        $bizName = trim((string) ($seller->businessDetail?->business_name ?: $seller->store_name));
-                                        $ownerName = trim((string) ($seller->user?->name ?: ''));
-                                        $sLabel = $bizName ?: ($ownerName ?: 'Seller #' . $seller->seller_code);
-                                        if ($bizName && $ownerName && strcasecmp($bizName, $ownerName) !== 0) {
-                                            $sLabel .= ' (' . $ownerName . ')';
-                                        }
-                                        $city = $seller->businessDetail?->city ?: ($seller->user?->city ?: '');
-                                    @endphp
-                                    <option value="{{ $seller->id }}" {{ $availableSellers->count() === 1 ? 'selected' : '' }} style="color: #0f172a; background: #ffffff; padding: 6px 10px; border-bottom: 1px solid #f1f5f9;" data-seller-name="{{ $sLabel }}">
-                                        {{ $sLabel }}{{ $city ? ' • ' . $city : '' }} — #{{ $seller->seller_code }}
+                            <input type="text" id="sellerFilterInput" class="form-control form-control-sm mb-1.5 bg-white text-dark border-secondary-subtle" placeholder="Search instructor or course name..." oninput="filterSelectOptions('sellerFilterInput', 'sellerSelect')">
+                            <select name="seller_id" id="sellerSelect" size="{{ min(6, max(2, $purchasedCourseTargets->count())) }}" class="form-select rounded-3 bg-white text-dark border" style="color: #0f172a !important; background-color: #ffffff !important; font-size: 0.92rem; line-height: 1.55; padding: 0.45rem;" onchange="handlePurchasedTargetChange(this)" required>
+                                @foreach($purchasedCourseTargets as $idx => $target)
+                                    <option value="{{ $target['seller_id'] }}"
+                                            {{ $idx === 0 ? 'selected' : '' }}
+                                            style="color: #0f172a; background: #ffffff; padding: 7px 10px; border-bottom: 1px solid #f1f5f9;"
+                                            data-course-id="{{ ($target['course_type'] ?? '') === 'catalog' ? ($target['course_id'] ?? '') : '' }}"
+                                            data-course-title="{{ $target['course_title'] }}"
+                                            data-instructor-name="{{ $target['instructor_name'] }}">
+                                        {{ $target['instructor_name'] }} ({{ $target['course_title'] }})
                                     </option>
                                 @endforeach
                             </select>
-                            <small class="text-muted">Only instructors whose courses you purchased appear here.</small>
+                            <small class="text-muted">Only instructors of courses you have bought appear here — formatted as Instructor (Course).</small>
                         </div>
                         <!-- Subject / Inquiry Topic -->
                         <div class="mb-3">
@@ -448,7 +422,7 @@
                 </div>
                 <div class="modal-footer border-0 pt-0">
                     <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">Close</button>
-                    @if(isset($availableSellers) && $availableSellers->isNotEmpty())
+                    @if(isset($purchasedCourseTargets) && $purchasedCourseTargets->isNotEmpty())
                         <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm">
                             <i class="fa-solid fa-paper-plane me-1"></i> Send Inquiry
                         </button>
@@ -465,29 +439,21 @@
         const selectEl = document.getElementById(selectId);
         if (!selectEl) return;
         Array.from(selectEl.options).forEach(function(opt) {
-            if (!opt.value && selectId === 'courseSelect') {
-                opt.hidden = false;
-                return;
-            }
             const match = opt.textContent.toLowerCase().includes(term);
             opt.hidden = !match;
         });
     }
 
-    function handleCourseChange(selectEl) {
+    function handlePurchasedTargetChange(selectEl) {
         const selectedOpt = selectEl.options[selectEl.selectedIndex];
-        if (!selectedOpt || !selectedOpt.value) return;
+        if (!selectedOpt) return;
 
-        const sellerId = selectedOpt.getAttribute('data-seller-id');
-        const courseTitle = selectedOpt.getAttribute('data-course-title');
+        const courseId = selectedOpt.getAttribute('data-course-id') || '';
+        const courseTitle = selectedOpt.getAttribute('data-course-title') || '';
 
-        // Auto select the seller in the seller dropdown
-        const sellerSelect = document.getElementById('sellerSelect');
-        if (sellerSelect && sellerId) {
-            sellerSelect.value = sellerId;
-        }
+        const cidInput = document.getElementById('selectedCourseIdInput');
+        if (cidInput) cidInput.value = courseId;
 
-        // Auto populate the subject title
         const subjectInput = document.getElementById('subjectTitleInput');
         if (subjectInput && courseTitle) {
             subjectInput.value = 'Inquiry for ' + courseTitle;
@@ -495,6 +461,10 @@
     }
 
     document.addEventListener("DOMContentLoaded", function() {
+        const sel = document.getElementById('sellerSelect');
+        if (sel && sel.options.length > 0 && !document.getElementById('subjectTitleInput')?.value) {
+            handlePurchasedTargetChange(sel);
+        }
         var chatBox = document.getElementById("sellerChatBox");
         if (chatBox) {
             chatBox.scrollTop = chatBox.scrollHeight;
