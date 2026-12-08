@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Seller;
 
 use App\Http\Controllers\Controller;
-use App\Models\AppSetting;
 use App\Models\Order;
 use App\Models\Seller;
 use Illuminate\Database\Schema\Blueprint;
@@ -45,6 +44,20 @@ class SellerEarningController extends Controller
                 $table->timestamps();
             });
         }
+
+        if (!Schema::hasTable('seller_payout_settings')) {
+            Schema::create('seller_payout_settings', function (Blueprint $table) {
+                $table->id();
+                $table->unsignedBigInteger('seller_id')->unique();
+                $table->string('preferred_method', 50)->default('Bank Transfer');
+                $table->string('account_holder', 120)->nullable();
+                $table->string('upi_id', 120)->nullable();
+                $table->string('bank_name', 120)->nullable();
+                $table->string('account_number', 60)->nullable();
+                $table->string('ifsc_code', 20)->nullable();
+                $table->timestamps();
+            });
+        }
     }
 
     protected function getPayoutSettings(Seller $seller): array
@@ -58,17 +71,27 @@ class SellerEarningController extends Controller
             'ifsc_code'        => '',
         ];
 
-        if (!Schema::hasTable('app_settings')) {
+        try {
+            if (!Schema::hasTable('seller_payout_settings')) {
+                return $defaults;
+            }
+
+            $row = DB::table('seller_payout_settings')->where('seller_id', $seller->id)->first();
+            if (!$row) {
+                return $defaults;
+            }
+
+            return array_merge($defaults, [
+                'preferred_method' => $row->preferred_method ?: $defaults['preferred_method'],
+                'account_holder'   => $row->account_holder ?? $defaults['account_holder'],
+                'upi_id'           => $row->upi_id ?? '',
+                'bank_name'        => $row->bank_name ?? '',
+                'account_number'   => $row->account_number ?? '',
+                'ifsc_code'        => $row->ifsc_code ?? '',
+            ]);
+        } catch (\Throwable $e) {
             return $defaults;
         }
-
-        $raw = AppSetting::where('key', 'seller_payout_settings_' . $seller->id)->value('value');
-        if (!$raw) {
-            return $defaults;
-        }
-
-        $decoded = json_decode($raw, true);
-        return is_array($decoded) ? array_merge($defaults, $decoded) : $defaults;
     }
 
     public function index(Request $request): View
@@ -207,6 +230,8 @@ class SellerEarningController extends Controller
             abort(403);
         }
 
+        $this->ensurePayoutTableExists();
+
         $validated = $request->validate([
             'preferred_method' => ['required', 'string', 'in:Bank Transfer,UPI,RazorpayX'],
             'account_holder'   => ['nullable', 'string', 'max:120'],
@@ -216,12 +241,19 @@ class SellerEarningController extends Controller
             'ifsc_code'        => ['nullable', 'string', 'max:20'],
         ]);
 
-        if (Schema::hasTable('app_settings')) {
-            AppSetting::updateOrCreate(
-                ['key' => 'seller_payout_settings_' . $seller->id],
-                ['value' => json_encode($validated)]
-            );
-        }
+        DB::table('seller_payout_settings')->updateOrInsert(
+            ['seller_id' => $seller->id],
+            [
+                'preferred_method' => $validated['preferred_method'],
+                'account_holder'   => $validated['account_holder'] ?? null,
+                'upi_id'           => $validated['upi_id'] ?? null,
+                'bank_name'        => $validated['bank_name'] ?? null,
+                'account_number'   => $validated['account_number'] ?? null,
+                'ifsc_code'        => $validated['ifsc_code'] ?? null,
+                'updated_at'       => now(),
+                'created_at'       => now(),
+            ]
+        );
 
         return redirect()->route('seller.earnings.index')->with('success', 'Payout bank / UPI settings saved successfully!');
     }

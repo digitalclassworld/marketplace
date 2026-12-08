@@ -474,10 +474,17 @@ class AdminUsersAndSellersControlsTest extends TestCase
             ->assertSee('ordersKpiPopupModal', false)
             ->assertSee('openOrderKpiPopup', false);
 
-        // Earnings & Payouts: balance, withdraw request, settings, export
+        // Earnings & Payouts: balance, settings, withdraw request, export
+        $this->actingAs($sellerUser, 'web')->post(route('seller.earnings.settings'), [
+            'preferred_method' => 'UPI',
+            'account_holder'   => 'Meera Digital Academy',
+            'upi_id'           => 'meera@upi',
+        ])->assertRedirect(route('seller.earnings.index'));
+
         $this->actingAs($sellerUser, 'web')->get(route('seller.earnings.index'))
             ->assertStatus(200)
             ->assertSee('earningsKpiModal', false)
+            ->assertSee('meera@upi')
             ->assertSee('1,700.00');
 
         $this->actingAs($sellerUser, 'web')->post(route('seller.earnings.withdraw'), [
