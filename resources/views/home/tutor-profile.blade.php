@@ -245,12 +245,6 @@
                         </div>
                     @endif
 
-                    @if(!empty($tutor->contact))
-                        <a href="tel:{{ $tutor->contact }}" class="btn btn-outline-primary btn-sm w-100 fw-semibold mb-2">
-                            <i class="fa-solid fa-phone me-1"></i> Contact Instructor
-                        </a>
-                    @endif
-
                     <div class="text-muted small">
                         <i class="fa-solid fa-book-open text-success me-1"></i> <strong>{{ count($courses) }}</strong> Published Courses
                     </div>

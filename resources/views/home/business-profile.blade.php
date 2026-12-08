@@ -479,33 +479,38 @@
                         {{ $business->tagline ?: Str::limit(strip_tags($business->description), 160) }}
                     </div>
 
-                    <!-- Address -->
-                    <div class="institute-meta-item">
-                        <i class="fa-solid fa-location-dot text-danger mt-1"></i>
-                        <span>
-                            {{ $business->address ?: ($business->city . ', ' . $business->state . ' India') }}
-                            <span class="text-danger ms-1">📍</span>
-                        </span>
-                    </div>
-
-                    <!-- Phone Number -->
-                    @if(!empty($business->phone))
+                    @php
+                        $isInstructorView = $isInstructorView ?? (request()->query('view') === 'instructor');
+                    @endphp
+                    @if(!$isInstructorView)
+                        <!-- Address -->
                         <div class="institute-meta-item">
-                            <i class="fa-solid fa-phone mt-1" style="color: #e91e63;"></i>
-                            <a href="tel:{{ preg_replace('/[^0-9+]/', '', $business->phone) }}" class="fw-bold text-dark">
-                                {{ $business->phone }}
-                            </a>
+                            <i class="fa-solid fa-location-dot text-danger mt-1"></i>
+                            <span>
+                                {{ $business->address ?: ($business->city . ', ' . $business->state . ' India') }}
+                                <span class="text-danger ms-1">📍</span>
+                            </span>
                         </div>
-                    @endif
 
-                    <!-- Email -->
-                    @if(!empty($business->email))
-                        <div class="institute-meta-item">
-                            <i class="fa-solid fa-envelope text-info mt-1"></i>
-                            <a href="mailto:{{ $business->email }}" class="text-secondary">
-                                {{ $business->email }}
-                            </a>
-                        </div>
+                        <!-- Phone Number -->
+                        @if(!empty($business->phone))
+                            <div class="institute-meta-item">
+                                <i class="fa-solid fa-phone mt-1" style="color: #e91e63;"></i>
+                                <a href="tel:{{ preg_replace('/[^0-9+]/', '', $business->phone) }}" class="fw-bold text-dark">
+                                    {{ $business->phone }}
+                                </a>
+                            </div>
+                        @endif
+
+                        <!-- Email -->
+                        @if(!empty($business->email))
+                            <div class="institute-meta-item">
+                                <i class="fa-solid fa-envelope text-info mt-1"></i>
+                                <a href="mailto:{{ $business->email }}" class="text-secondary">
+                                    {{ $business->email }}
+                                </a>
+                            </div>
+                        @endif
                     @endif
 
                     <!-- Website URL -->
@@ -769,7 +774,11 @@
                                     </h2>
                                     <div id="faq1" class="accordion-collapse collapse show" data-bs-parent="#faqAccordion">
                                         <div class="accordion-body text-secondary small">
-                                            You can click the <strong>"Send Inquiry"</strong> button above, or call {{ $business->phone ?: 'the institute' }} directly to check batch timings, admission requirements, and registration procedure.
+                                            @if(!empty($isInstructorView))
+                                                You can click the <strong>"Send Inquiry"</strong> button above to check batch timings, admission requirements, and registration procedure.
+                                            @else
+                                                You can click the <strong>"Send Inquiry"</strong> button above, or call {{ $business->phone ?: 'the institute' }} directly to check batch timings, admission requirements, and registration procedure.
+                                            @endif
                                         </div>
                                     </div>
                                 </div>

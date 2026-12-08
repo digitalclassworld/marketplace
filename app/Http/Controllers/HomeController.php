@@ -1088,6 +1088,7 @@ class HomeController extends Controller
         return view('home.business-profile', [
             'seller'            => $seller,
             'business'          => $business,
+            'isInstructorView'  => $request->query('view') === 'instructor',
             'domain'            => $domain,
             'courses'           => $courses,
             'services'          => $services,
@@ -2153,7 +2154,10 @@ class HomeController extends Controller
                     if ($course->seller_id) {
                         $bListing = \App\Models\BusinessListing::where('seller_id', $course->seller_id)->first();
                     }
-                    $course->instructor_url = $bListing ? $bListing->url : ($course->seller?->slug ? route('sellers.show', $course->seller->slug) : '#');
+                    $rawInstUrl = $bListing ? $bListing->url : ($course->seller?->slug ? route('sellers.show', $course->seller->slug) : '#');
+                    $course->instructor_url = ($rawInstUrl && $rawInstUrl !== '#')
+                        ? ($rawInstUrl . (str_contains($rawInstUrl, '?') ? '&' : '?') . 'view=instructor')
+                        : '#';
                     $course->instructor_name = $course->seller?->businessDetail?->business_name ?? ($course->seller?->user?->name ?? 'Digital Class Instructor');
                     $sellerAvatar = $course->seller?->user?->avatar ?: ($course->seller?->businessDetail?->logo ?? null);
                     if (!empty($sellerAvatar)) {
@@ -2980,7 +2984,7 @@ class HomeController extends Controller
             'is_elearn_course' => false,
             'institute_name' => $bName,
             'institute_url' => $instUrl,
-            'instructor_url' => $instUrl,
+            'instructor_url' => $instUrl ? ($instUrl . (str_contains($instUrl, '?') ? '&' : '?') . 'view=instructor') : null,
             'institute_address' => $bAddress,
             'institute_phone' => $bPhone,
             'institute_city' => $bCity,

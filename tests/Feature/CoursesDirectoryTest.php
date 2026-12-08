@@ -299,5 +299,62 @@ class CoursesDirectoryTest extends TestCase
             $res->assertSee('meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet"', false);
         }
     }
+
+    public function test_course_instructor_view_hides_contact_info_while_business_profile_keeps_it(): void
+    {
+        $user = User::factory()->create(['role' => 'seller', 'name' => 'Savita Owner']);
+        $seller = Seller::create([
+            'user_id'             => $user->id,
+            'seller_code'         => 'DC-SELL-017635',
+            'account_type'        => Seller::ACCOUNT_TYPE_INSTITUTE,
+            'seller_status'       => Seller::STATUS_ACTIVE,
+            'verification_status' => Seller::VERIFICATION_VERIFIED,
+            'registration_date'   => now(),
+        ]);
+
+        $listing = \App\Models\BusinessListing::create([
+            'seller_id'     => $seller->id,
+            'business_name' => 'Savita Store pvt ltd',
+            'slug'          => 'savita-store-pvt-ltd-lWXUo',
+            'category'      => 'Coaching Institute',
+            'phone'         => '+91 99887 76655',
+            'email'         => 'contact@savitastore.in',
+            'address'       => '501 Business Tower, CG Road, Ahmedabad',
+            'city'          => 'Ahmedabad',
+            'state'         => 'Gujarat',
+            'status'        => 'approved',
+        ]);
+
+        $course = Course::create([
+            'seller_id'      => $seller->id,
+            'title'          => 'Savita Pro Coaching Batch',
+            'slug'           => 'savita-pro-coaching-batch',
+            'category'       => 'Coaching',
+            'price'          => 4999,
+            'discount_price' => 2499,
+            'status'         => 'approved',
+            'approved_at'    => now(),
+        ]);
+
+        // 1. Business Profile directly keeps phone, email, and address visible
+        $bizRes = $this->get('/business-listing/coaching/' . $listing->slug);
+        $bizRes->assertStatus(200);
+        $bizRes->assertSee('+91 99887 76655');
+        $bizRes->assertSee('contact@savitastore.in');
+        $bizRes->assertSee('501 Business Tower, CG Road, Ahmedabad');
+
+        // 2. Course page links View Instructor with ?view=instructor
+        $courseRes = $this->get('/course/' . $course->slug);
+        $courseRes->assertStatus(200);
+        $courseRes->assertSee('view=instructor', false);
+
+        // 3. View Instructor (?view=instructor) hides phone, email, and address
+        $instRes = $this->get('/business-listing/coaching/' . $listing->slug . '?view=instructor');
+        $instRes->assertStatus(200);
+        $instRes->assertSee('Savita Store pvt ltd');
+        $instRes->assertDontSee('+91 99887 76655');
+        $instRes->assertDontSee('contact@savitastore.in');
+        $instRes->assertDontSee('501 Business Tower, CG Road, Ahmedabad');
+    }
 }
 

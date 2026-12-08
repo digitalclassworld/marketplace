@@ -1160,25 +1160,10 @@
                                 </div>
                             </div>
 
-                            @if(!empty($course->institute_address))
-                                <div class="mt-3 pt-2 border-top border-light text-muted small" style="font-size: 0.78rem;">
-                                    <div class="fw-semibold text-dark mb-1"><i class="fa-solid fa-location-dot text-danger me-1"></i> Institute Address:</div>
-                                    <span>{{ $course->institute_address }}</span>
-                                </div>
-                            @endif
-
-                            @if(!empty($course->institute_phone))
-                                <div class="mt-3">
-                                    <a href="tel:{{ preg_replace('/[^\d+]/', '', $course->institute_phone) }}" class="btn btn-primary btn-sm w-100 fw-bold py-2 mb-2 rounded-3">
-                                        <i class="fa-solid fa-phone me-1"></i> Inquire: {{ $course->institute_phone }}
-                                    </a>
-                                </div>
-                            @endif
-
                             @if(!empty($course->instructor_url) && $course->instructor_url !== '#')
-                                <div class="mt-2">
+                                <div class="mt-3">
                                     <a href="{{ $course->instructor_url }}" class="btn btn-outline-primary btn-sm w-100 fw-semibold py-2 rounded-3">
-                                        <i class="fa-solid fa-building me-1"></i> View Institute Profile &rarr;
+                                        <i class="fa-solid fa-building me-1"></i> View Instructor Profile &rarr;
                                     </a>
                                 </div>
                             @endif
