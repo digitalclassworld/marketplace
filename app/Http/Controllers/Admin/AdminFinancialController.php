@@ -20,7 +20,7 @@ class AdminFinancialController extends Controller
     public function payments(Request $request): View
     {
         $statusFilter = $request->query('status', 'all');
-        $search = $request->query('search');
+        $search = $request->query('search') ?: $request->query('q');
 
         $query = Order::query()->with('seller.businessDetail', 'seller.user')->latest('placed_at')->latest('id');
 
@@ -154,7 +154,7 @@ class AdminFinancialController extends Controller
     public function refunds(Request $request): View
     {
         $status = $request->query('status', 'all');
-        $search = $request->query('search');
+        $search = $request->query('search') ?: $request->query('q');
 
         $query = Order::with(['seller.businessDetail', 'seller.user'])->latest('placed_at');
 

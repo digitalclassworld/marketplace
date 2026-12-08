@@ -27,7 +27,7 @@ class AdminOrderController extends Controller
         $currentTab = $request->query('tab', 'all');
         $statusFilter = $request->query('status', 'all');
         $typeFilter = $request->query('type', 'all');
-        $search = $request->query('search');
+        $search = $request->query('search') ?: $request->query('q');
 
         $query = Order::query()->with('seller.businessDetail', 'seller.user')->latest('placed_at')->latest('id');
 

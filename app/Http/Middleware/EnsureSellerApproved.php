@@ -14,7 +14,10 @@ class EnsureSellerApproved
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $user = Auth::guard('web')->user() ?: Auth::user();
+        $user = Auth::guard('seller')->user()
+            ?: (Auth::guard('web')->user() && (Auth::guard('web')->user()->isSeller() || Auth::guard('web')->user()->isSuperAdmin())
+                ? Auth::guard('web')->user()
+                : Auth::guard('admin')->user());
 
         if (!$user) {
             return redirect()->guest(route('seller.login'))

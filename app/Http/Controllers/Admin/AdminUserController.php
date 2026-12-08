@@ -105,11 +105,17 @@ class AdminUserController extends Controller
                 $q->where('name', 'like', "%{$search}%")
                   ->orWhere('email', 'like', "%{$search}%")
                   ->orWhere('phone', 'like', "%{$search}%")
+                  ->orWhere('city', 'like', "%{$search}%")
+                  ->orWhere('profession', 'like', "%{$search}%")
                   ->orWhere('id', $search);
 
                 if (Schema::hasTable('sellers')) {
                     $q->orWhereHas('seller', function ($sq) use ($search) {
-                        $sq->where('seller_code', 'like', "%{$search}%");
+                        $sq->where('seller_code', 'like', "%{$search}%")
+                           ->orWhere('store_name', 'like', "%{$search}%");
+                    })->orWhereHas('seller.businessDetail', function ($bq) use ($search) {
+                        $bq->where('business_name', 'like', "%{$search}%")
+                           ->orWhere('city', 'like', "%{$search}%");
                     });
                 }
             });

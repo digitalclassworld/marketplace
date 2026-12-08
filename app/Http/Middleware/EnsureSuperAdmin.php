@@ -14,17 +14,27 @@ class EnsureSuperAdmin
      */
     public function handle(Request $request, Closure $next): Response
     {
+        $previousGuard = Auth::getDefaultDriver();
+
         $admin = Auth::guard('admin')->user();
         if ($admin && $admin->isSuperAdmin()) {
             Auth::shouldUse('admin');
-            return $next($request);
+            try {
+                return $next($request);
+            } finally {
+                Auth::shouldUse($previousGuard);
+            }
         }
 
         $webUser = Auth::guard('web')->user();
         if ($webUser && $webUser->isSuperAdmin()) {
             Auth::guard('admin')->login($webUser);
             Auth::shouldUse('admin');
-            return $next($request);
+            try {
+                return $next($request);
+            } finally {
+                Auth::shouldUse($previousGuard);
+            }
         }
 
         return redirect()->route('admin.login')

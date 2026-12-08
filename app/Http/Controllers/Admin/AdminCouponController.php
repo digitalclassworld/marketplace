@@ -17,7 +17,7 @@ class AdminCouponController extends Controller
     public function index(Request $request): View
     {
         $tab = $request->query('tab', 'all');
-        $search = $request->query('search');
+        $search = $request->query('search') ?: $request->query('q');
         $typeFilter = $request->query('type');
         $applicableFilter = $request->query('applicable');
         $statusFilter = $request->query('status');

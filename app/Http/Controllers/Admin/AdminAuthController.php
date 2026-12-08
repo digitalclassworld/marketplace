@@ -93,10 +93,8 @@ class AdminAuthController extends Controller
     {
         Auth::guard('admin')->logout();
 
-        if (Auth::guard('web')->check() && Auth::guard('web')->user()->isSuperAdmin()) {
+        if (Auth::guard('web')->check() && Auth::guard('web')->user()?->isSuperAdmin()) {
             Auth::guard('web')->logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
         }
 
         return redirect()->route('admin.login')

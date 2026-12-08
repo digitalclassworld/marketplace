@@ -144,8 +144,8 @@ class SellerModuleTest extends TestCase
         $this->assertEquals('Ahmedabad', $business->city);
         $this->assertEquals('380015', $business->pincode);
 
-        // Verify user is authenticated
-        $this->assertAuthenticatedAs($user);
+        // Verify user is authenticated on seller guard
+        $this->assertAuthenticatedAs($user, 'seller');
     }
 
     /**
@@ -237,7 +237,7 @@ class SellerModuleTest extends TestCase
             'password' => 'ValidPassword123!',
         ]);
         $responseValid->assertRedirect('/seller/dashboard');
-        $this->assertAuthenticatedAs($user);
+        $this->assertAuthenticatedAs($user, 'seller');
     }
 
     /**

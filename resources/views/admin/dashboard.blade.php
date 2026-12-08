@@ -914,7 +914,19 @@
                         </h5>
                         <p class="text-muted small mb-0">Review and approve or reject incoming sellers, courses, services, businesses, and products.</p>
                     </div>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <div class="d-flex align-items-center gap-2">
+                        @if($totalPendingCount > 0)
+                            <form method="POST" action="{{ route('admin.approvals.bulk-approve') }}" class="d-inline" onsubmit="return confirm('Bulk approve ALL {{ number_format($totalPendingCount) }} pending sellers, courses, services, businesses, and products now?');">
+                                @csrf
+                                <input type="hidden" name="entity" value="all">
+                                <input type="hidden" name="mode" value="all_pending">
+                                <button type="submit" class="btn btn-success btn-sm fw-bold rounded-pill px-3 shadow-sm">
+                                    <i class="fa-solid fa-bolt me-1"></i> Bulk Approve All ({{ number_format($totalPendingCount) }})
+                                </button>
+                            </form>
+                        @endif
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
                 </div>
 
                 <div class="modal-body p-4">
@@ -957,10 +969,12 @@
                                     <strong>No pending seller applications!</strong>
                                 </div>
                             @else
+                                @include('admin.partials.bulk-approve-bar', ['entity' => 'sellers', 'label' => 'Sellers', 'pendingCount' => $pendingSellersCount ?? $pendingSellers->count()])
                                 <div class="table-responsive">
                                     <table class="table table-hover align-middle">
                                         <thead class="bg-light">
                                             <tr>
+                                                <th style="width:32px;"><input type="checkbox" class="form-check-input" onchange="toggleAllBulkCheckboxes(this, 'sellers', '.bulk-row-check-sellers')"></th>
                                                 <th>Applicant</th>
                                                 <th>Business Name</th>
                                                 <th>Type</th>
@@ -971,6 +985,7 @@
                                         <tbody>
                                             @foreach($pendingSellers as $ps)
                                                 <tr>
+                                                    <td><input type="checkbox" class="form-check-input bulk-row-check-sellers" value="{{ $ps->id }}" onchange="refreshBulkApproveState('sellers', '.bulk-row-check-sellers')"></td>
                                                     <td>
                                                         <div class="fw-bold">{{ $ps->user?->name ?? 'Unknown' }}</div>
                                                         <small class="text-muted">{{ $ps->user?->email }}</small>
@@ -1015,10 +1030,12 @@
                                     <strong>No pending courses to review!</strong>
                                 </div>
                             @else
+                                @include('admin.partials.bulk-approve-bar', ['entity' => 'courses', 'label' => 'Courses', 'pendingCount' => $pendingCoursesCount ?? $pendingCourses->count()])
                                 <div class="table-responsive">
                                     <table class="table table-hover align-middle">
                                         <thead class="bg-light">
                                             <tr>
+                                                <th style="width:32px;"><input type="checkbox" class="form-check-input" onchange="toggleAllBulkCheckboxes(this, 'courses', '.bulk-row-check-courses')"></th>
                                                 <th>Course Title</th>
                                                 <th>Instructor</th>
                                                 <th>Price</th>
@@ -1028,6 +1045,7 @@
                                         <tbody>
                                             @foreach($pendingCourses as $pc)
                                                 <tr>
+                                                    <td><input type="checkbox" class="form-check-input bulk-row-check-courses" value="{{ $pc->id }}" onchange="refreshBulkApproveState('courses', '.bulk-row-check-courses')"></td>
                                                     <td>
                                                         <div class="fw-bold">{{ $pc->title }}</div>
                                                         <small class="text-muted">{{ $pc->category }}</small>
@@ -1071,10 +1089,12 @@
                                     <strong>No pending services to review!</strong>
                                 </div>
                             @else
+                                @include('admin.partials.bulk-approve-bar', ['entity' => 'services', 'label' => 'Services', 'pendingCount' => $pendingServicesCount ?? $pendingServices->count()])
                                 <div class="table-responsive">
                                     <table class="table table-hover align-middle">
                                         <thead class="bg-light">
                                             <tr>
+                                                <th style="width:32px;"><input type="checkbox" class="form-check-input" onchange="toggleAllBulkCheckboxes(this, 'services', '.bulk-row-check-services')"></th>
                                                 <th>Service</th>
                                                 <th>Provider</th>
                                                 <th>Pricing</th>
@@ -1084,6 +1104,7 @@
                                         <tbody>
                                             @foreach($pendingServices as $psv)
                                                 <tr>
+                                                    <td><input type="checkbox" class="form-check-input bulk-row-check-services" value="{{ $psv->id }}" onchange="refreshBulkApproveState('services', '.bulk-row-check-services')"></td>
                                                     <td>
                                                         <div class="fw-bold">{{ $psv->title }}</div>
                                                         <small class="text-muted">{{ $psv->category }}</small>
@@ -1120,10 +1141,12 @@
                                     <strong>No pending business listings!</strong>
                                 </div>
                             @else
+                                @include('admin.partials.bulk-approve-bar', ['entity' => 'listings', 'label' => 'Businesses', 'pendingCount' => $pendingListingsCount ?? $pendingListings->count()])
                                 <div class="table-responsive">
                                     <table class="table table-hover align-middle">
                                         <thead class="bg-light">
                                             <tr>
+                                                <th style="width:32px;"><input type="checkbox" class="form-check-input" onchange="toggleAllBulkCheckboxes(this, 'listings', '.bulk-row-check-listings')"></th>
                                                 <th>Business Name</th>
                                                 <th>Owner</th>
                                                 <th>City</th>
@@ -1133,6 +1156,7 @@
                                         <tbody>
                                             @foreach($pendingListings as $pl)
                                                 <tr>
+                                                    <td><input type="checkbox" class="form-check-input bulk-row-check-listings" value="{{ $pl->id }}" onchange="refreshBulkApproveState('listings', '.bulk-row-check-listings')"></td>
                                                     <td>
                                                         <div class="fw-bold">{{ $pl->business_name }}</div>
                                                         <small class="text-muted">{{ $pl->category }}</small>
@@ -1176,10 +1200,12 @@
                                     <strong>No pending physical/digital products!</strong>
                                 </div>
                             @else
+                                @include('admin.partials.bulk-approve-bar', ['entity' => 'products', 'label' => 'Products', 'pendingCount' => $pendingProductsCount ?? $pendingProducts->count()])
                                 <div class="table-responsive">
                                     <table class="table table-hover align-middle">
                                         <thead class="bg-light">
                                             <tr>
+                                                <th style="width:32px;"><input type="checkbox" class="form-check-input" onchange="toggleAllBulkCheckboxes(this, 'products', '.bulk-row-check-products')"></th>
                                                 <th>Product</th>
                                                 <th>Seller</th>
                                                 <th>Price</th>
@@ -1189,6 +1215,7 @@
                                         <tbody>
                                             @foreach($pendingProducts as $pp)
                                                 <tr>
+                                                    <td><input type="checkbox" class="form-check-input bulk-row-check-products" value="{{ $pp->id }}" onchange="refreshBulkApproveState('products', '.bulk-row-check-products')"></td>
                                                     <td>
                                                         <div class="fw-bold">{{ $pp->title }}</div>
                                                         <small class="text-muted">{{ $pp->category }}</small>

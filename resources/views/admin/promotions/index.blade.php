@@ -405,6 +405,7 @@
                         <i class="fa-solid fa-magnifying-glass"></i>
                     </span>
                     <input type="text" name="search" class="form-control border-start-0 ps-0" placeholder="Search by title, campaign or link..." value="{{ $search }}">
+                    <button type="submit" class="btn btn-primary px-2.5 fw-semibold">Search</button>
                 </div>
             </div>
 

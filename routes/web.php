@@ -205,7 +205,15 @@ Route::prefix('customer')->name('customer.')->group(function () {
 });
 
 // Convenient Top-Level Aliases for Student Learning & Customer Dashboard
-Route::get('/dashboard', fn() => Auth::check() && Auth::user()->isSeller() ? redirect()->route('seller.dashboard') : redirect()->route('customer.dashboard'))->name('dashboard');
+Route::get('/dashboard', function () {
+    if (Auth::guard('web')->check() && Auth::guard('web')->user()?->isCustomer()) {
+        return redirect()->route('customer.dashboard');
+    }
+    if (Auth::guard('seller')->check() && Auth::guard('seller')->user()?->isSeller()) {
+        return redirect()->route('seller.dashboard');
+    }
+    return (Auth::check() && Auth::user()?->isSeller()) ? redirect()->route('seller.dashboard') : redirect()->route('customer.dashboard');
+})->name('dashboard');
 Route::get('/student/dashboard', [CustomerDashboardController::class, 'index']);
 Route::get('/my-courses', [CustomerCourseController::class, 'myCourses']);
 Route::get('/my-learning', [CustomerCourseController::class, 'myCourses']);
@@ -231,7 +239,7 @@ Route::prefix('seller')->name('seller.')->group(function () {
 | Protected Seller Portal Routes (All Registered Sellers)
 |--------------------------------------------------------------------------
 */
-Route::prefix('seller')->name('seller.')->middleware(['auth', 'seller'])->group(function () {
+Route::prefix('seller')->name('seller.')->middleware(['seller'])->group(function () {
     Route::get('/dashboard', [SellerDashboardController::class, 'index'])->name('dashboard');
     Route::get('/profile', [SellerProfileController::class, 'edit'])->name('profile');
     Route::put('/profile', [SellerProfileController::class, 'update'])->name('profile.update');
@@ -370,6 +378,9 @@ Route::prefix('admin')->name('admin.')->middleware(['superadmin'])->group(functi
         Route::post('/{id}/suspend', [AdminSellerController::class, 'suspend'])->name('suspend');
         Route::post('/{id}/reactivate', [AdminSellerController::class, 'reactivate'])->name('reactivate');
     });
+
+    // Super Admin Bulk Approvals Central (Sellers, Courses, Services, Businesses, Products)
+    Route::post('/approvals/bulk-approve', [AdminCatalogController::class, 'bulkApprovePending'])->name('approvals.bulk-approve');
 
     // Super Admin Catalog Verification Workflow
     Route::prefix('catalog')->name('catalog.')->group(function () {
@@ -568,9 +579,8 @@ Route::prefix('admin')->name('admin.')->middleware(['superadmin'])->group(functi
     Route::get('/module/{module}', [AdminDashboardController::class, 'comingSoon'])->name('coming-soon');
 });
 
-// Download dynamic brochure PDF for any seller/customer conversation
+// Download dynamic brochure PDF for any seller/customer conversation (multi-guard authorized in controller)
 Route::get('/messages/brochure/{conversation}', [SellerMessageController::class, 'downloadBrochure'])
-    ->middleware('auth')
     ->name('messages.brochure.download');
 
 // Fallback route to serve uploaded media from persistent storage or DB if public/uploads was cleared on redeploy

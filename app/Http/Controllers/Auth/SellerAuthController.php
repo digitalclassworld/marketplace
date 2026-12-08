@@ -19,8 +19,9 @@ class SellerAuthController extends Controller
      */
     public function showLoginForm(): \Illuminate\Http\Response|RedirectResponse
     {
-        // Only redirect if already authenticated as a Seller on web guard
-        if (Auth::guard('web')->check() && Auth::guard('web')->user()->isSeller()) {
+        // Only redirect if already authenticated on dedicated seller guard (or web guard as a seller)
+        if ((Auth::guard('seller')->check() && Auth::guard('seller')->user()?->isSeller())
+            || (Auth::guard('web')->check() && Auth::guard('web')->user()?->isSeller())) {
             return redirect()->route('seller.dashboard');
         }
 
@@ -167,10 +168,8 @@ class SellerAuthController extends Controller
                 ->with('error', 'Your seller account has been deactivated. Please contact support.');
         }
 
-        // 6. Authenticate the seller on the dedicated web guard
-        Auth::guard('web')->login($user, $remember);
-        Auth::shouldUse('web');
-        $request->session()->regenerate();
+        // 6. Authenticate on the dedicated seller guard so Customer web session & CSRF stay intact across tabs
+        Auth::guard('seller')->login($user, $remember);
 
         // 7. Status notifications for the dashboard
         if ($seller->isSuspended()) {
@@ -192,10 +191,10 @@ class SellerAuthController extends Controller
      */
     public function logout(Request $request): RedirectResponse
     {
-        Auth::logout();
-
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
+        Auth::guard('seller')->logout();
+        if (Auth::guard('web')->check() && Auth::guard('web')->user()?->isSeller()) {
+            Auth::guard('web')->logout();
+        }
 
         return redirect()->route('seller.login')->with('success', 'You have been safely logged out. Please sign in with your seller account.');
     }

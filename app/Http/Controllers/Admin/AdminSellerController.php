@@ -63,12 +63,12 @@ class AdminSellerController extends Controller
         }
 
         // Category filtering directly in SQL
-        if ($category && $category !== 'all') {
-            if ($category === 'Courses') {
+        if ($category && strtolower($category) !== 'all') {
+            if (strtolower($category) === 'courses') {
                 $query->whereHas('courses');
-            } elseif ($category === 'Services') {
+            } elseif (strtolower($category) === 'services') {
                 $query->whereHas('services');
-            } elseif ($category === 'Products') {
+            } elseif (strtolower($category) === 'products') {
                 $query->whereHas('products');
             } else {
                 $query->whereHas('businessDetail', function ($bq) use ($category) {
@@ -77,17 +77,22 @@ class AdminSellerController extends Controller
             }
         }
 
-        // Location filtering directly in SQL
+        // Location filtering directly in SQL (checks Business Detail + Seller User city/state)
         if (!empty($location) && strtolower($location) !== 'all') {
-            $query->whereHas('businessDetail', function ($bq) use ($location) {
-                $bq->where('city', 'LIKE', "%{$location}%")
-                   ->orWhere('state', 'LIKE', "%{$location}%")
-                   ->orWhere('address', 'LIKE', "%{$location}%");
+            $query->where(function ($lq) use ($location) {
+                $lq->whereHas('businessDetail', function ($bq) use ($location) {
+                    $bq->where('city', 'LIKE', "%{$location}%")
+                       ->orWhere('state', 'LIKE', "%{$location}%")
+                       ->orWhere('address', 'LIKE', "%{$location}%");
+                })->orWhereHas('user', function ($uq) use ($location) {
+                    $uq->where('city', 'LIKE', "%{$location}%")
+                       ->orWhere('state', 'LIKE', "%{$location}%");
+                });
             });
         }
 
         // Date range filtering
-        if (!empty($dateRange) && $dateRange !== 'all') {
+        if (!empty($dateRange) && strtolower($dateRange) !== 'all') {
             $cutoff = match ($dateRange) {
                 'today'      => now()->startOfDay(),
                 '7days'      => now()->subDays(7),
@@ -101,18 +106,21 @@ class AdminSellerController extends Controller
             }
         }
 
-        // Search query across Seller ID, User Name, User Email, Phone, Business Name in SQL
+        // Search query across Seller ID, Store Name, User Name/Email/Phone/City, Business Name/Email/City/Category
         if (!empty($search)) {
             $query->where(function ($q) use ($search) {
                 $q->where('seller_code', 'LIKE', "%{$search}%")
+                  ->orWhere('store_name', 'LIKE', "%{$search}%")
                   ->orWhereHas('user', function ($uq) use ($search) {
                       $uq->where('name', 'LIKE', "%{$search}%")
                          ->orWhere('email', 'LIKE', "%{$search}%")
-                         ->orWhere('phone', 'LIKE', "%{$search}%");
+                         ->orWhere('phone', 'LIKE', "%{$search}%")
+                         ->orWhere('city', 'LIKE', "%{$search}%");
                   })
                   ->orWhereHas('businessDetail', function ($bq) use ($search) {
                       $bq->where('business_name', 'LIKE', "%{$search}%")
                          ->orWhere('city', 'LIKE', "%{$search}%")
+                         ->orWhere('business_category', 'LIKE', "%{$search}%")
                          ->orWhere('business_email', 'LIKE', "%{$search}%");
                   });
             });
@@ -496,7 +504,7 @@ class AdminSellerController extends Controller
             return redirect()->back()->with('warning', 'Cannot impersonate: Seller user account missing.');
         }
 
-        Auth::guard('web')->login($seller->user, false);
+        Auth::guard('seller')->login($seller->user, false);
 
         return redirect()->route('seller.dashboard')->with('success', 'Logged in as seller ' . $seller->user->name . ' (' . ($seller->seller_code ?? '') . ').');
     }

@@ -624,11 +624,37 @@
                     <i class="fa-solid fa-bars fs-5 text-secondary"></i>
                 </button>
 
+                @php
+                    $globalSearchAction = match(true) {
+                        request()->routeIs('admin.users.*')              => route('admin.users.index'),
+                        request()->routeIs('admin.sellers.*')            => route('admin.sellers.index'),
+                        request()->routeIs('admin.catalog.courses*')    => route('admin.catalog.courses'),
+                        request()->routeIs('admin.catalog.services*')   => route('admin.catalog.services'),
+                        request()->routeIs('admin.catalog.products*')   => route('admin.catalog.products'),
+                        request()->routeIs('admin.catalog.listings*')   => route('admin.catalog.listings'),
+                        request()->routeIs('admin.orders.*')             => route('admin.orders.index'),
+                        request()->routeIs('admin.messages.*')           => route('admin.messages.index'),
+                        request()->routeIs('admin.reviews.*')            => route('admin.reviews.index'),
+                        request()->routeIs('admin.promotions.*')         => route('admin.promotions.index'),
+                        request()->routeIs('admin.coupons.*')            => route('admin.coupons.index'),
+                        request()->routeIs('admin.leads.*')              => route('admin.leads.index'),
+                        request()->routeIs('admin.financial.payments*')  => route('admin.financial.payments'),
+                        request()->routeIs('admin.financial.refunds*')   => route('admin.financial.refunds'),
+                        request()->routeIs('admin.cms.*')                => route('admin.cms.index'),
+                        default                                          => route('admin.users.index'),
+                    };
+                @endphp
                 <!-- Global Search Form -->
-                <form method="GET" action="{{ request()->routeIs('admin.users.*') ? route('admin.users.index') : (request()->routeIs('admin.sellers.*') ? route('admin.sellers.index') : (request()->routeIs('admin.catalog.courses*') ? route('admin.catalog.courses') : (request()->routeIs('admin.catalog.products*') ? route('admin.catalog.products') : (request()->routeIs('admin.catalog.services*') ? route('admin.catalog.services') : route('admin.catalog.listings'))))) }}" class="m-0">
-                    <div class="position-relative">
+                <form method="GET" action="{{ $globalSearchAction }}" class="m-0">
+                    @foreach(request()->except(['q', 'search', 'page']) as $pKey => $pVal)
+                        @if(is_scalar($pVal) && $pVal !== '')
+                            <input type="hidden" name="{{ $pKey }}" value="{{ $pVal }}">
+                        @endif
+                    @endforeach
+                    <div class="position-relative d-flex align-items-center">
                         <i class="fa-solid fa-magnifying-glass position-absolute text-muted" style="left: 10px; top: 50%; transform: translateY(-50%); font-size: 0.85rem;"></i>
-                        <input type="text" name="q" value="{{ request('q') ?: request('search') }}" class="admin-search-input" placeholder="Search users, sellers, courses, services, products, orders...">
+                        <input type="text" name="q" value="{{ request('q') ?: request('search') }}" class="admin-search-input pe-4" placeholder="Search current section...">
+                        <button type="submit" class="btn btn-link btn-sm position-absolute end-0 text-primary p-1 me-1" title="Search"><i class="fa-solid fa-arrow-right" style="font-size: 0.8rem;"></i></button>
                     </div>
                 </form>
             </div>

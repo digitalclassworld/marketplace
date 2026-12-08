@@ -330,12 +330,13 @@
                         <span class="input-group-text bg-white border-end-0 text-muted">
                             <i class="fa-solid fa-magnifying-glass"></i>
                         </span>
-                        <input type="text" name="q" value="{{ request('q') }}" class="form-control border-start-0 ps-0" placeholder="Search product, seller, SKU...">
-                        @if(request('q'))
-                            <a href="{{ route('admin.catalog.products', array_filter(request()->except('q'))) }}" class="input-group-text bg-white border-start-0 text-muted text-decoration-none" title="Clear search">
+                        <input type="text" name="q" value="{{ request('q') ?: request('search') }}" class="form-control border-start-0 ps-0" placeholder="Search product, seller, SKU...">
+                        @if(request('q') ?: request('search'))
+                            <a href="{{ route('admin.catalog.products', array_filter(request()->except(['q', 'search']))) }}" class="input-group-text bg-white border-start-0 text-muted text-decoration-none" title="Clear search">
                                 <i class="fa-solid fa-xmark"></i>
                             </a>
                         @endif
+                        <button type="submit" class="btn btn-primary px-2.5 fw-semibold">Search</button>
                     </div>
                 </div>
 
@@ -438,11 +439,12 @@
         <!-- Left: Products Table -->
         <div class="col-12 col-xl-8" id="productsTableCol">
             <div class="bg-white border rounded-3 shadow-sm overflow-hidden">
+                @include('admin.partials.bulk-approve-bar', ['entity' => 'products', 'label' => 'Products', 'pendingCount' => $counts['pending'] ?? 0])
                 <div class="table-responsive">
                     <table class="table align-middle table-hover mb-0" id="productsTable">
                         <thead class="table-light text-muted small">
                             <tr>
-                                <th style="width: 32px;"><input type="checkbox" class="form-check-input" id="checkAll"></th>
+                                <th style="width: 32px;"><input type="checkbox" class="form-check-input" id="checkAll" onchange="toggleAllBulkCheckboxes(this, 'products', '.bulk-row-check-products')"></th>
                                 <th style="width: 36px;">#</th>
                                 <th style="min-width: 190px;">Product Details</th>
                                 <th style="min-width: 130px;">Seller</th>
@@ -483,7 +485,7 @@
                                     };
                                 @endphp
                                 <tr class="product-row {{ $idx === 0 ? 'selected-row' : '' }}" onclick='inspectProduct(@json($p), this)'>
-                                    <td onclick="event.stopPropagation();"><input type="checkbox" class="form-check-input"></td>
+                                    <td onclick="event.stopPropagation();"><input type="checkbox" class="form-check-input bulk-row-check-products" value="{{ $id }}" onchange="refreshBulkApproveState('products', '.bulk-row-check-products')"></td>
                                     <td class="text-muted">{{ $idx + 1 }}</td>
                                     <td>
                                         <div class="d-flex align-items-center gap-2">

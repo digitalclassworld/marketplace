@@ -117,9 +117,9 @@ class CustomerAuthController extends Controller
             return back()->withErrors(['email' => $msg])->withInput();
         }
 
-        // Login as Customer
+        // Login as Customer on web guard without invalidating Seller/Admin guards in other tabs
         Auth::guard('web')->login($user, $remember);
-        $request->session()->regenerate();
+        Auth::shouldUse('web');
 
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([
@@ -190,7 +190,7 @@ class CustomerAuthController extends Controller
             ]);
 
             Auth::guard('web')->login($user, true);
-            $request->session()->regenerate();
+            Auth::shouldUse('web');
 
             if ($request->expectsJson() || $request->ajax()) {
                 return response()->json([
@@ -226,8 +226,6 @@ class CustomerAuthController extends Controller
     public function logout(Request $request): RedirectResponse
     {
         Auth::guard('web')->logout();
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
 
         return redirect()->route('home')->with('success', 'You have been logged out successfully.');
     }

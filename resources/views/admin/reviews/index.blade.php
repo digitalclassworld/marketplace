@@ -334,6 +334,7 @@
                 <div class="input-group">
                     <span class="input-group-text bg-white border-end-0 text-muted ps-3 pe-2"><i class="fa-solid fa-magnifying-glass"></i></span>
                     <input type="text" name="search" class="form-control border-start-0 ps-1" placeholder="Search by customer name, review text..." value="{{ $searchQuery ?? '' }}">
+                    <button type="submit" class="btn btn-primary btn-sm px-2.5 fw-semibold">Search</button>
                 </div>
             </div>
 

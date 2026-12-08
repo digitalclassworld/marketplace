@@ -289,18 +289,20 @@
 
     <!-- Filter & Search Toolbar matching Screenshot 2 -->
     <div class="bg-white p-3 rounded-3 border mb-3">
-        <form method="GET" action="{{ route('admin.sellers.index') }}" class="row g-2 align-items-center">
-            @if(request('status'))
-                <input type="hidden" name="status" value="{{ request('status') }}">
-            @endif
-
+        <form method="GET" action="{{ route('admin.sellers.index') }}" class="row g-2 align-items-center" id="sellersFilterForm">
             <!-- Search box -->
             <div class="col-12 col-lg-3">
                 <div class="input-group input-group-sm">
                     <span class="input-group-text bg-transparent border-end-0 text-muted">
                         <i class="fa-solid fa-magnifying-glass"></i>
                     </span>
-                    <input type="text" name="q" value="{{ request('q') }}" class="form-control border-start-0 ps-0" placeholder="Search by name, email, mobile or store...">
+                    <input type="text" name="q" value="{{ request('q') ?: request('search') }}" class="form-control border-start-0 ps-0" placeholder="Search name, email, mobile, code, store...">
+                    @if(request('q') ?: request('search'))
+                        <a href="{{ route('admin.sellers.index', array_filter(request()->except(['q', 'search']))) }}" class="input-group-text bg-white border-start-0 text-muted text-decoration-none" title="Clear search">
+                            <i class="fa-solid fa-xmark"></i>
+                        </a>
+                    @endif
+                    <button type="submit" class="btn btn-primary px-2.5 fw-semibold">Search</button>
                 </div>
             </div>
 
@@ -328,11 +330,13 @@
             <!-- Status Dropdown -->
             <div class="col-6 col-lg-1">
                 <select name="status" class="form-select form-select-sm" onchange="this.form.submit()">
-                    <option value="all">All Status</option>
+                    <option value="all" {{ (!request('status') || request('status') === 'all') ? 'selected' : '' }}>All Status</option>
                     <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>Active</option>
                     <option value="pending" {{ request('status') === 'pending' ? 'selected' : '' }}>Pending</option>
                     <option value="suspended" {{ request('status') === 'suspended' ? 'selected' : '' }}>Suspended</option>
                     <option value="rejected" {{ request('status') === 'rejected' ? 'selected' : '' }}>Rejected</option>
+                    <option value="top_sellers" {{ request('status') === 'top_sellers' ? 'selected' : '' }}>Top Verified</option>
+                    <option value="new_sellers" {{ request('status') === 'new_sellers' ? 'selected' : '' }}>New Sellers</option>
                 </select>
             </div>
 
@@ -340,14 +344,9 @@
             <div class="col-6 col-lg-2">
                 <select name="location" class="form-select form-select-sm" onchange="this.form.submit()">
                     <option value="all">All Locations</option>
-                    <option value="Ahmedabad" {{ strtolower((string)$selectedLoc) === 'ahmedabad' ? 'selected' : '' }}>Ahmedabad</option>
-                    <option value="Surat" {{ strtolower((string)$selectedLoc) === 'surat' ? 'selected' : '' }}>Surat</option>
-                    <option value="Mumbai" {{ strtolower((string)$selectedLoc) === 'mumbai' ? 'selected' : '' }}>Mumbai</option>
-                    <option value="Bengaluru" {{ strtolower((string)$selectedLoc) === 'bengaluru' ? 'selected' : '' }}>Bengaluru</option>
-                    <option value="Pune" {{ strtolower((string)$selectedLoc) === 'pune' ? 'selected' : '' }}>Pune</option>
-                    <option value="Delhi" {{ strtolower((string)$selectedLoc) === 'delhi' ? 'selected' : '' }}>Delhi</option>
-                    <option value="Hyderabad" {{ strtolower((string)$selectedLoc) === 'hyderabad' ? 'selected' : '' }}>Hyderabad</option>
-                    <option value="Indore" {{ strtolower((string)$selectedLoc) === 'indore' ? 'selected' : '' }}>Indore</option>
+                    @foreach(['Ahmedabad', 'Surat', 'Vadodara', 'Rajkot', 'Mumbai', 'Bengaluru', 'Pune', 'Delhi', 'Hyderabad', 'Indore', 'Jaipur'] as $locOpt)
+                        <option value="{{ $locOpt }}" {{ strtolower((string)$selectedLoc) === strtolower($locOpt) ? 'selected' : '' }}>{{ $locOpt }}</option>
+                    @endforeach
                 </select>
             </div>
 
@@ -375,11 +374,12 @@
         <!-- Left: Sellers Table -->
         <div class="col-12 col-xl-8">
             <div class="bg-white border rounded-3 shadow-sm overflow-hidden">
+                @include('admin.partials.bulk-approve-bar', ['entity' => 'sellers', 'label' => 'Sellers', 'pendingCount' => $counts['pending'] ?? 0])
                 <div class="table-responsive">
                     <table class="table align-middle table-hover mb-0" id="sellersTable">
                         <thead class="table-light text-muted small">
                             <tr>
-                                <th style="width: 32px;"><input type="checkbox" class="form-check-input" id="checkAll"></th>
+                                <th style="width: 32px;"><input type="checkbox" class="form-check-input" id="checkAll" onchange="toggleAllBulkCheckboxes(this, 'sellers', '.bulk-row-check-sellers')"></th>
                                 <th style="width: 36px;">#</th>
                                 <th>Seller / Store</th>
                                 <th>Type</th>
@@ -463,7 +463,7 @@
                                     $sellersPayloadMap[$id] = $sellerPayload;
                                 @endphp
                                 <tr class="seller-row {{ $idx === 0 ? 'selected-row' : '' }}" onclick="inspectSellerById({{ $id }}, this)" ondblclick="window.location='{{ route('admin.sellers.show', $id) }}'" title="Click to inspect, double-click for full dossier">
-                                    <td onclick="event.stopPropagation();"><input type="checkbox" class="form-check-input"></td>
+                                    <td onclick="event.stopPropagation();"><input type="checkbox" class="form-check-input bulk-row-check-sellers" value="{{ $id }}" onchange="refreshBulkApproveState('sellers', '.bulk-row-check-sellers')"></td>
                                     <td class="text-muted">{{ ($sellers instanceof \Illuminate\Pagination\LengthAwarePaginator ? $sellers->firstItem() : 1) + $idx }}</td>
                                     <td>
                                         <div class="d-flex align-items-center gap-2">

@@ -18,7 +18,7 @@ class AdminLeadController extends Controller
     public function index(Request $request): View|JsonResponse
     {
         $tab = $request->query('tab', 'all');
-        $search = $request->query('search');
+        $search = $request->query('search') ?: $request->query('q');
         $sourceFilter = $request->query('source');
         $campaignFilter = $request->query('campaign');
         $statusFilter = $request->query('status');

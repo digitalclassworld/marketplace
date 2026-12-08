@@ -109,10 +109,8 @@ class SellerRegistrationController extends Controller
             DB::commit();
 
             // Clear any previous session and log in the newly registered seller
-            Auth::logout();
-            $request->session()->invalidate();
-            $request->session()->regenerateToken();
-            Auth::login($user);
+            // Authenticate on dedicated seller guard so Customer web session in other tabs is never overwritten
+            Auth::guard('seller')->login($user, true);
 
             // Store success details in session for the Go-Live / confirmation view
             session()->flash('registered_seller', [
@@ -145,12 +143,13 @@ class SellerRegistrationController extends Controller
         $sellerData = session('registered_seller');
 
         // If accessed directly without session flash, pull from authenticated seller
-        if (!$sellerData && Auth::check() && Auth::user()->isSeller()) {
-            $seller = Auth::user()->seller;
+        $authSellerUser = Auth::guard('seller')->user() ?: (Auth::guard('web')->user()?->isSeller() ? Auth::guard('web')->user() : null);
+        if (!$sellerData && $authSellerUser && $authSellerUser->isSeller()) {
+            $seller = $authSellerUser->seller;
             $sellerData = [
                 'seller_id'           => $seller->seller_code,
-                'name'                => Auth::user()->name,
-                'business_name'       => $seller->businessDetail?->business_name ?? Auth::user()->name,
+                'name'                => $authSellerUser->name,
+                'business_name'       => $seller->businessDetail?->business_name ?? $authSellerUser->name,
                 'account_type'        => $seller->account_type,
                 'registration_date'   => $seller->registration_date ? $seller->registration_date->format('d M, Y H:i A') : now()->format('d M, Y H:i A'),
                 'seller_status'       => $seller->seller_status,

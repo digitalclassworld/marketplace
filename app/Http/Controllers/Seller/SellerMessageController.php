@@ -510,16 +510,30 @@ class SellerMessageController extends Controller
      */
     public function downloadBrochure(Conversation $conversation): Response
     {
-        /** @var \App\Models\User|null $user */
-        $user = Auth::user();
-        if (!$user) {
+        /** @var \App\Models\User|null $sellerUser */
+        $sellerUser = Auth::guard('seller')->user();
+        /** @var \App\Models\User|null $webUser */
+        $webUser = Auth::guard('web')->user();
+        /** @var \App\Models\User|null $adminUser */
+        $adminUser = Auth::guard('admin')->user();
+
+        $candidates = array_filter([$sellerUser, $webUser, $adminUser]);
+        if (empty($candidates)) {
             abort(403);
         }
 
-        $isAuthorized = $user->isSuperAdmin()
-            || ($user->seller && (int) $user->seller->id === (int) $conversation->seller_id)
-            || (!empty($user->email) && strtolower(trim($user->email)) === strtolower(trim((string) $conversation->customer_email)))
-            || (!empty($user->phone) && trim($user->phone) === trim((string) $conversation->customer_phone));
+        $isAuthorized = false;
+        foreach ($candidates as $user) {
+            if (
+                $user->isSuperAdmin()
+                || ($user->seller && (int) $user->seller->id === (int) $conversation->seller_id)
+                || (!empty($user->email) && strtolower(trim($user->email)) === strtolower(trim((string) $conversation->customer_email)))
+                || (!empty($user->phone) && trim($user->phone) === trim((string) $conversation->customer_phone))
+            ) {
+                $isAuthorized = true;
+                break;
+            }
+        }
 
         if (!$isAuthorized) {
             abort(403, 'Unauthorized brochure access.');

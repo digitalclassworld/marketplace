@@ -330,7 +330,8 @@
                         <span class="input-group-text bg-transparent border-end-0 text-muted">
                             <i class="fa-solid fa-magnifying-glass"></i>
                         </span>
-                        <input type="text" name="q" value="{{ request('q') }}" class="form-control border-start-0 ps-0" placeholder="Search by business name, owner, or ID...">
+                        <input type="text" name="q" value="{{ request('q') ?: request('search') }}" class="form-control border-start-0 ps-0" placeholder="Search by business name, owner, or ID...">
+                        <button type="submit" class="btn btn-primary px-2.5 fw-semibold">Search</button>
                     </div>
                 </div>
 
@@ -368,8 +369,8 @@
                 <div class="col-6 col-lg-2">
                     <select name="verification" class="form-select form-select-sm" onchange="this.form.submit()">
                         <option value="all">Verification Status</option>
-                        <option value="verified">Verified</option>
-                        <option value="unverified">Unverified</option>
+                        <option value="verified" {{ request('verification') === 'verified' ? 'selected' : '' }}>Verified</option>
+                        <option value="unverified" {{ request('verification') === 'unverified' ? 'selected' : '' }}>Unverified</option>
                     </select>
                 </div>
             </div>
@@ -428,11 +429,12 @@
         <!-- Left: Business Listings Table -->
         <div class="col-12 col-xl-8">
             <div class="bg-white border rounded-3 shadow-sm overflow-hidden">
+                @include('admin.partials.bulk-approve-bar', ['entity' => 'listings', 'label' => 'Business Listings', 'pendingCount' => $counts['pending'] ?? 0])
                 <div class="table-responsive">
                     <table class="table align-middle table-hover mb-0" id="listingsTable">
                         <thead class="table-light text-muted small">
                             <tr>
-                                <th style="width: 32px;"><input type="checkbox" class="form-check-input" id="checkAll"></th>
+                                <th style="width: 32px;"><input type="checkbox" class="form-check-input" id="checkAll" onchange="toggleAllBulkCheckboxes(this, 'listings', '.bulk-row-check-listings')"></th>
                                 <th style="width: 36px;">#</th>
                                 <th>Business Details</th>
                                 <th>Owner</th>
@@ -477,7 +479,7 @@
                                     };
                                 @endphp
                                 <tr class="listing-row {{ $idx === 0 ? 'selected-row' : '' }}" onclick='inspectListing(@json($l), this)'>
-                                    <td onclick="event.stopPropagation();"><input type="checkbox" class="form-check-input"></td>
+                                    <td onclick="event.stopPropagation();"><input type="checkbox" class="form-check-input bulk-row-check-listings" value="{{ $id }}" onchange="refreshBulkApproveState('listings', '.bulk-row-check-listings')"></td>
                                     <td class="text-muted">{{ $idx + 1 }}</td>
                                     <td>
                                         <div class="d-flex align-items-center gap-2">

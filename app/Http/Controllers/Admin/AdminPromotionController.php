@@ -18,7 +18,7 @@ class AdminPromotionController extends Controller
     public function index(Request $request): View
     {
         $tab = $request->query('tab', 'all');
-        $search = $request->query('search');
+        $search = $request->query('search') ?: $request->query('q');
         $typeFilter = $request->query('type');
         $campaignFilter = $request->query('campaign');
         $statusFilter = $request->query('status');

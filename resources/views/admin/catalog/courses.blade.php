@@ -515,9 +515,10 @@
     <input type="hidden" name="tab" value="{{ $currentTab }}">
 
     <!-- Search Box -->
-    <div class="search-course-input-box">
+    <div class="search-course-input-box d-flex align-items-center gap-1" style="flex: 1 1 240px;">
         <i class="fa-solid fa-magnifying-glass"></i>
         <input type="text" name="search" value="{{ $searchQuery }}" placeholder="Search by course title, seller, ID...">
+        <button type="submit" class="btn btn-primary btn-sm fw-semibold px-2.5 flex-shrink-0">Search</button>
     </div>
 
     <!-- Category -->
@@ -568,11 +569,12 @@
 
     <!-- LEFT: COURSES DATA TABLE -->
     <div class="courses-table-container">
+        @include('admin.partials.bulk-approve-bar', ['entity' => 'courses', 'label' => 'Courses', 'pendingCount' => $counts['pending'] ?? 0])
         <div class="table-responsive">
             <table class="courses-table">
                 <thead>
                     <tr>
-                        <th style="width: 32px;"><input type="checkbox" class="form-check-input"></th>
+                        <th style="width: 32px;"><input type="checkbox" class="form-check-input" onchange="toggleAllBulkCheckboxes(this, 'courses', '.bulk-row-check-courses')"></th>
                         <th style="width: 36px;">#</th>
                         <th>Course Details</th>
                         <th>Seller / Institute</th>
@@ -611,7 +613,7 @@
                         <tr class="course-table-row {{ $idx === 0 ? 'active-row' : '' }}" 
                             onclick="inspectCourse({{ json_encode($c) }}, this)">
                             <td onclick="event.stopPropagation();">
-                                <input type="checkbox" class="form-check-input">
+                                <input type="checkbox" class="form-check-input bulk-row-check-courses" value="{{ $c['id'] }}" onchange="refreshBulkApproveState('courses', '.bulk-row-check-courses')">
                             </td>
                             <td class="text-muted small">{{ $idx + 1 }}</td>
                             <td>

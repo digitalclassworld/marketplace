@@ -6,11 +6,13 @@ use App\Http\Controllers\Controller;
 use App\Models\BusinessListing;
 use App\Models\Course;
 use App\Models\Product;
+use App\Models\Seller;
 use App\Models\Service;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
 class AdminCatalogController extends Controller
@@ -422,26 +424,28 @@ class AdminCatalogController extends Controller
 
         // Apply Search
         if (!empty($search)) {
-            $q = strtolower($search);
+            $q = strtolower(trim((string) $search));
             $allCourses = $allCourses->filter(function ($c) use ($q) {
                 return str_contains(strtolower($c['title']), $q)
                     || str_contains(strtolower($c['seller_name']), $q)
+                    || str_contains(strtolower($c['seller_code'] ?? ''), $q)
+                    || str_contains(strtolower($c['category'] ?? ''), $q)
                     || str_contains(strtolower($c['code']), $q);
             });
         }
 
         // Apply Category
-        if (!empty($category) && $category !== 'All') {
+        if (!empty($category) && strtolower($category) !== 'all') {
             $allCourses = $allCourses->filter(fn($c) => strtolower($c['category']) === strtolower($category));
         }
 
         // Apply Level
-        if (!empty($level) && $level !== 'All') {
+        if (!empty($level) && strtolower($level) !== 'all') {
             $allCourses = $allCourses->filter(fn($c) => strtolower($c['level']) === strtolower($level));
         }
 
         // Apply Language
-        if (!empty($language) && $language !== 'All') {
+        if (!empty($language) && strtolower($language) !== 'all') {
             $allCourses = $allCourses->filter(fn($c) => str_contains(strtolower($c['language']), strtolower($language)));
         }
 
@@ -1721,22 +1725,34 @@ class AdminCatalogController extends Controller
         }
 
         // Apply Category
-        if (!empty($category) && $category !== 'all') {
-            $query->where('category', $category);
+        if (!empty($category) && strtolower($category) !== 'all') {
+            $query->where(function ($cq) use ($category) {
+                $cq->where('category', 'like', "%{$category}%")
+                   ->orWhere('sub_category', 'like', "%{$category}%");
+            });
         }
 
         // Apply City
-        if (!empty($city) && $city !== 'all') {
+        if (!empty($city) && strtolower($city) !== 'all') {
             $query->where('city', 'like', "%{$city}%");
         }
 
+        // Apply Verification
+        if (!empty($verification) && strtolower($verification) !== 'all') {
+            if (strtolower($verification) === 'verified') {
+                $query->whereIn('status', ['approved', 'active']);
+            } elseif (strtolower($verification) === 'unverified') {
+                $query->whereNotIn('status', ['approved', 'active']);
+            }
+        }
+
         // Apply Plan Type
-        if (!empty($planType) && $planType !== 'all') {
+        if (!empty($planType) && strtolower($planType) !== 'all') {
             $query->where('plan_name', 'like', "%{$planType}%");
         }
 
         // Apply Featured Status
-        if (!empty($featuredStatus) && $featuredStatus !== 'all') {
+        if (!empty($featuredStatus) && strtolower($featuredStatus) !== 'all') {
             if ($featuredStatus === 'featured') {
                 $query->where('is_featured', true);
             } elseif ($featuredStatus === 'not_featured') {
@@ -1893,6 +1909,102 @@ class AdminCatalogController extends Controller
     public function toggleFeaturedListing(int $id): RedirectResponse
     {
         return back()->with('success', "Business listing featured status updated successfully.");
+    }
+
+    /**
+     * Bulk approve selected items or all pending items across Sellers, Courses, Services, Businesses, Products.
+     */
+    public function bulkApprovePending(Request $request): RedirectResponse|JsonResponse
+    {
+        $validated = $request->validate([
+            'entity' => 'required|string|in:sellers,courses,services,listings,products,all',
+            'mode'   => 'nullable|string|in:selected,all_pending',
+            'ids'    => 'nullable|array',
+            'ids.*'  => 'integer',
+        ]);
+
+        $entity = $validated['entity'];
+        $ids = array_values(array_filter(array_map('intval', $validated['ids'] ?? [])));
+        $mode = $validated['mode'] ?? (!empty($ids) ? 'selected' : 'all_pending');
+        $adminId = Auth::id();
+        $approvedTotal = 0;
+
+        $approveCatalog = static function (string $modelClass, array $ids, string $mode) use ($adminId): int {
+            $query = $modelClass::query();
+            if ($mode === 'selected') {
+                if (empty($ids)) {
+                    return 0;
+                }
+                $query->whereIn('id', $ids);
+            } else {
+                $query->where('status', 'pending');
+            }
+
+            return (int) $query->update([
+                'status'           => 'approved',
+                'rejection_reason' => null,
+                'approved_at'      => now(),
+                'approved_by'      => $adminId,
+            ]);
+        };
+
+        $approveSellers = static function (array $ids, string $mode) use ($adminId): int {
+            $query = Seller::query();
+            if ($mode === 'selected') {
+                if (empty($ids)) {
+                    return 0;
+                }
+                $query->whereIn('id', $ids);
+            } else {
+                $query->whereIn('seller_status', [Seller::STATUS_PENDING_APPROVAL, 'Pending', 'pending', 'Under Review']);
+            }
+
+            return (int) $query->update([
+                'seller_status'       => Seller::STATUS_ACTIVE,
+                'verification_status' => Seller::VERIFICATION_VERIFIED,
+                'approved_at'         => now(),
+                'approved_by'         => $adminId,
+                'rejection_reason'    => null,
+            ]);
+        };
+
+        switch ($entity) {
+            case 'sellers':
+                $approvedTotal = $approveSellers($ids, $mode);
+                break;
+            case 'courses':
+                $approvedTotal = $approveCatalog(Course::class, $ids, $mode);
+                break;
+            case 'services':
+                $approvedTotal = $approveCatalog(Service::class, $ids, $mode);
+                break;
+            case 'listings':
+                $approvedTotal = $approveCatalog(BusinessListing::class, $ids, $mode);
+                break;
+            case 'products':
+                $approvedTotal = $approveCatalog(Product::class, $ids, $mode);
+                break;
+            case 'all':
+                $approvedTotal += $approveSellers([], 'all_pending');
+                $approvedTotal += $approveCatalog(Course::class, [], 'all_pending');
+                $approvedTotal += $approveCatalog(Service::class, [], 'all_pending');
+                $approvedTotal += $approveCatalog(BusinessListing::class, [], 'all_pending');
+                $approvedTotal += $approveCatalog(Product::class, [], 'all_pending');
+                break;
+        }
+
+        Cache::forget('admin_nav_pending_breakdown');
+
+        $label = $entity === 'all' ? 'pending items across all categories' : $entity;
+        $msg = $approvedTotal > 0
+            ? "Successfully approved {$approvedTotal} {$label}!"
+            : "No pending {$label} needed approval.";
+
+        if ($request->wantsJson()) {
+            return response()->json(['success' => true, 'approved_count' => $approvedTotal, 'message' => $msg]);
+        }
+
+        return back()->with('success', $msg);
     }
 }
 

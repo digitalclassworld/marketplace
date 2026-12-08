@@ -633,9 +633,13 @@
     <input type="hidden" name="tab" id="usersTabInput" value="{{ $currentTab }}">
 
     <!-- Search Box -->
-    <div class="search-user-input-box">
+    <div class="search-user-input-box d-flex align-items-center gap-1" style="flex: 1 1 260px;">
         <i class="fa-solid fa-magnifying-glass"></i>
-        <input type="text" name="search" value="{{ $searchQuery }}" placeholder="Search by name, email, phone or ID...">
+        <input type="text" name="search" value="{{ $searchQuery }}" placeholder="Search by name, email, phone, store, or ID...">
+        @if(!empty($searchQuery))
+            <a href="{{ route('admin.users.index', array_filter(request()->except(['search', 'q']))) }}" class="btn btn-sm btn-link text-muted px-1" title="Clear search"><i class="fa-solid fa-xmark"></i></a>
+        @endif
+        <button type="submit" class="btn btn-primary btn-sm fw-semibold px-2.5 flex-shrink-0">Search</button>
     </div>
 
     <!-- User Type -->
@@ -648,7 +652,7 @@
     </select>
 
     <!-- Status -->
-    <select name="status" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+    <select name="status" class="form-select form-select-sm" style="width: auto;" onchange="if (this.value === 'Pending') { document.getElementById('usersTabInput').value = 'all'; } this.form.submit()">
         <option value="All" {{ empty($selectedStatus) || $selectedStatus === 'All' ? 'selected' : '' }}>Status</option>
         <option value="Active" {{ $selectedStatus === 'Active' ? 'selected' : '' }}>Active</option>
         <option value="Pending" {{ $selectedStatus === 'Pending' ? 'selected' : '' }}>Pending</option>
