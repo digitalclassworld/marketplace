@@ -223,7 +223,7 @@ class StudentDashboardPanelTest extends TestCase
         $approvedSellerUser = User::factory()->create(['name' => 'Vaibhavi Educator', 'role' => 'seller']);
         \App\Models\Seller::create([
             'user_id'             => $approvedSellerUser->id,
-            'seller_code'         => 'DC-SELL-APPR01',
+            'seller_code'         => 'DC-SELL-' . strtoupper(uniqid()),
             'account_type'        => \App\Models\Seller::ACCOUNT_TYPE_INSTITUTE,
             'seller_status'       => 'Approved',
             'verification_status' => \App\Models\Seller::VERIFICATION_VERIFIED,
@@ -249,10 +249,26 @@ class StudentDashboardPanelTest extends TestCase
             'last_message'   => 'Need help unlocking my course video module.',
         ]);
 
-        // 4. Customer Reviews page + submit + delete
+        // 4. Customer Reviews page (including existing CourseEnrollment) + submit
+        $enrolledCourse = \App\Models\Course::create([
+            'seller_id' => $approvedSellerUser->seller->id,
+            'title'     => 'Enrolled Reviewable Course',
+            'slug'      => 'enrolled-reviewable-' . uniqid(),
+            'category'  => 'Development',
+            'price'     => 1499,
+            'status'    => 'approved',
+        ]);
+        \App\Models\CourseEnrollment::create([
+            'user_id'     => $this->student->id,
+            'course_id'   => $enrolledCourse->id,
+            'course_type' => 'catalog',
+            'status'      => 'active',
+        ]);
+
         $this->actingAs($this->student, 'web')->get(route('customer.reviews'))
             ->assertStatus(200)
-            ->assertSee('custReviewsKpiModal', false);
+            ->assertSee('custReviewsKpiModal', false)
+            ->assertSee('Enrolled Reviewable Course');
 
         $this->actingAs($this->student, 'web')->post(route('customer.reviews.store'), [
             'review_type' => 'course',
@@ -268,16 +284,17 @@ class StudentDashboardPanelTest extends TestCase
         ]);
 
         // 5. Saved Businesses toggle + display inside dashboard
+        $bizName = 'VCEC Ahmedabad Coaching ' . uniqid();
         $this->actingAs($this->student, 'web')->postJson(route('customer.saved-businesses.toggle'), [
-            'business_name' => 'VCEC Ahmedabad Coaching',
+            'business_name' => $bizName,
             'category'      => 'Coaching Institute',
             'city'          => 'Ahmedabad',
-            'slug'          => 'vcec-ahmedabad',
+            'slug'          => 'vcec-ahmedabad-' . uniqid(),
         ])->assertStatus(200)->assertJsonPath('saved', true);
 
         $this->actingAs($this->student, 'web')->get(route('customer.saved-businesses'))
             ->assertStatus(200)
-            ->assertSee('VCEC Ahmedabad Coaching')
+            ->assertSee($bizName)
             ->assertSee('savedBizKpiModal', false);
     }
 }

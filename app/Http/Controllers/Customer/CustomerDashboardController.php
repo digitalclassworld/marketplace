@@ -930,16 +930,23 @@ class CustomerDashboardController extends Controller
             }
         }
         if (Schema::hasTable('course_enrollments')) {
-            $enrollments = CourseEnrollment::with('course')->where('user_id', $user->id)->get();
-            foreach ($enrollments as $enr) {
-                if ($enr->course) {
-                    $reviewableItems->push([
-                        'type'       => 'course',
-                        'item_id'    => $enr->course->id,
-                        'item_title' => $enr->course->title,
-                        'seller_id'  => $enr->course->seller_id,
-                    ]);
+            try {
+                $enrollments = CourseEnrollment::where('user_id', $user->id)->get();
+                foreach ($enrollments as $enr) {
+                    $courseObj = $enr->course;
+                    if ($courseObj) {
+                        $cTitle = $courseObj->title ?? ($courseObj->course_name ?? null);
+                        if (!empty($cTitle)) {
+                            $reviewableItems->push([
+                                'type'       => 'course',
+                                'item_id'    => $courseObj->id,
+                                'item_title' => $cTitle,
+                                'seller_id'  => $courseObj->seller_id ?? null,
+                            ]);
+                        }
+                    }
                 }
+            } catch (\Throwable $e) {
             }
         }
         if ($reviewableItems->isEmpty() && Schema::hasTable('courses')) {
