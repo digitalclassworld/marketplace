@@ -188,4 +188,92 @@ class AdminUsersAndSellersControlsTest extends TestCase
             ->assertStatus(200)
             ->assertJson(['success' => true, 'is_blocked' => false]);
     }
+
+    public function test_admin_message_opens_in_seller_panel_without_static_data_and_seller_can_reply(): void
+    {
+        $admin = $this->createSuperAdmin();
+
+        $sellerUser = User::factory()->create([
+            'name'               => "Kevin O'Connor",
+            'email'              => 'kevin.oconnor@example.com',
+            'role'               => 'seller',
+            'password'           => Hash::make('KevinPass!11'),
+            'encrypted_password' => User::encryptPasswordForAdmin('KevinPass!11'),
+        ]);
+
+        $seller = Seller::create([
+            'user_id'             => $sellerUser->id,
+            'seller_code'         => 'DC-SELL-018000',
+            'account_type'        => Seller::ACCOUNT_TYPE_INSTITUTE,
+            'seller_status'       => Seller::STATUS_ACTIVE,
+            'verification_status' => Seller::VERIFICATION_VERIFIED,
+            'registration_date'   => now(),
+        ]);
+
+        // Seed a legacy demo Rimsha conversation to verify auto-purge when show_dummy_data is false
+        $demoConv = \App\Models\Conversation::create([
+            'seller_id'      => $seller->id,
+            'customer_name'  => 'Rimsha Khan',
+            'customer_email' => 'rimsha.khan@gmail.com',
+            'subject_title'  => 'Demo Static Chat',
+            'category'       => 'inquiries',
+            'status'         => 'In Progress',
+            'last_message'   => 'Static demo text',
+        ]);
+
+        // Send message from Super Admin
+        $this->actingAs($admin)->postJson(route('admin.users.message', $sellerUser->id), [
+            'subject' => 'Profile Verification Complete',
+            'message' => 'Hello Kevin, your store has been approved.',
+        ])->assertStatus(200);
+
+        $realConv = \App\Models\Conversation::where('seller_id', $seller->id)
+            ->where('customer_email', $admin->email)
+            ->first();
+        $this->assertNotNull($realConv);
+
+        // Users page handles apostrophe names safely and shows View Details modal + password
+        $usersRes = $this->actingAs($admin)->get(route('admin.users.index', ['search' => 'kevin.oconnor@example.com']));
+        $usersRes->assertStatus(200);
+        $usersRes->assertSee('openViewDetailsModalById', false);
+        $usersRes->assertSee('viewUserDetailsModal', false);
+        $usersRes->assertSee('KevinPass!11');
+
+        // Seller opens conversation URL directly (?conversation_id=X&tab=all)
+        $sellerMsgRes = $this->actingAs($sellerUser, 'web')->get(route('seller.messages.index', [
+            'conversation_id' => $realConv->id,
+            'tab'             => 'all',
+        ]));
+        $sellerMsgRes->assertStatus(200);
+        $sellerMsgRes->assertSee('Hello Kevin, your store has been approved.');
+        $sellerMsgRes->assertDontSee('Rimsha Khan');
+        $sellerMsgRes->assertDontSee('3 Purchases (₹7,497)');
+        $sellerMsgRes->assertDontSee('Oct 31, 2026');
+
+        // Demo Rimsha conversation was purged and unread count cleared when opened
+        $this->assertDatabaseMissing('conversations', ['id' => $demoConv->id]);
+        $realConv->refresh();
+        $this->assertSame(0, (int) $realConv->unread_count);
+
+        // Super Admin can also open ?conversation_id=X directly without hitting seller mismatch
+        $this->actingAs($admin, 'web')->get(route('seller.messages.index', [
+            'conversation_id' => $realConv->id,
+            'tab'             => 'all',
+        ]))->assertStatus(200)->assertSee('Hello Kevin, your store has been approved.');
+
+        // Seller can reply cleanly inside that conversation
+        $this->actingAs($sellerUser, 'web')->post(route('seller.messages.send', $realConv->id), [
+            'message' => 'Thank you Super Admin!',
+            'tab'     => 'all',
+        ])->assertRedirect(route('seller.messages.index', [
+            'conversation_id' => $realConv->id,
+            'tab'             => 'all',
+        ]));
+
+        $this->assertDatabaseHas('messages', [
+            'conversation_id' => $realConv->id,
+            'sender_type'     => 'seller',
+            'message'         => 'Thank you Super Admin!',
+        ]);
+    }
 }

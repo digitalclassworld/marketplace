@@ -49,6 +49,7 @@ class AdminUserController extends Controller
     public function index(Request $request): View
     {
         self::ensureNotesTableExists();
+        User::ensureAdminCredentialColumnsExist();
 
         $tab = $request->input('tab', 'all');
         $search = trim((string)($request->input('search') ?: $request->input('q', '')));
@@ -546,6 +547,7 @@ class AdminUserController extends Controller
 
         return view('admin.users.index', [
             'users'             => $paginatedUsers,
+            'usersById'         => $formattedUsers->keyBy('id'),
             'firstUser'         => $firstUser,
             'stats'             => $stats,
             'currentTab'        => $tab,
@@ -752,6 +754,7 @@ class AdminUserController extends Controller
      */
     public function toggleBlock(Request $request, int $id): RedirectResponse|JsonResponse
     {
+        User::ensureAdminCredentialColumnsExist();
         $user = User::with('seller')->findOrFail($id);
 
         if (Auth::id() === $user->id) {

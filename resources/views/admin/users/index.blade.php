@@ -719,7 +719,7 @@
                         @endphp
                         <tr class="user-table-row {{ $index === 0 ? 'active-row' : '' }}" 
                             id="rowUser_{{ $u['id'] }}" 
-                            onclick="inspectUser({{ json_encode($u) }}, this)">
+                            onclick="inspectUserById({{ $u['id'] }}, this)">
                             <td onclick="event.stopPropagation();">
                                 <input type="checkbox" class="form-check-input">
                             </td>
@@ -760,14 +760,14 @@
                                         <i class="fa-solid fa-ellipsis"></i>
                                     </button>
                                     <ul class="dropdown-menu dropdown-menu-end shadow border-0 small">
-                                        <li><a class="dropdown-item" href="javascript:void(0)" onclick='inspectUser(@json($u), document.getElementById("rowUser_{{ $u["id"] }}"))'><i class="fa-regular fa-eye me-2 text-primary"></i> View Details</a></li>
+                                        <li><a class="dropdown-item" href="javascript:void(0)" onclick="openViewDetailsModalById({{ $u['id'] }})"><i class="fa-regular fa-eye me-2 text-primary"></i> View Details</a></li>
                                         @if(!empty($u['seller_id']))
                                             <li><a class="dropdown-item" href="{{ route('admin.sellers.show', $u['seller_id']) }}"><i class="fa-regular fa-id-card me-2 text-primary"></i> Seller Dossier</a></li>
                                         @endif
-                                        <li><a class="dropdown-item" href="javascript:void(0)" onclick='openEditUserModal(@json($u))'><i class="fa-regular fa-pen-to-square me-2 text-info"></i> Edit User</a></li>
-                                        <li><a class="dropdown-item" href="javascript:void(0)" onclick='openSendMessageModal(@json($u))'><i class="fa-regular fa-message me-2 text-success"></i> Send Message</a></li>
+                                        <li><a class="dropdown-item" href="javascript:void(0)" onclick="openEditUserModalById({{ $u['id'] }})"><i class="fa-regular fa-pen-to-square me-2 text-info"></i> Edit User</a></li>
+                                        <li><a class="dropdown-item" href="javascript:void(0)" onclick="openSendMessageModalById({{ $u['id'] }})"><i class="fa-regular fa-message me-2 text-success"></i> Send Message</a></li>
                                         <li><hr class="dropdown-divider"></li>
-                                        <li><a class="dropdown-item {{ !empty($u['is_blocked']) ? 'text-success' : 'text-danger' }}" href="javascript:void(0)" onclick='toggleBlockUser(@json($u))'><i class="fa-solid {{ !empty($u['is_blocked']) ? 'fa-unlock' : 'fa-ban' }} me-2"></i> {{ !empty($u['is_blocked']) ? 'Unblock User' : 'Block User' }}</a></li>
+                                        <li><a class="dropdown-item {{ !empty($u['is_blocked']) ? 'text-success' : 'text-danger' }}" href="javascript:void(0)" onclick="toggleBlockUserById({{ $u['id'] }})"><i class="fa-solid {{ !empty($u['is_blocked']) ? 'fa-unlock' : 'fa-ban' }} me-2"></i> {{ !empty($u['is_blocked']) ? 'Unblock User' : 'Block User' }}</a></li>
                                     </ul>
                                 </div>
                             </td>
@@ -816,22 +816,22 @@
     <!-- RIGHT: USER INSPECTOR DETAIL PANEL -->
     @php
         $firstUser = $firstUser ?? ($users instanceof \Illuminate\Pagination\LengthAwarePaginator ? $users->first() : ($users[0] ?? null)) ?? [
-            'id'             => 1,
-            'name'           => 'customer 1',
-            'code'           => 'UDC00008',
-            'status'         => 'Active',
-            'type'           => 'Student',
-            'joined_date'    => now()->format('d M Y'),
-            'joined_ago'     => 'Recently',
-            'email'          => 'customer123@gmail.com',
-            'phone'          => '8978451236',
-            'location'       => 'Ahmedabad, Gujarat',
-            'dob'            => '01 Jan 2000',
-            'gender'         => 'Unspecified',
+            'id'             => 0,
+            'name'           => 'No member selected',
+            'code'           => '-',
+            'status'         => '-',
+            'type'           => '-',
+            'joined_date'    => '-',
+            'joined_ago'     => '',
+            'email'          => '-',
+            'phone'          => '-',
+            'location'       => '-',
+            'dob'            => '-',
+            'gender'         => '-',
             'total_orders'   => 0,
             'total_spent'    => 0,
             'wishlist_count' => 0,
-            'avatar'         => 'https://ui-avatars.com/api/?name=customer+1&background=0066ff&color=fff',
+            'avatar'         => 'https://ui-avatars.com/api/?name=Member&background=0066ff&color=fff',
             'recent_orders'  => [],
             'all_orders'     => [],
             'activities'     => [],
@@ -930,9 +930,9 @@
                     <div class="info-field-row">
                         <span class="lbl">Password</span>
                         <span class="val d-flex align-items-center gap-1 flex-wrap justify-content-end">
-                            <code class="text-dark bg-white border px-1.5 py-0.5 rounded fs-8" id="inspPasswordDisplay">{{ !empty($firstUser['visible_password']) ? '••••••••' : 'Hashed (Set New)' }}</code>
+                            <code class="text-dark bg-white border px-1.5 py-0.5 rounded fs-8" id="inspPasswordDisplay">{{ !empty($firstUser['visible_password']) ? $firstUser['visible_password'] : 'Not captured (Set below)' }}</code>
                             <button type="button" class="btn btn-sm btn-light border py-0 px-1.5 fs-8 {{ empty($firstUser['visible_password']) ? 'd-none' : '' }}" id="inspPasswordToggleBtn" onclick="toggleInspPasswordVisibility()" title="Show/Hide Password">
-                                <i class="fa-regular fa-eye"></i>
+                                <i class="fa-regular fa-eye-slash"></i>
                             </button>
                             <button type="button" class="btn btn-sm btn-light border py-0 px-1.5 fs-8 {{ empty($firstUser['visible_password']) ? 'd-none' : '' }}" id="inspPasswordCopyBtn" onclick="copyInspPassword()" title="Copy Password">
                                 <i class="fa-regular fa-copy"></i>
@@ -1336,6 +1336,91 @@
 </div>
 
 <!-- ============================================== -->
+<!-- VIEW FULL USER / SELLER DETAILS MODAL          -->
+<!-- ============================================== -->
+<div class="modal fade" id="viewUserDetailsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header bg-primary text-white p-3 px-4">
+                <div class="d-flex align-items-center gap-3">
+                    <img id="vdAvatar" src="" alt="Avatar" class="rounded-circle border border-2 border-white object-fit-cover" style="width: 44px; height: 44px;">
+                    <div>
+                        <h5 class="modal-title fw-bold fs-6 mb-0" id="vdName">Member Details</h5>
+                        <div class="small text-white-50" id="vdSubtitle">-</div>
+                    </div>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="border rounded-3 p-3 bg-light h-100 small">
+                            <div class="fw-bold text-dark mb-2"><i class="fa-regular fa-id-badge text-primary me-1"></i> Member Information</div>
+                            <div class="mb-1"><span class="text-muted">Full Name:</span> <strong class="text-dark" id="vdFullName">-</strong></div>
+                            <div class="mb-1"><span class="text-muted">Member ID:</span> <strong class="text-dark font-monospace" id="vdCode">-</strong></div>
+                            <div class="mb-1"><span class="text-muted">Role / Type:</span> <strong class="text-primary" id="vdRoleType">-</strong></div>
+                            <div class="mb-1"><span class="text-muted">Status:</span> <strong id="vdStatus">-</strong></div>
+                            <div class="mb-1"><span class="text-muted">Phone:</span> <strong class="text-dark" id="vdPhone">-</strong></div>
+                            <div class="mb-1"><span class="text-muted">Location:</span> <strong class="text-dark" id="vdLocation">-</strong></div>
+                            <div><span class="text-muted">Joined:</span> <strong class="text-dark" id="vdJoined">-</strong></div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="border rounded-3 p-3 bg-light h-100 small">
+                            <div class="fw-bold text-dark mb-2"><i class="fa-solid fa-key text-warning me-1"></i> Login Credentials &amp; Password</div>
+                            <div class="mb-2"><span class="text-muted">Login Email:</span> <strong class="text-dark text-break" id="vdEmail">-</strong></div>
+                            <div class="mb-2">
+                                <span class="text-muted d-block mb-1">Password:</span>
+                                <div class="d-flex align-items-center gap-2 flex-wrap">
+                                    <code class="bg-white border px-2 py-1 rounded text-dark fw-bold" id="vdPasswordText">-</code>
+                                    <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 d-none" id="vdCopyPwdBtn" onclick="copyVdPassword()"><i class="fa-regular fa-copy me-1"></i>Copy</button>
+                                </div>
+                            </div>
+                            <div class="pt-2 mt-2 border-top">
+                                <label class="form-label fw-semibold text-dark mb-1" style="font-size: 0.74rem;">Set / Reset Login Password</label>
+                                <div class="d-flex gap-2">
+                                    <input type="text" id="vdNewPasswordInput" class="form-control form-control-sm" placeholder="Enter new password (min 6 chars)">
+                                    <button type="button" class="btn btn-sm btn-primary fw-semibold text-nowrap" id="btnVdSavePassword" onclick="saveVdPassword()">Update</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="vdSellerBox" class="mt-3 border rounded-3 p-3 bg-white d-none small">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                        <div class="fw-bold text-dark"><i class="fa-solid fa-store text-success me-1"></i> Complete Seller Business Details</div>
+                        <a href="#" id="vdDossierLink" class="btn btn-sm btn-outline-primary fw-semibold py-0 px-2">Open Full Seller Dossier &rarr;</a>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-md-6"><span class="text-muted">Business Name:</span> <strong class="text-dark" id="vdBizName">-</strong></div>
+                        <div class="col-md-6"><span class="text-muted">Seller Code:</span> <strong class="text-dark font-monospace" id="vdSellerCode">-</strong></div>
+                        <div class="col-md-6"><span class="text-muted">Account Type:</span> <strong class="text-dark" id="vdAccType">-</strong></div>
+                        <div class="col-md-6"><span class="text-muted">Verification:</span> <strong class="text-dark" id="vdVerification">-</strong></div>
+                        <div class="col-md-6"><span class="text-muted">Business Email:</span> <strong class="text-dark text-break" id="vdBizEmail">-</strong></div>
+                        <div class="col-md-6"><span class="text-muted">Business Phone:</span> <strong class="text-dark" id="vdBizPhone">-</strong></div>
+                        <div class="col-md-6"><span class="text-muted">Website:</span> <strong class="text-dark text-break" id="vdWebsite">-</strong></div>
+                        <div class="col-md-6"><span class="text-muted">Catalog:</span> <strong class="text-dark" id="vdCatalog">-</strong></div>
+                        <div class="col-12"><span class="text-muted">Address:</span> <strong class="text-dark" id="vdAddress">-</strong></div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer bg-light p-3 d-flex justify-content-between">
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-sm btn-outline-info fw-semibold" onclick="bootstrap.Modal.getOrCreateInstance(document.getElementById('viewUserDetailsModal')).hide(); openEditUserModalById(window.currentInspectedUser?.id);">
+                        <i class="fa-regular fa-pen-to-square me-1"></i> Edit Member
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-success fw-semibold" onclick="bootstrap.Modal.getOrCreateInstance(document.getElementById('viewUserDetailsModal')).hide(); openSendMessageModalById(window.currentInspectedUser?.id);">
+                        <i class="fa-regular fa-message me-1"></i> Send Message
+                    </button>
+                </div>
+                <button type="button" class="btn btn-sm btn-secondary px-3" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================== -->
 <!-- SEND MESSAGE MODAL                             -->
 <!-- ============================================== -->
 <div class="modal fade" id="sendMessageModal" tabindex="-1" aria-hidden="true">
@@ -1373,7 +1458,134 @@
 
 @section('scripts')
 <script>
+    window.usersDataMap = @json($usersById ?? []);
     window.currentInspectedUser = @json($firstUser);
+    window.inspPasswordRevealed = true;
+
+    function getUserById(userId) {
+        if (!userId) return null;
+        return window.usersDataMap[userId] || window.usersDataMap[String(userId)] || (window.currentInspectedUser && String(window.currentInspectedUser.id) === String(userId) ? window.currentInspectedUser : null);
+    }
+
+    function inspectUserById(userId, rowElem) {
+        const u = getUserById(userId);
+        if (u) inspectUser(u, rowElem || document.getElementById('rowUser_' + userId));
+    }
+
+    function openEditUserModalById(userId) {
+        const u = getUserById(userId);
+        if (u) openEditUserModal(u);
+    }
+
+    function openSendMessageModalById(userId) {
+        const u = getUserById(userId);
+        if (u) openSendMessageModal(u);
+    }
+
+    function toggleBlockUserById(userId) {
+        const u = getUserById(userId);
+        if (u) toggleBlockUser(u);
+    }
+
+    function openViewDetailsModalById(userId) {
+        const u = getUserById(userId);
+        if (!u) return;
+        inspectUser(u, document.getElementById('rowUser_' + userId));
+
+        document.getElementById('vdAvatar').src = u.avatar || '';
+        document.getElementById('vdName').textContent = u.name || 'Member';
+        document.getElementById('vdSubtitle').textContent = `${u.type || 'Member'} • ID: ${u.code || ''}`;
+        document.getElementById('vdFullName').textContent = u.name || '-';
+        document.getElementById('vdCode').textContent = u.code || '-';
+        document.getElementById('vdRoleType').textContent = `${u.type || '-'} (${u.role || 'user'})`;
+        document.getElementById('vdStatus').textContent = u.status || 'Active';
+        document.getElementById('vdPhone').textContent = u.phone || 'N/A';
+        document.getElementById('vdLocation').textContent = u.location || '-';
+        document.getElementById('vdJoined').textContent = `${u.joined_date || '-'} (${u.joined_ago || ''})`;
+        document.getElementById('vdEmail').textContent = u.email || '-';
+        document.getElementById('vdNewPasswordInput').value = '';
+
+        const pwdText = document.getElementById('vdPasswordText');
+        const copyBtn = document.getElementById('vdCopyPwdBtn');
+        if (u.visible_password) {
+            pwdText.textContent = u.visible_password;
+            if (copyBtn) copyBtn.classList.remove('d-none');
+        } else {
+            pwdText.textContent = 'Not captured (legacy hash — set new password below)';
+            if (copyBtn) copyBtn.classList.add('d-none');
+        }
+
+        const sellerBox = document.getElementById('vdSellerBox');
+        if (sellerBox) {
+            if (u.seller_id) {
+                sellerBox.classList.remove('d-none');
+                document.getElementById('vdDossierLink').href = `{{ url('admin/sellers') }}/${u.seller_id}`;
+                document.getElementById('vdBizName').textContent = u.business_name || u.name || '-';
+                document.getElementById('vdSellerCode').textContent = u.seller_code || u.code || '-';
+                document.getElementById('vdAccType').textContent = u.account_type || '-';
+                document.getElementById('vdVerification').textContent = u.verification_status || '-';
+                document.getElementById('vdBizEmail').textContent = u.business_email || u.email || '-';
+                document.getElementById('vdBizPhone').textContent = u.business_phone || u.phone || '-';
+                document.getElementById('vdWebsite').textContent = u.website || 'Not provided';
+                document.getElementById('vdCatalog').textContent = `${u.courses_count || 0} Courses • ${u.services_count || 0} Services • ${u.products_count || 0} Products • ${u.listings_count || 0} Listings`;
+                document.getElementById('vdAddress').textContent = u.address || u.location || '-';
+            } else {
+                sellerBox.classList.add('d-none');
+            }
+        }
+
+        const modalEl = document.getElementById('viewUserDetailsModal');
+        if (modalEl) bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    }
+
+    function copyVdPassword() {
+        const u = window.currentInspectedUser;
+        if (!u || !u.visible_password) return;
+        navigator.clipboard?.writeText(u.visible_password);
+        const btn = document.getElementById('vdCopyPwdBtn');
+        if (btn) {
+            btn.innerHTML = '<i class="fa-solid fa-check text-success me-1"></i>Copied';
+            setTimeout(() => { btn.innerHTML = '<i class="fa-regular fa-copy me-1"></i>Copy'; }, 1500);
+        }
+    }
+
+    async function saveVdPassword() {
+        const u = window.currentInspectedUser;
+        const input = document.getElementById('vdNewPasswordInput');
+        if (!u || !u.id || !input) return;
+        const newPass = input.value.trim();
+        if (newPass.length < 6) {
+            alert('Password must be at least 6 characters.');
+            input.focus();
+            return;
+        }
+        const btn = document.getElementById('btnVdSavePassword');
+        if (btn) btn.disabled = true;
+        try {
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const res = await fetch(`{{ url('admin/users') }}/${u.id}/password`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
+                body: JSON.stringify({ password: newPass })
+            });
+            const data = await res.json();
+            if (res.ok && data.success) {
+                u.visible_password = data.visible_password || newPass;
+                if (window.usersDataMap[u.id]) window.usersDataMap[u.id].visible_password = u.visible_password;
+                document.getElementById('vdPasswordText').textContent = u.visible_password;
+                document.getElementById('vdCopyPwdBtn')?.classList.remove('d-none');
+                window.inspPasswordRevealed = true;
+                renderInspPasswordField(u.visible_password);
+                input.value = '';
+            } else {
+                alert(data.message || 'Failed to update password.');
+            }
+        } catch (err) {
+            alert('Network error while updating password.');
+        } finally {
+            if (btn) btn.disabled = false;
+        }
+    }
 
     // Switch between the 5 Inspector Tabs
     function switchInspectorTab(tabName, linkElem) {
@@ -1441,7 +1653,7 @@
         document.getElementById('inspGender').innerText = u.gender || 'Unspecified';
 
         // Credentials & Password display
-        window.inspPasswordRevealed = false;
+        window.inspPasswordRevealed = true;
         const credEmailEl = document.getElementById('inspCredEmail');
         if (credEmailEl) credEmailEl.innerText = u.email || '-';
         renderInspPasswordField(u.visible_password || '');
@@ -1746,10 +1958,13 @@
 
         if (plainPassword) {
             displayEl.textContent = window.inspPasswordRevealed ? plainPassword : '••••••••';
-            if (toggleBtn) toggleBtn.classList.remove('d-none');
+            if (toggleBtn) {
+                toggleBtn.classList.remove('d-none');
+                toggleBtn.innerHTML = window.inspPasswordRevealed ? '<i class="fa-regular fa-eye-slash"></i>' : '<i class="fa-regular fa-eye"></i>';
+            }
             if (copyBtn) copyBtn.classList.remove('d-none');
         } else {
-            displayEl.textContent = 'Hashed (Set New)';
+            displayEl.textContent = 'Not captured (Set below)';
             if (toggleBtn) toggleBtn.classList.add('d-none');
             if (copyBtn) copyBtn.classList.add('d-none');
         }

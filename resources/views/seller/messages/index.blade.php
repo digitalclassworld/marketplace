@@ -27,7 +27,7 @@
             height: auto;
         }
         .chat-sidebar-column {
-            display: none;
+            max-height: 290px;
         }
     }
 
@@ -442,31 +442,6 @@
 
 @section('content')
 <div class="position-relative">
-    <!-- Floating Notification Pills Matching Design -->
-    <div class="notification-floating-toast d-none d-xl-flex">
-        <div class="toast-mini-pill">
-            <span class="text-warning">🔔</span>
-            <div>
-                <span class="fw-bold">New message from Rimsha Khan</span>
-                <span class="text-muted ms-1" style="font-size: 0.68rem;">• 2m ago</span>
-            </div>
-        </div>
-        <div class="toast-mini-pill">
-            <span class="text-primary">📦</span>
-            <div>
-                <span class="fw-bold">New order received</span>
-                <span class="text-muted ms-1" style="font-size: 0.68rem;">• 12m ago</span>
-            </div>
-        </div>
-        <div class="toast-mini-pill">
-            <span class="text-success">💳</span>
-            <div>
-                <span class="fw-bold">Payment received ₹2,999</span>
-                <span class="text-muted ms-1" style="font-size: 0.68rem;">• 1h ago</span>
-            </div>
-        </div>
-    </div>
-
     <!-- Header Section -->
     <div class="d-flex justify-content-between align-items-center mb-3">
         <div>
@@ -560,11 +535,13 @@
                                 {{ $activeConversation->subject_title }}
                             </div>
                             <div class="text-secondary small d-flex align-items-center gap-2 mt-1">
-                                <span>{{ $activeConversation->subject_type }}</span>
-                                <span>•</span>
-                                <span class="text-success fw-medium">
-                                    <span class="chat-header-status-dot"></span>Online • 2m ago
-                                </span>
+                                <span>{{ $activeConversation->subject_type ?: 'Direct Message' }}</span>
+                                @if($activeConversation->last_message_at)
+                                    <span>&bull;</span>
+                                    <span class="text-success fw-medium">
+                                        <span class="chat-header-status-dot"></span>Active &bull; {{ $activeConversation->last_message_at->diffForHumans() }}
+                                    </span>
+                                @endif
                             </div>
                         </div>
                     </div>
@@ -587,11 +564,11 @@
                     <!-- Date Divider -->
                     <div class="chat-date-divider">
                         <span class="chat-date-pill">
-                            {{ $activeConversation->active_since ? $activeConversation->active_since->format('M d, Y') : 'Oct 31, 2026' }}
+                            {{ $activeConversation->active_since ? $activeConversation->active_since->format('M d, Y') : ($activeConversation->created_at ? $activeConversation->created_at->format('M d, Y') : now()->format('M d, Y')) }}
                         </span>
                     </div>
 
-                    @foreach($messages as $msg)
+                    @forelse($messages as $msg)
                         @if($msg->sender_type === 'seller')
                             <!-- Outgoing Message (Seller) -->
                             <div class="chat-msg-row-outgoing">
@@ -605,7 +582,7 @@
                                         </div>
                                     @endif
                                     <div class="chat-meta">
-                                        <span>{{ $msg->created_at->format('g:i A') }}</span>
+                                        <span>{{ $msg->created_at ? $msg->created_at->format('g:i A') : '' }}</span>
                                         <i class="fa-solid fa-check-double ms-1" style="font-size: 0.7rem;"></i>
                                     </div>
                                 </div>
@@ -613,9 +590,9 @@
                         @elseif($msg->sender_type === 'admin')
                             <!-- Admin System / Moderator Message -->
                             <div class="chat-bubble-admin">
-                                <div class="fw-bold mb-1"><i class="fa-solid fa-shield-halved me-1"></i> Official Administrator Notice</div>
-                                <div>{{ $msg->message }}</div>
-                                <div class="small text-muted mt-1">{{ $msg->created_at->format('M d, g:i A') }}</div>
+                                <div class="fw-bold mb-1"><i class="fa-solid fa-shield-halved me-1"></i> {{ $msg->sender_name ?: 'Super Admin' }}</div>
+                                <div style="white-space: pre-line;">{{ $msg->message }}</div>
+                                <div class="small text-muted mt-1">{{ $msg->created_at ? $msg->created_at->format('M d, g:i A') : '' }}</div>
                             </div>
                         @else
                             <!-- Incoming Message (Customer) -->
@@ -625,12 +602,14 @@
                                 <div class="chat-bubble-incoming">
                                     <div style="white-space: pre-line;">{{ $msg->message }}</div>
                                     <div class="chat-meta">
-                                        <span>{{ $msg->created_at->format('g:i A') }}</span>
+                                        <span>{{ $msg->created_at ? $msg->created_at->format('g:i A') : '' }}</span>
                                     </div>
                                 </div>
                             </div>
                         @endif
-                    @endforeach
+                    @empty
+                        <div class="text-center text-muted small py-4">No messages in this conversation yet. Send a reply below.</div>
+                    @endforelse
                 </div>
 
                 <!-- Input Footer Bar -->
@@ -691,11 +670,11 @@
                         </div>
                         <div class="d-flex align-items-center gap-2 mb-2">
                             <i class="fa-solid fa-phone text-muted" style="width: 16px;"></i>
-                            <span>{{ $activeConversation->customer_phone ?? '+91 98765 43210' }}</span>
+                            <span>{{ $activeConversation->customer_phone ?: 'Not provided' }}</span>
                         </div>
                         <div class="d-flex align-items-center gap-2 mb-2">
                             <i class="fa-solid fa-location-dot text-muted" style="width: 16px;"></i>
-                            <span>{{ $activeConversation->customer_city ?? 'Ahmedabad, Gujarat' }}</span>
+                            <span>{{ $activeConversation->customer_city ?: 'Not provided' }}</span>
                         </div>
                         <div class="d-flex align-items-start gap-2 mb-3">
                             <i class="fa-solid fa-tag text-muted mt-1" style="width: 16px;"></i>
@@ -755,14 +734,14 @@
                     <div class="d-flex justify-content-between align-items-center mb-2 small">
                         <span class="text-secondary">Active Since</span>
                         <span class="fw-medium text-dark">
-                            {{ $activeConversation->active_since ? $activeConversation->active_since->format('M d, Y') : 'Oct 31, 2026' }}
+                            {{ $activeConversation->active_since ? $activeConversation->active_since->format('M d, Y') : ($activeConversation->created_at ? $activeConversation->created_at->format('M d, Y') : '-') }}
                         </span>
                     </div>
 
                     <div class="d-flex justify-content-between align-items-center mb-2 small">
                         <span class="text-secondary">Last Message</span>
                         <span class="fw-medium text-dark">
-                            {{ $activeConversation->last_message_at ? $activeConversation->last_message_at->format('g:i A') : '10:24 AM' }}
+                            {{ $activeConversation->last_message_at ? $activeConversation->last_message_at->format('g:i A') : '-' }}
                         </span>
                     </div>
 
@@ -813,13 +792,13 @@
                             <div class="col-4 text-secondary">Email:</div>
                             <div class="col-8 fw-medium">{{ $activeConversation->customer_email }}</div>
                             <div class="col-4 text-secondary">Phone:</div>
-                            <div class="col-8 fw-medium">{{ $activeConversation->customer_phone ?? '+91 98765 43210' }}</div>
+                            <div class="col-8 fw-medium">{{ $activeConversation->customer_phone ?: 'Not provided' }}</div>
                             <div class="col-4 text-secondary">City:</div>
-                            <div class="col-8 fw-medium">{{ $activeConversation->customer_city ?? 'Ahmedabad, Gujarat' }}</div>
+                            <div class="col-8 fw-medium">{{ $activeConversation->customer_city ?: 'Not provided' }}</div>
                             <div class="col-4 text-secondary">Interests:</div>
                             <div class="col-8 fw-medium">{{ $activeConversation->subject_title }}</div>
                             <div class="col-4 text-secondary">Total Orders:</div>
-                            <div class="col-8 fw-medium">3 Purchases (₹7,497)</div>
+                            <div class="col-8 fw-medium">{{ ($customerStats['orders_count'] ?? 0) }} Orders (₹{{ number_format((float)($customerStats['total_spent'] ?? 0), 2) }})</div>
                         </div>
                     </div>
                 @endif

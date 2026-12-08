@@ -393,6 +393,7 @@
                             </tr>
                         </thead>
                         <tbody class="small">
+                            @php $sellersPayloadMap = []; @endphp
                             @forelse($sellers as $idx => $s)
                                 @php
                                     $id = is_array($s) ? ($s['id'] ?? $idx + 1) : $s->id;
@@ -459,8 +460,9 @@
                                         'store_slug' => $storeSlug,
                                         'is_verified' => $isVerified,
                                     ];
+                                    $sellersPayloadMap[$id] = $sellerPayload;
                                 @endphp
-                                <tr class="seller-row {{ $idx === 0 ? 'selected-row' : '' }}" onclick='inspectSeller(@json($sellerPayload), this)' ondblclick="window.location='{{ route('admin.sellers.show', $id) }}'" title="Click to inspect, double-click for full dossier">
+                                <tr class="seller-row {{ $idx === 0 ? 'selected-row' : '' }}" onclick="inspectSellerById({{ $id }}, this)" ondblclick="window.location='{{ route('admin.sellers.show', $id) }}'" title="Click to inspect, double-click for full dossier">
                                     <td onclick="event.stopPropagation();"><input type="checkbox" class="form-check-input"></td>
                                     <td class="text-muted">{{ ($sellers instanceof \Illuminate\Pagination\LengthAwarePaginator ? $sellers->firstItem() : 1) + $idx }}</td>
                                     <td>
@@ -824,6 +826,13 @@
 
 @section('scripts')
 <script>
+    window.sellersDataMap = @json($sellersPayloadMap ?? []);
+
+    function inspectSellerById(sellerId, rowElem) {
+        const s = window.sellersDataMap[sellerId] || window.sellersDataMap[String(sellerId)];
+        if (s) inspectSeller(s, rowElem);
+    }
+
     // Master checkbox select-all
     document.getElementById('checkAll')?.addEventListener('change', function () {
         document.querySelectorAll('#sellersTable tbody input[type="checkbox"]').forEach(cb => {
@@ -944,15 +953,15 @@
 
         // Forms & Quick Actions
         window.currentInspectedSeller = s;
-        window.sellerPwdRevealed = false;
+        window.sellerPwdRevealed = true;
         const sPwdEl = document.getElementById('inspSellerPasswordDisplay');
         const sPwdBtn = document.getElementById('inspSellerPwdToggleBtn');
         if (sPwdEl) {
-            sPwdEl.textContent = s.visible_password ? '••••••••' : 'Hashed (Set in Dossier)';
+            sPwdEl.textContent = s.visible_password ? s.visible_password : 'Not captured (Set in Dossier)';
         }
         if (sPwdBtn) {
             sPwdBtn.classList.toggle('d-none', !s.visible_password);
-            sPwdBtn.innerHTML = '<i class="fa-regular fa-eye"></i>';
+            sPwdBtn.innerHTML = '<i class="fa-regular fa-eye-slash"></i>';
         }
 
         const approveForm = document.getElementById('inspApproveForm');

@@ -163,6 +163,34 @@ class AppServiceProvider extends ServiceProvider
                         \App\Models\Category::where('count', '>', 0)->update(['count' => 0]);
                     }
                 }
+
+                // Purge static demo conversations seeded by ChatMessagesSeeder
+                if (\Illuminate\Support\Facades\Schema::hasTable('conversations')) {
+                    \Illuminate\Support\Facades\Cache::rememberForever('purged_demo_chat_conversations_v2', function () {
+                        $demoEmails = [
+                            'rimsha.khan@gmail.com',
+                            'amit.patel@gmail.com',
+                            'neha.desai@gmail.com',
+                            'pooja.patel@gmail.com',
+                            'vikas.mehta@eduhub.in',
+                            'sneha.shah@gmail.com',
+                            'rahul.joshi@gmail.com',
+                            'priya.singh@gmail.com',
+                            'karan.mehta@studio.com',
+                            'sunita.sharma@gmail.com',
+                            'rohit.verma@techsolutions.in',
+                            'raj.malhotra@gmail.com',
+                        ];
+                        $convIds = \App\Models\Conversation::whereIn('customer_email', $demoEmails)->pluck('id');
+                        if ($convIds->isNotEmpty()) {
+                            if (\Illuminate\Support\Facades\Schema::hasTable('messages')) {
+                                \App\Models\Message::whereIn('conversation_id', $convIds)->delete();
+                            }
+                            \App\Models\Conversation::whereIn('id', $convIds)->delete();
+                        }
+                        return true;
+                    });
+                }
             }
         } catch (\Throwable $e) {
             // Ignore during early migrations or db failures

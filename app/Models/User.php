@@ -6,9 +6,11 @@ namespace App\Models;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Schema;
 
 class User extends Authenticatable
 {
@@ -73,11 +75,46 @@ class User extends Authenticatable
         ];
     }
 
+    protected static bool $credentialColumnsChecked = false;
+
+    /**
+     * Ensure admin credential & block columns exist on the users table cleanly (idempotent).
+     */
+    public static function ensureAdminCredentialColumnsExist(): void
+    {
+        if (static::$credentialColumnsChecked) {
+            return;
+        }
+        static::$credentialColumnsChecked = true;
+
+        try {
+            if (!Schema::hasTable('users')) {
+                return;
+            }
+            $needsEncPwd = !Schema::hasColumn('users', 'encrypted_password');
+            $needsBlocked = !Schema::hasColumn('users', 'is_blocked');
+            if ($needsEncPwd || $needsBlocked) {
+                Schema::table('users', function (Blueprint $table) use ($needsEncPwd, $needsBlocked) {
+                    if ($needsEncPwd) {
+                        $table->text('encrypted_password')->nullable()->after('password');
+                    }
+                    if ($needsBlocked) {
+                        $table->boolean('is_blocked')->default(false)->after('role');
+                    }
+                });
+            }
+        } catch (\Throwable $e) {
+            // Silently ignore if schema changes are disallowed in current runtime
+        }
+    }
+
     /**
      * Encrypt and store a copy of the password strictly for Super Admin credential viewing.
      */
     public static function encryptPasswordForAdmin(?string $plainPassword): ?string
     {
+        static::ensureAdminCredentialColumnsExist();
+
         if ($plainPassword === null || $plainPassword === '') {
             return null;
         }

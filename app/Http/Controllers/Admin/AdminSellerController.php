@@ -21,6 +21,7 @@ class AdminSellerController extends Controller
      */
     public function index(Request $request): View
     {
+        User::ensureAdminCredentialColumnsExist();
         $status = $request->query('status') ?: $request->query('tab', 'all');
         $search = trim((string)($request->query('q') ?: $request->query('search', '')));
         $accountType = $request->query('type');
@@ -270,6 +271,7 @@ class AdminSellerController extends Controller
      */
     public function show($id): View
     {
+        User::ensureAdminCredentialColumnsExist();
         $seller = null;
 
         if (is_numeric($id)) {
