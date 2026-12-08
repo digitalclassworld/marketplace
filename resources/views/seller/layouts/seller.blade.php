@@ -493,12 +493,12 @@
                             </a>
                         </li>
                         <li class="py-1">
-                            <a href="#" class="text-decoration-none d-flex align-items-center gap-2 small text-secondary" style="font-size: 0.775rem;" onclick="notifyComingSoon('My Inquiries'); return false;">
+                            <a href="{{ route('seller.listings.inquiries') }}" class="text-decoration-none d-flex align-items-center gap-2 small {{ request()->routeIs('seller.listings.inquiries') ? 'text-white fw-bold' : 'text-secondary' }}" style="font-size: 0.775rem;">
                                 <span style="font-size: 0.7rem;">•</span> My Inquiries
                             </a>
                         </li>
                         <li class="py-1">
-                            <a href="#" class="text-decoration-none d-flex align-items-center gap-2 small text-secondary" style="font-size: 0.775rem;" onclick="notifyComingSoon('Listing Reviews'); return false;">
+                            <a href="{{ route('seller.listings.reviews') }}" class="text-decoration-none d-flex align-items-center gap-2 small {{ request()->routeIs('seller.listings.reviews') ? 'text-white fw-bold' : 'text-secondary' }}" style="font-size: 0.775rem;">
                                 <span style="font-size: 0.7rem;">•</span> Reviews
                             </a>
                         </li>
@@ -558,9 +558,9 @@
 
             <!-- 8. Earnings & Payouts -->
             <li class="dc-menu-item">
-                <a href="#" class="dc-menu-link" onclick="notifyComingSoon('Earnings & Payouts'); return false;">
+                <a href="{{ route('seller.earnings.index') }}" class="dc-menu-link {{ request()->routeIs('seller.earnings.*') ? 'active' : '' }}">
                     <i class="fa-solid fa-wallet menu-icon"></i>
-                    <span>Earnings & Payouts</span>
+                    <span>Earnings &amp; Payouts</span>
                 </a>
             </li>
 
@@ -579,7 +579,7 @@
 
             <!-- 10. Customers -->
             <li class="dc-menu-item">
-                <a href="#" class="dc-menu-link" onclick="notifyComingSoon('Customer Management'); return false;">
+                <a href="{{ route('seller.customers.index') }}" class="dc-menu-link {{ request()->routeIs('seller.customers.*') ? 'active' : '' }}">
                     <i class="fa-solid fa-users menu-icon"></i>
                     <span>Customers</span>
                 </a>
@@ -587,9 +587,9 @@
 
             <!-- 10. Reviews & Ratings -->
             <li class="dc-menu-item">
-                <a href="#" class="dc-menu-link" onclick="notifyComingSoon('Customer Reviews'); return false;">
+                <a href="{{ route('seller.reviews.index') }}" class="dc-menu-link {{ request()->routeIs('seller.reviews.*') ? 'active' : '' }}">
                     <i class="fa-solid fa-star menu-icon"></i>
-                    <span>Reviews & Ratings</span>
+                    <span>Reviews &amp; Ratings</span>
                 </a>
             </li>
 
@@ -630,7 +630,7 @@
 
             <!-- 12. Analytics -->
             <li class="dc-menu-item">
-                <a href="#" class="dc-menu-link" onclick="notifyComingSoon('Store Analytics'); return false;">
+                <a href="{{ route('seller.analytics.index') }}" class="dc-menu-link {{ request()->routeIs('seller.analytics.*') ? 'active' : '' }}">
                     <i class="fa-solid fa-chart-line menu-icon"></i>
                     <span>Analytics</span>
                 </a>

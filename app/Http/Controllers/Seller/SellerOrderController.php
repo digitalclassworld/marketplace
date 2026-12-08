@@ -60,21 +60,54 @@ class SellerOrderController extends Controller
 
         // Calculate real summary statistics from database
         $baseQuery = $seller ? $seller->orders() : Order::query();
-        $dbCount = (clone $baseQuery)->count();
-        $realRevenue = (clone $baseQuery)->where('status', '!=', 'cancelled')->sum('amount');
-        $realPending = (clone $baseQuery)->whereIn('status', ['in_progress', 'processing'])->count();
-        $realCompleted = (clone $baseQuery)->whereIn('status', ['completed', 'delivered'])->count();
+        $allOrdersForKpi = (clone $baseQuery)->latest('placed_at')->latest('id')->get();
+        $dbCount = $allOrdersForKpi->count();
+        $realRevenue = $allOrdersForKpi->where('status', '!=', 'cancelled')->sum('amount');
+        $pendingCollection = $allOrdersForKpi->whereIn('status', ['in_progress', 'processing'])->values();
+        $completedCollection = $allOrdersForKpi->whereIn('status', ['completed', 'delivered'])->values();
+        $revenueCollection = $allOrdersForKpi->where('status', '!=', 'cancelled')->values();
+
+        $realPending = $pendingCollection->count();
+        $realCompleted = $completedCollection->count();
+        $thisMonthCount = $allOrdersForKpi->filter(fn($o) => $o->placed_at && $o->placed_at->gte(now()->startOfMonth()))->count();
+        $completionPct = $dbCount > 0 ? round(($realCompleted / $dbCount) * 100) : 0;
 
         $stats = [
             'total_orders'     => $dbCount,
             'total_revenue'    => (int) $realRevenue,
             'pending_orders'   => $realPending,
             'completed_orders' => $realCompleted,
+            'this_month_orders'=> $thisMonthCount,
+            'completion_pct'   => $completionPct,
+            'net_earnings'     => (int) round($realRevenue * 0.85),
             'tab_all'          => $dbCount,
-            'tab_courses'      => (clone $baseQuery)->where('order_type', 'Course')->count(),
-            'tab_services'     => (clone $baseQuery)->where('order_type', 'Service')->count(),
-            'tab_products'     => (clone $baseQuery)->where('order_type', 'Product')->count(),
-            'tab_business'     => (clone $baseQuery)->where('order_type', 'Business')->count(),
+            'tab_courses'      => $allOrdersForKpi->where('order_type', 'Course')->count(),
+            'tab_services'     => $allOrdersForKpi->where('order_type', 'Service')->count(),
+            'tab_products'     => $allOrdersForKpi->where('order_type', 'Product')->count(),
+            'tab_business'     => $allOrdersForKpi->where('order_type', 'Business')->count(),
+        ];
+
+        $mapOrderPopup = static function ($o): array {
+            return [
+                'id'            => $o->id,
+                'order_number'  => $o->order_number,
+                'customer_name' => $o->customer_name,
+                'customer_city' => $o->customer_city ?: '-',
+                'order_type'    => $o->order_type,
+                'item_title'    => $o->item_title,
+                'amount'        => (float) $o->amount,
+                'net_amount'    => round(((float) $o->amount) * 0.85, 2),
+                'status'        => $o->status,
+                'placed_date'   => $o->placed_at ? $o->placed_at->format('d M Y, h:i A') : '',
+                'raw'           => $o->toArray(),
+            ];
+        };
+
+        $kpiPopupsData = [
+            'all'       => $allOrdersForKpi->map($mapOrderPopup)->values()->all(),
+            'revenue'   => $revenueCollection->map($mapOrderPopup)->values()->all(),
+            'pending'   => $pendingCollection->map($mapOrderPopup)->values()->all(),
+            'completed' => $completedCollection->map($mapOrderPopup)->values()->all(),
         ];
 
         // Active selected order for drawer preview (defaults to first order in list)
@@ -83,6 +116,7 @@ class SellerOrderController extends Controller
         return view('seller.orders.index', [
             'orders'        => $orders,
             'stats'         => $stats,
+            'kpiPopupsData' => $kpiPopupsData,
             'currentTab'    => $currentTab,
             'selectedOrder' => $selectedOrder,
             'seller'        => $seller,

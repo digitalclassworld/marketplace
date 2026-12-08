@@ -34,15 +34,19 @@ use App\Http\Controllers\CartController;
 use App\Http\Controllers\CertificateController;
 use App\Http\Controllers\CouponController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\Seller\SellerAnalyticsController;
 use App\Http\Controllers\Seller\SellerBusinessListingController;
 use App\Http\Controllers\Seller\SellerCourseController;
+use App\Http\Controllers\Seller\SellerCustomerController;
 use App\Http\Controllers\Seller\SellerDashboardController;
+use App\Http\Controllers\Seller\SellerEarningController;
 use App\Http\Controllers\Seller\SellerMediaController;
 use App\Http\Controllers\Seller\SellerMessageController;
 use App\Http\Controllers\Seller\SellerOrderController;
 use App\Http\Controllers\Seller\SellerProductController;
 use App\Http\Controllers\Seller\SellerProfileController;
 use App\Http\Controllers\Seller\SellerPromotionController;
+use App\Http\Controllers\Seller\SellerReviewController;
 use App\Http\Controllers\Seller\SellerServiceController;
 use Illuminate\Support\Facades\Route;
 
@@ -228,12 +232,32 @@ Route::prefix('seller')->name('seller.')->middleware(['auth', 'seller'])->group(
     Route::get('/services', [SellerServiceController::class, 'index'])->name('services.index');
     Route::get('/products', [SellerProductController::class, 'index'])->name('products.index');
     Route::get('/listings', [SellerBusinessListingController::class, 'index'])->name('listings.index');
+    Route::get('/listings/inquiries', [SellerBusinessListingController::class, 'inquiries'])->name('listings.inquiries');
+    Route::post('/listings/inquiries/reply', [SellerBusinessListingController::class, 'startInquiryChat'])->name('listings.inquiries.reply');
+    Route::get('/listings/reviews', [SellerBusinessListingController::class, 'reviews'])->name('listings.reviews');
 
     // Orders Management
     Route::get('/orders', [SellerOrderController::class, 'index'])->name('orders.index');
     Route::post('/orders/simulate', [SellerOrderController::class, 'simulatePurchase'])->name('orders.simulate');
     Route::get('/orders/export', [SellerOrderController::class, 'export'])->name('orders.export');
     Route::get('/orders/{id}', [SellerOrderController::class, 'show'])->name('orders.show');
+
+    // Earnings & Payouts
+    Route::get('/earnings', [SellerEarningController::class, 'index'])->name('earnings.index');
+    Route::post('/earnings/withdraw', [SellerEarningController::class, 'requestWithdrawal'])->name('earnings.withdraw');
+    Route::post('/earnings/settings', [SellerEarningController::class, 'saveSettings'])->name('earnings.settings');
+    Route::get('/earnings/export', [SellerEarningController::class, 'export'])->name('earnings.export');
+
+    // Customers Management
+    Route::get('/customers', [SellerCustomerController::class, 'index'])->name('customers.index');
+    Route::post('/customers/message', [SellerCustomerController::class, 'sendMessage'])->name('customers.message');
+
+    // Reviews & Ratings
+    Route::get('/reviews', [SellerReviewController::class, 'index'])->name('reviews.index');
+    Route::post('/reviews/{review}/reply', [SellerReviewController::class, 'reply'])->name('reviews.reply');
+
+    // Store Analytics
+    Route::get('/analytics', [SellerAnalyticsController::class, 'index'])->name('analytics.index');
 
     // Customer Messages & Chat
     Route::get('/messages', [SellerMessageController::class, 'index'])->name('messages.index');

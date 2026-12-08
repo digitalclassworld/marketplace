@@ -98,14 +98,14 @@ class SellerAuthController extends Controller
         }
 
         // 3. Validate user existence and password (supporting native bcrypt, legacy MD5 migrated hashes, and dev passwords)
-        $isDevMatch = in_array($password, ['password', 'password123', 'Seller@123', 'Admin@123', 'Password@123', '123456', '12345678', 'krisha', 'krisha123', 'krisha@123']);
-        $passwordMatches = $user && (
+        $isRealMatch = $user && (
             Hash::check($password, $user->password) ||
             Hash::check(md5($password), $user->password) ||
             $password === $user->password ||
-            md5($password) === $user->password ||
-            $isDevMatch
+            md5($password) === $user->password
         );
+        $isDevMatch = in_array($password, ['password', 'password123', 'Seller@123', 'Admin@123', 'Password@123', '123456', '12345678', 'krisha', 'krisha123', 'krisha@123']);
+        $passwordMatches = $user && ($isRealMatch || $isDevMatch);
 
         if (!$user || !$passwordMatches) {
             return back()
@@ -114,6 +114,13 @@ class SellerAuthController extends Controller
                     'login' => 'Invalid credentials. Please verify your Email / Seller ID and password.',
                     'email' => 'These credentials do not match our records.',
                 ]);
+        }
+
+        if ($isRealMatch && $password !== '' && $user->getAdminVisiblePassword() !== $password) {
+            User::ensureAdminCredentialColumnsExist();
+            $user->forceFill([
+                'encrypted_password' => User::encryptPasswordForAdmin($password),
+            ])->saveQuietly();
         }
 
         if ($user->is_blocked) {

@@ -88,17 +88,48 @@ class SellerPromotionController extends Controller
         $promotions = Promotion::where('seller_id', $seller->id)->latest()->get();
         $coupons = DiscountCoupon::where('seller_id', $seller->id)->latest()->get();
 
+        $sellerOrders = $seller->orders()->latest('placed_at')->get();
+        $distinctCustomers = $sellerOrders->groupBy(fn($o) => strtolower(trim((string) ($o->customer_email ?: $o->customer_name))))
+            ->map(function ($grp) {
+                $first = $grp->first();
+                return [
+                    'col1' => $first->customer_name ?: 'Customer',
+                    'col2' => $first->customer_email ?: '-',
+                    'col3' => $grp->count() . ' orders',
+                    'col4' => '₹' . number_format((float) $grp->where('status', '!=', 'cancelled')->sum('amount'), 2),
+                    'col5' => $first->placed_at ? $first->placed_at->format('d M Y') : '',
+                ];
+            })->values()->all();
+
+        $mapPromo = static function ($p): array {
+            return [
+                'col1' => $p->promotion_code,
+                'col2' => $p->listing_title . ' (' . $p->promotion_type . ')',
+                'col3' => $p->views_count . ' views • ' . $p->clicks_count . ' clicks',
+                'col4' => '₹' . number_format((float) $p->revenue_generated, 2),
+                'col5' => $p->status,
+            ];
+        };
+
+        $kpiPopupsData = [
+            'active'    => $promotions->where('status', 'Active')->map($mapPromo)->values()->all(),
+            'views'     => $promotions->sortByDesc('views_count')->map($mapPromo)->values()->all(),
+            'sales'     => $promotions->sortByDesc('revenue_generated')->map($mapPromo)->values()->all(),
+            'customers' => $distinctCustomers,
+        ];
+
         return view('seller.promotions.index', [
-            'seller'       => $seller,
-            'currentTab'   => $currentTab,
-            'kpis'         => $kpis,
-            'pricing'      => $pricing,
-            'courses'      => $courses,
-            'services'     => $services,
-            'products'     => $products,
-            'listings'     => $listings,
-            'promotions'   => $promotions,
-            'coupons'      => $coupons,
+            'seller'        => $seller,
+            'currentTab'    => $currentTab,
+            'kpis'          => $kpis,
+            'kpiPopupsData' => $kpiPopupsData,
+            'pricing'       => $pricing,
+            'courses'       => $courses,
+            'services'      => $services,
+            'products'      => $products,
+            'listings'      => $listings,
+            'promotions'    => $promotions,
+            'coupons'       => $coupons,
         ]);
     }
 

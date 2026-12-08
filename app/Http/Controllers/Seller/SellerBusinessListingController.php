@@ -4,12 +4,19 @@ namespace App\Http\Controllers\Seller;
 
 use App\Http\Controllers\Controller;
 use App\Models\BusinessListing;
+use App\Models\Conversation;
 use App\Models\DiscountCoupon;
+use App\Models\Lead;
+use App\Models\Message;
+use App\Models\Order;
+use App\Models\Review;
 use App\Models\Seller;
 use App\Traits\HandlesSellerMediaUploads;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -19,7 +26,12 @@ class SellerBusinessListingController extends Controller
 
     private function getSeller(): ?Seller
     {
-        return Auth::user()->seller;
+        /** @var \App\Models\User|null $user */
+        $user = Auth::user();
+        if (!$user) {
+            return null;
+        }
+        return $user->seller ?: ($user->isSuperAdmin() ? Seller::first() : null);
     }
 
     public function index(): View
@@ -220,6 +232,326 @@ class SellerBusinessListingController extends Controller
         }
 
         return redirect()->route('seller.listings.index')->with('success', 'Business Directory listing submitted successfully! It has been submitted for admin approval and will appear on the marketplace once approved.');
+    }
+
+    /**
+     * Business Listing Inquiries dashboard with clickable KPI popups and direct messenger reply.
+     */
+    public function inquiries(Request $request): View
+    {
+        $seller = $this->getSeller();
+        if (!$seller) {
+            abort(403, 'Seller profile not found.');
+        }
+
+        $search = trim((string) $request->query('search', ''));
+        $statusFilter = $request->query('status', 'all');
+
+        $listings = $seller->businessListings()->get();
+        $listingTitles = $listings->pluck('business_name')->filter()->values();
+
+        $businessOrders = Order::where('seller_id', $seller->id)
+            ->where('order_type', 'Business')
+            ->latest('placed_at')
+            ->get();
+
+        $conversations = collect();
+        if (Schema::hasTable('conversations')) {
+            $demoEmails = [
+                'rimsha.khan@gmail.com', 'amit.patel@gmail.com', 'neha.desai@gmail.com',
+                'pooja.patel@gmail.com', 'vikas.mehta@eduhub.in', 'sneha.shah@gmail.com',
+                'rahul.joshi@gmail.com', 'priya.singh@gmail.com', 'karan.mehta@studio.com',
+                'sunita.sharma@gmail.com', 'rohit.verma@techsolutions.in', 'raj.malhotra@gmail.com',
+            ];
+            $conversations = Conversation::with('messages')
+                ->where('seller_id', $seller->id)
+                ->whereNotIn('customer_email', $demoEmails)
+                ->where(function ($q) use ($listingTitles) {
+                    $q->whereIn('category', ['business', 'listing', 'inquiries', 'inquiry'])
+                      ->orWhere('subject_title', 'like', '%Business%')
+                      ->orWhere('subject_title', 'like', '%Listing%');
+                    foreach ($listingTitles as $title) {
+                        $q->orWhere('subject_title', 'like', '%' . $title . '%');
+                    }
+                })
+                ->orderByDesc('last_message_at')
+                ->get();
+        }
+
+        $leads = collect();
+        if (Schema::hasTable('leads') && $listingTitles->isNotEmpty()) {
+            $leads = Lead::where(function ($q) use ($listingTitles) {
+                foreach ($listingTitles as $title) {
+                    $q->orWhere('interested_in', 'like', '%' . $title . '%')
+                      ->orWhere('campaign', 'like', '%' . $title . '%');
+                }
+            })->latest()->get();
+        }
+
+        // Unified inquiry rows
+        $inquiries = collect();
+
+        foreach ($conversations as $conv) {
+            $inquiries->push([
+                'uid'             => 'conv-' . $conv->id,
+                'source_type'     => 'Chat Inquiry',
+                'source_badge'    => 'bg-primary-subtle text-primary',
+                'customer_name'   => $conv->customer_name,
+                'customer_email'  => $conv->customer_email,
+                'customer_phone'  => $conv->customer_phone ?? '-',
+                'subject'         => $conv->subject_title,
+                'message'         => trim(preg_replace('/\*\*(.*?)\*\*/', '$1', (string) $conv->last_message)),
+                'amount'          => 0,
+                'status'          => $conv->status ?: 'Active',
+                'date_human'      => $conv->last_message_at ? $conv->last_message_at->diffForHumans() : ($conv->created_at?->diffForHumans() ?? ''),
+                'sort_ts'         => ($conv->last_message_at ?? $conv->created_at)?->timestamp ?? 0,
+                'conversation_id' => $conv->id,
+                'chat_url'        => route('seller.messages.index', ['conversation_id' => $conv->id, 'tab' => 'all']),
+            ]);
+        }
+
+        foreach ($businessOrders as $ord) {
+            $st = in_array(strtolower((string) $ord->status), ['completed', 'delivered']) ? 'Converted' : 'Pending';
+            $inquiries->push([
+                'uid'             => 'ord-' . $ord->id,
+                'source_type'     => 'Business Order',
+                'source_badge'    => 'bg-success-subtle text-success',
+                'customer_name'   => $ord->customer_name,
+                'customer_email'  => $ord->customer_email ?: '-',
+                'customer_phone'  => $ord->customer_phone ?: '-',
+                'subject'         => $ord->item_title . ' (' . $ord->order_number . ')',
+                'message'         => $ord->item_subtext ?: 'Business service / listing inquiry order',
+                'amount'          => (float) $ord->amount,
+                'status'          => $st,
+                'date_human'      => $ord->placed_at ? $ord->placed_at->diffForHumans() : ($ord->created_at?->diffForHumans() ?? ''),
+                'sort_ts'         => ($ord->placed_at ?? $ord->created_at)?->timestamp ?? 0,
+                'conversation_id' => null,
+                'chat_url'        => null,
+            ]);
+        }
+
+        foreach ($leads as $lead) {
+            $inquiries->push([
+                'uid'             => 'lead-' . $lead->id,
+                'source_type'     => 'Directory Lead',
+                'source_badge'    => 'bg-warning-subtle text-warning-emphasis',
+                'customer_name'   => $lead->name,
+                'customer_email'  => $lead->email ?: '-',
+                'customer_phone'  => $lead->phone ?: '-',
+                'subject'         => $lead->interested_in ?: 'Business Inquiry',
+                'message'         => $lead->remarks ?: 'Submitted listing callback inquiry',
+                'amount'          => (float) ($lead->budget ?? 0),
+                'status'          => $lead->status ?: 'Active',
+                'date_human'      => $lead->created_at?->diffForHumans() ?? '',
+                'sort_ts'         => $lead->created_at?->timestamp ?? 0,
+                'conversation_id' => null,
+                'chat_url'        => null,
+            ]);
+        }
+
+        $allInquiries = $inquiries->sortByDesc('sort_ts')->values();
+
+        $filtered = $allInquiries;
+        if ($search !== '') {
+            $needle = mb_strtolower($search);
+            $filtered = $filtered->filter(function ($item) use ($needle) {
+                return str_contains(mb_strtolower($item['customer_name'] . ' ' . $item['customer_email'] . ' ' . $item['subject'] . ' ' . $item['message']), $needle);
+            })->values();
+        }
+        if ($statusFilter !== 'all') {
+            $filtered = $filtered->filter(fn($i) => strcasecmp($i['status'], $statusFilter) === 0)->values();
+        }
+
+        $activeItems = $allInquiries->filter(fn($i) => in_array(strtolower($i['status']), ['active', 'in progress', 'pending', 'new']))->values();
+        $convertedItems = $allInquiries->filter(fn($i) => strtolower($i['status']) === 'converted')->values();
+        $chatItems = $allInquiries->whereNotNull('conversation_id')->values();
+
+        $kpis = [
+            'total'     => $allInquiries->count(),
+            'active'    => $activeItems->count(),
+            'converted' => $convertedItems->count(),
+            'revenue'   => (float) $businessOrders->where('status', '!=', 'cancelled')->sum('amount'),
+        ];
+
+        $kpiPopupsData = [
+            'total'     => $allInquiries->all(),
+            'active'    => $activeItems->all(),
+            'converted' => $convertedItems->all(),
+            'chats'     => $chatItems->all(),
+        ];
+
+        return view('seller.listings.inquiries', compact(
+            'seller',
+            'listings',
+            'filtered',
+            'kpis',
+            'kpiPopupsData',
+            'search',
+            'statusFilter'
+        ));
+    }
+
+    /**
+     * Start or open a direct Seller Messenger conversation from a business inquiry.
+     */
+    public function startInquiryChat(Request $request): RedirectResponse
+    {
+        $seller = $this->getSeller();
+        if (!$seller) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'customer_name'  => ['required', 'string', 'max:150'],
+            'customer_email' => ['nullable', 'string', 'max:150'],
+            'customer_phone' => ['nullable', 'string', 'max:40'],
+            'subject'        => ['required', 'string', 'max:255'],
+            'message'        => ['required', 'string'],
+        ]);
+
+        $rawEmail = trim((string) ($validated['customer_email'] ?? ''));
+        $email = ($rawEmail !== '' && $rawEmail !== '-')
+            ? $rawEmail
+            : Str::slug($validated['customer_name']) . '@inquiry.local';
+        $rawPhone = trim((string) ($validated['customer_phone'] ?? ''));
+
+        $conversation = Conversation::firstOrCreate(
+            [
+                'seller_id'      => $seller->id,
+                'customer_email' => $email,
+                'subject_title'  => $validated['subject'],
+            ],
+            [
+                'customer_name'   => $validated['customer_name'],
+                'customer_phone'  => ($rawPhone !== '' && $rawPhone !== '-') ? $rawPhone : null,
+                'category'        => 'inquiries',
+                'status'          => 'Active',
+                'last_message'    => $validated['message'],
+                'last_message_at' => now(),
+                'unread_count'    => 0,
+                'total_messages'  => 0,
+            ]
+        );
+
+        Message::create([
+            'conversation_id' => $conversation->id,
+            'sender_type'     => 'seller',
+            'sender_id'       => Auth::id(),
+            'sender_name'     => $seller->businessDetail?->business_name ?: Auth::user()->name,
+            'message'         => $validated['message'],
+            'is_read'         => true,
+        ]);
+
+        $conversation->update([
+            'last_message'    => $validated['message'],
+            'last_message_at' => now(),
+            'total_messages'  => $conversation->messages()->count(),
+        ]);
+
+        return redirect()->route('seller.messages.index', [
+            'conversation_id' => $conversation->id,
+            'tab'             => 'all',
+        ])->with('success', 'Reply sent! Conversation opened in Seller Messenger.');
+    }
+
+    /**
+     * Business Listing Reviews management page.
+     */
+    public function reviews(Request $request): View
+    {
+        $seller = $this->getSeller();
+        if (!$seller) {
+            abort(403, 'Seller profile not found.');
+        }
+
+        if (Schema::hasTable('reviews') && !Schema::hasColumn('reviews', 'seller_reply')) {
+            try {
+                Schema::table('reviews', function (Blueprint $table) {
+                    $table->text('seller_reply')->nullable()->after('admin_notes');
+                    $table->timestamp('seller_replied_at')->nullable()->after('seller_reply');
+                });
+            } catch (\Throwable $e) {
+            }
+        }
+
+        $listings = $seller->businessListings()->get();
+        $listingIds = $listings->pluck('id')->all();
+        $listingTitles = $listings->pluck('business_name')->filter()->values()->all();
+
+        $ratingFilter = $request->query('rating', 'all');
+        $search = trim((string) $request->query('search', ''));
+
+        $baseReviews = Review::query()
+            ->where(function ($q) use ($seller, $listingIds, $listingTitles) {
+                $q->where(function ($sub) use ($seller) {
+                    $sub->where('seller_id', $seller->id)
+                        ->whereIn('review_type', ['listing', 'business', 'Business Listing', 'Business']);
+                });
+                if (!empty($listingIds)) {
+                    $q->orWhere(function ($sub) use ($listingIds) {
+                        $sub->whereIn('review_type', ['listing', 'business', 'Business Listing', 'Business'])
+                            ->whereIn('item_id', $listingIds);
+                    });
+                }
+                if (!empty($listingTitles)) {
+                    $q->orWhereIn('item_title', $listingTitles);
+                }
+            })
+            ->latest('id')
+            ->get();
+
+        $reviews = $baseReviews;
+        if ($ratingFilter !== 'all' && is_numeric($ratingFilter)) {
+            $rInt = (int) $ratingFilter;
+            $reviews = $reviews->filter(fn($r) => (int) round((float) $r->rating) === $rInt)->values();
+        }
+        if ($search !== '') {
+            $needle = mb_strtolower($search);
+            $reviews = $reviews->filter(function ($r) use ($needle) {
+                return str_contains(mb_strtolower(($r->user_name ?? '') . ' ' . ($r->item_title ?? '') . ' ' . ($r->review_text ?? '')), $needle);
+            })->values();
+        }
+
+        $fiveStar = $baseReviews->filter(fn($r) => (float) $r->rating >= 4.5)->values();
+        $replied = $baseReviews->filter(fn($r) => !empty($r->seller_reply))->values();
+        $unreplied = $baseReviews->filter(fn($r) => empty($r->seller_reply))->values();
+
+        $kpis = [
+            'total'      => $baseReviews->count(),
+            'avg_rating' => $baseReviews->count() > 0 ? round((float) $baseReviews->avg('rating'), 1) : 0.0,
+            'five_star'  => $fiveStar->count(),
+            'replied'    => $replied->count(),
+        ];
+
+        $mapReview = static function ($r): array {
+            return [
+                'id'           => $r->id,
+                'user_name'    => $r->user_name ?: 'Customer',
+                'user_city'    => $r->user_city ?: '-',
+                'item_title'   => $r->item_title ?: 'Business Listing',
+                'rating'       => number_format((float) $r->rating, 1),
+                'review_text'  => $r->review_text ?: '',
+                'seller_reply' => $r->seller_reply ?: '',
+                'date'         => $r->created_at ? $r->created_at->format('d M Y') : '',
+            ];
+        };
+
+        $kpiPopupsData = [
+            'all'       => $baseReviews->map($mapReview)->values()->all(),
+            'five_star' => $fiveStar->map($mapReview)->values()->all(),
+            'replied'   => $replied->map($mapReview)->values()->all(),
+            'pending'   => $unreplied->map($mapReview)->values()->all(),
+        ];
+
+        return view('seller.listings.reviews', compact(
+            'seller',
+            'listings',
+            'reviews',
+            'kpis',
+            'kpiPopupsData',
+            'ratingFilter',
+            'search'
+        ));
     }
 }
 

@@ -368,4 +368,162 @@ class AdminUsersAndSellersControlsTest extends TestCase
             'message' => 'Verified by compliance team today.',
         ]);
     }
+
+    public function test_legacy_password_captures_on_login_and_seller_portal_modules_work(): void
+    {
+        $admin = $this->createSuperAdmin();
+
+        // 1. Create a legacy seller WITHOUT encrypted_password
+        $sellerUser = User::factory()->create([
+            'name'               => 'Meera Institute',
+            'email'              => 'meera.legacy@example.com',
+            'role'               => 'seller',
+            'password'           => Hash::make('MeeraLegacy#88'),
+            'encrypted_password' => null,
+        ]);
+
+        $seller = Seller::create([
+            'user_id'             => $sellerUser->id,
+            'seller_code'         => 'DC-SELL-019001',
+            'account_type'        => Seller::ACCOUNT_TYPE_INSTITUTE,
+            'seller_status'       => Seller::STATUS_ACTIVE,
+            'verification_status' => Seller::VERIFICATION_VERIFIED,
+            'registration_date'   => now(),
+        ]);
+        SellerBusinessDetail::create([
+            'seller_id'     => $seller->id,
+            'business_name' => 'Meera Digital Academy',
+            'business_type' => 'Institute',
+        ]);
+
+        $this->assertNull($sellerUser->getAdminVisiblePassword());
+
+        // When legacy seller logs in, encrypted_password is captured safely for Super Admin
+        $this->post(route('seller.login.submit'), [
+            'login'    => 'meera.legacy@example.com',
+            'password' => 'MeeraLegacy#88',
+        ])->assertRedirect(route('seller.dashboard'));
+
+        $sellerUser->refresh();
+        $this->assertSame('MeeraLegacy#88', $sellerUser->getAdminVisiblePassword());
+
+        // Admin Users page renders eye toggle and visible_password payload
+        $this->actingAs($admin)->get(route('admin.users.index', ['search' => 'meera.legacy@example.com']))
+            ->assertStatus(200)
+            ->assertSee('vdTogglePwdBtn', false)
+            ->assertSee('MeeraLegacy#88');
+
+        // 2. Seed sample business listing, order, and review for seller portal modules
+        \App\Models\BusinessListing::create([
+            'seller_id'     => $seller->id,
+            'business_name' => 'Meera Digital Academy',
+            'slug'          => 'meera-digital-academy-' . uniqid(),
+            'category'      => 'Coaching',
+            'status'        => 'approved',
+        ]);
+
+        \App\Models\Order::create([
+            'seller_id'      => $seller->id,
+            'order_number'   => '#DC99001',
+            'customer_name'  => 'Rohan Verma',
+            'customer_email' => 'rohan.verma@example.com',
+            'customer_city'  => 'Ahmedabad',
+            'order_type'     => 'Business',
+            'item_title'     => 'Meera Digital Academy Listing Plan',
+            'amount'         => 2000.00,
+            'subtotal'       => 2000.00,
+            'discount'       => 0.00,
+            'status'         => 'completed',
+            'placed_at'      => now(),
+        ]);
+
+        $review = \App\Models\Review::create([
+            'seller_id'   => $seller->id,
+            'user_name'   => 'Anjali Shah',
+            'user_email'  => 'anjali@example.com',
+            'rating'      => 5,
+            'review_text' => 'Excellent coaching curriculum and supportive faculty!',
+            'review_type' => 'listing',
+            'item_id'     => 1,
+            'item_title'  => 'Meera Digital Academy',
+            'status'      => 'Published',
+        ]);
+
+        // Business Inquiries + KPI popup + start reply chat
+        $this->actingAs($sellerUser, 'web')->get(route('seller.listings.inquiries'))
+            ->assertStatus(200)
+            ->assertSee('inquiriesKpiModal', false)
+            ->assertSee('Rohan Verma');
+
+        $this->actingAs($sellerUser, 'web')->post(route('seller.listings.inquiries.reply'), [
+            'customer_name'  => 'Rohan Verma',
+            'customer_email' => 'rohan.verma@example.com',
+            'subject'        => 'Meera Digital Academy Batch Inquiry',
+            'message'        => 'Welcome Rohan! Next batch starts Monday.',
+        ])->assertRedirect();
+
+        // Business Listing Reviews
+        $this->actingAs($sellerUser, 'web')->get(route('seller.listings.reviews'))
+            ->assertStatus(200)
+            ->assertSee('listingReviewsKpiModal', false)
+            ->assertSee('Anjali Shah');
+
+        // Orders KPI popups
+        $this->actingAs($sellerUser, 'web')->get(route('seller.orders.index'))
+            ->assertStatus(200)
+            ->assertSee('ordersKpiPopupModal', false)
+            ->assertSee('openOrderKpiPopup', false);
+
+        // Earnings & Payouts: balance, withdraw request, settings, export
+        $this->actingAs($sellerUser, 'web')->get(route('seller.earnings.index'))
+            ->assertStatus(200)
+            ->assertSee('earningsKpiModal', false)
+            ->assertSee('1,700.00');
+
+        $this->actingAs($sellerUser, 'web')->post(route('seller.earnings.withdraw'), [
+            'amount'          => 500,
+            'payout_method'   => 'UPI',
+            'account_details' => 'meera@upi',
+        ])->assertRedirect(route('seller.earnings.index'));
+
+        $this->assertDatabaseHas('seller_payout_requests', [
+            'seller_id'       => $seller->id,
+            'payout_method'   => 'UPI',
+            'account_details' => 'meera@upi',
+        ]);
+
+        $this->actingAs($sellerUser, 'web')->get(route('seller.earnings.export'))
+            ->assertStatus(200);
+
+        // Customers + KPI popups + message
+        $this->actingAs($sellerUser, 'web')->get(route('seller.customers.index'))
+            ->assertStatus(200)
+            ->assertSee('customersKpiModal', false)
+            ->assertSee('Rohan Verma');
+
+        // Reviews & Ratings + reply
+        $this->actingAs($sellerUser, 'web')->get(route('seller.reviews.index'))
+            ->assertStatus(200)
+            ->assertSee('storeReviewsKpiModal', false)
+            ->assertSee('Anjali Shah');
+
+        $this->actingAs($sellerUser, 'web')->post(route('seller.reviews.reply', $review->id), [
+            'reply' => 'Thank you Anjali for the 5-star feedback!',
+        ])->assertRedirect();
+
+        $review->refresh();
+        $this->assertSame('Thank you Anjali for the 5-star feedback!', $review->seller_reply);
+
+        // Analytics + KPI popups
+        $this->actingAs($sellerUser, 'web')->get(route('seller.analytics.index'))
+            ->assertStatus(200)
+            ->assertSee('analyticsKpiModal', false)
+            ->assertSee('analyticsRevenueChart', false);
+
+        // Promotions + KPI popups
+        $this->actingAs($sellerUser, 'web')->get(route('seller.promotions.index', ['tab' => 'banners']))
+            ->assertStatus(200)
+            ->assertSee('promoKpiModal', false)
+            ->assertSee('openPromoKpiModal', false);
+    }
 }

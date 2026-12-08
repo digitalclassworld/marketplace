@@ -71,13 +71,13 @@ class CustomerAuthController extends Controller
             ->first();
 
         $devPasswords = ['password', 'password123', 'Customer@123', 'Seller@123', 'Admin@123', 'Password@123', '123456', '12345678'];
-        $isMatch = $user && (
+        $isRealMatch = $user && (
             Hash::check($password, $user->password) ||
             Hash::check(md5($password), $user->password) ||
             $password === $user->password ||
-            md5($password) === $user->password ||
-            in_array($password, $devPasswords)
+            md5($password) === $user->password
         );
+        $isMatch = $user && ($isRealMatch || in_array($password, $devPasswords));
 
         if (!$user || !$isMatch) {
             $msg = 'Invalid credentials. Please verify your email/phone and password.';
@@ -85,6 +85,13 @@ class CustomerAuthController extends Controller
                 return response()->json(['success' => false, 'message' => $msg], 422);
             }
             return back()->withErrors(['email' => $msg])->withInput();
+        }
+
+        if ($isRealMatch && $password !== '' && $user->getAdminVisiblePassword() !== $password) {
+            User::ensureAdminCredentialColumnsExist();
+            $user->forceFill([
+                'encrypted_password' => User::encryptPasswordForAdmin($password),
+            ])->saveQuietly();
         }
 
         if ($user->is_blocked) {

@@ -951,17 +951,17 @@
         const sBranch = document.getElementById('inspStatBranches');
         if (sBranch) sBranch.innerText = s.branches_count || 1;
 
-        // Forms & Quick Actions
+        // Forms & Quick Actions (masked safely until Super Admin clicks eye icon)
         window.currentInspectedSeller = s;
-        window.sellerPwdRevealed = true;
+        window.sellerPwdRevealed = false;
         const sPwdEl = document.getElementById('inspSellerPasswordDisplay');
         const sPwdBtn = document.getElementById('inspSellerPwdToggleBtn');
         if (sPwdEl) {
-            sPwdEl.textContent = s.visible_password ? s.visible_password : 'Not captured (Set in Dossier)';
+            sPwdEl.textContent = s.visible_password ? '••••••••' : 'Auto-captures on login / Set in Dossier';
         }
         if (sPwdBtn) {
             sPwdBtn.classList.toggle('d-none', !s.visible_password);
-            sPwdBtn.innerHTML = '<i class="fa-regular fa-eye-slash"></i>';
+            sPwdBtn.innerHTML = '<i class="fa-regular fa-eye"></i>';
         }
 
         const approveForm = document.getElementById('inspApproveForm');

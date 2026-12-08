@@ -930,9 +930,9 @@
                     <div class="info-field-row">
                         <span class="lbl">Password</span>
                         <span class="val d-flex align-items-center gap-1 flex-wrap justify-content-end">
-                            <code class="text-dark bg-white border px-1.5 py-0.5 rounded fs-8" id="inspPasswordDisplay">{{ !empty($firstUser['visible_password']) ? $firstUser['visible_password'] : 'Not captured (Set below)' }}</code>
+                            <code class="text-dark bg-white border px-1.5 py-0.5 rounded fs-8" id="inspPasswordDisplay">{{ !empty($firstUser['visible_password']) ? '••••••••' : 'Auto-captures on login / Set below' }}</code>
                             <button type="button" class="btn btn-sm btn-light border py-0 px-1.5 fs-8 {{ empty($firstUser['visible_password']) ? 'd-none' : '' }}" id="inspPasswordToggleBtn" onclick="toggleInspPasswordVisibility()" title="Show/Hide Password">
-                                <i class="fa-regular fa-eye-slash"></i>
+                                <i class="fa-regular fa-eye"></i>
                             </button>
                             <button type="button" class="btn btn-sm btn-light border py-0 px-1.5 fs-8 {{ empty($firstUser['visible_password']) ? 'd-none' : '' }}" id="inspPasswordCopyBtn" onclick="copyInspPassword()" title="Copy Password">
                                 <i class="fa-regular fa-copy"></i>
@@ -1372,7 +1372,10 @@
                             <div class="mb-2">
                                 <span class="text-muted d-block mb-1">Password:</span>
                                 <div class="d-flex align-items-center gap-2 flex-wrap">
-                                    <code class="bg-white border px-2 py-1 rounded text-dark fw-bold" id="vdPasswordText">-</code>
+                                    <code class="bg-white border px-2 py-1 rounded text-dark fw-bold" id="vdPasswordText">••••••••</code>
+                                    <button type="button" class="btn btn-sm btn-light border py-0 px-2" id="vdTogglePwdBtn" onclick="toggleVdPassword()" title="Show / Hide Password">
+                                        <i class="fa-regular fa-eye"></i>
+                                    </button>
                                     <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 d-none" id="vdCopyPwdBtn" onclick="copyVdPassword()"><i class="fa-regular fa-copy me-1"></i>Copy</button>
                                 </div>
                             </div>
@@ -1460,7 +1463,8 @@
 <script>
     window.usersDataMap = @json($usersById ?? []);
     window.currentInspectedUser = @json($firstUser);
-    window.inspPasswordRevealed = true;
+    window.inspPasswordRevealed = false;
+    window.vdPasswordRevealed = false;
 
     function getUserById(userId) {
         if (!userId) return null;
@@ -1506,12 +1510,24 @@
         document.getElementById('vdNewPasswordInput').value = '';
 
         const pwdText = document.getElementById('vdPasswordText');
+        const toggleBtn = document.getElementById('vdTogglePwdBtn');
         const copyBtn = document.getElementById('vdCopyPwdBtn');
+        window.vdPasswordRevealed = false;
         if (u.visible_password) {
-            pwdText.textContent = u.visible_password;
+            pwdText.textContent = '••••••••';
+            if (toggleBtn) {
+                toggleBtn.classList.remove('d-none');
+                toggleBtn.innerHTML = '<i class="fa-regular fa-eye"></i>';
+                toggleBtn.title = 'Click eye to reveal password';
+            }
             if (copyBtn) copyBtn.classList.remove('d-none');
         } else {
-            pwdText.textContent = 'Not captured (legacy hash — set new password below)';
+            pwdText.textContent = 'Hidden (legacy bcrypt — auto-captures on login or set below)';
+            if (toggleBtn) {
+                toggleBtn.classList.remove('d-none');
+                toggleBtn.innerHTML = '<i class="fa-regular fa-eye"></i>';
+                toggleBtn.title = 'Set password below so Super Admin can view it';
+            }
             if (copyBtn) copyBtn.classList.add('d-none');
         }
 
@@ -1536,6 +1552,26 @@
 
         const modalEl = document.getElementById('viewUserDetailsModal');
         if (modalEl) bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    }
+
+    function toggleVdPassword() {
+        const u = window.currentInspectedUser;
+        const pwdText = document.getElementById('vdPasswordText');
+        const toggleBtn = document.getElementById('vdTogglePwdBtn');
+        if (!u) return;
+        if (!u.visible_password) {
+            const input = document.getElementById('vdNewPasswordInput');
+            if (input) {
+                input.focus();
+                input.classList.add('border-primary');
+                setTimeout(() => input.classList.remove('border-primary'), 1800);
+            }
+            if (pwdText) pwdText.textContent = 'Legacy hash cannot be reversed — enter new password below';
+            return;
+        }
+        window.vdPasswordRevealed = !window.vdPasswordRevealed;
+        if (pwdText) pwdText.textContent = window.vdPasswordRevealed ? u.visible_password : '••••••••';
+        if (toggleBtn) toggleBtn.innerHTML = window.vdPasswordRevealed ? '<i class="fa-regular fa-eye-slash"></i>' : '<i class="fa-regular fa-eye"></i>';
     }
 
     function copyVdPassword() {
@@ -1572,7 +1608,10 @@
             if (res.ok && data.success) {
                 u.visible_password = data.visible_password || newPass;
                 if (window.usersDataMap[u.id]) window.usersDataMap[u.id].visible_password = u.visible_password;
+                window.vdPasswordRevealed = true;
                 document.getElementById('vdPasswordText').textContent = u.visible_password;
+                const vdToggle = document.getElementById('vdTogglePwdBtn');
+                if (vdToggle) vdToggle.innerHTML = '<i class="fa-regular fa-eye-slash"></i>';
                 document.getElementById('vdCopyPwdBtn')?.classList.remove('d-none');
                 window.inspPasswordRevealed = true;
                 renderInspPasswordField(u.visible_password);
@@ -1652,8 +1691,8 @@
         document.getElementById('inspDob').innerText = u.dob || '01 Jan 2000';
         document.getElementById('inspGender').innerText = u.gender || 'Unspecified';
 
-        // Credentials & Password display
-        window.inspPasswordRevealed = true;
+        // Credentials & Password display (masked safely until Super Admin clicks eye)
+        window.inspPasswordRevealed = false;
         const credEmailEl = document.getElementById('inspCredEmail');
         if (credEmailEl) credEmailEl.innerText = u.email || '-';
         renderInspPasswordField(u.visible_password || '');
@@ -1964,7 +2003,7 @@
             }
             if (copyBtn) copyBtn.classList.remove('d-none');
         } else {
-            displayEl.textContent = 'Not captured (Set below)';
+            displayEl.textContent = 'Auto-captures on login / Set below';
             if (toggleBtn) toggleBtn.classList.add('d-none');
             if (copyBtn) copyBtn.classList.add('d-none');
         }

@@ -16,11 +16,15 @@
         border: 1px solid #edf2f7;
         border-radius: 16px;
         padding: 1.25rem 1.4rem;
+        cursor: pointer;
         transition: all 0.2s ease;
     }
-    .dc-order-stat-card:hover {
+    .dc-order-stat-card:hover,
+    .dc-order-stat-card:focus-visible {
         transform: translateY(-2px);
-        box-shadow: 0 10px 25px -10px rgba(0, 0, 0, 0.08);
+        box-shadow: 0 10px 25px -10px rgba(0, 0, 0, 0.1);
+        border-color: #93c5fd;
+        outline: none;
     }
     .dc-stat-icon {
         width: 44px;
@@ -218,11 +222,11 @@
         </div>
     </div>
 
-    <!-- ================= 4 METRIC STAT CARDS ================= -->
+    <!-- ================= 4 CLICKABLE METRIC STAT CARDS ================= -->
     <div class="row g-3 mb-4">
         <!-- 1. Total Orders -->
         <div class="col-xl-3 col-sm-6">
-            <div class="dc-order-stat-card h-100">
+            <div class="dc-order-stat-card h-100" role="button" tabindex="0" onclick="openOrderKpiPopup('all', 'All Orders', 'Complete order ledger across Courses, Services, Products & Business')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
                 <div class="d-flex align-items-center gap-3 mb-2">
                     <div class="dc-stat-icon" style="background: #e0f2fe; color: #0284c7;">
                         <i class="fa-solid fa-cart-shopping"></i>
@@ -235,17 +239,17 @@
                     <h3 class="display-heading text-dark mb-0 font-mono-code" style="font-size: 1.75rem;">
                         {{ $stats['total_orders'] }}
                     </h3>
-                    <span class="badge rounded-pill fw-semibold" style="background: #dcfce7; color: #16a34a; font-size: 0.725rem;">
-                        <i class="fa-solid fa-arrow-up me-1"></i>18%
+                    <span class="badge rounded-pill fw-semibold" style="background: #eff6ff; color: #2563eb; font-size: 0.725rem;">
+                        +{{ $stats['this_month_orders'] ?? 0 }} this mo
                     </span>
                 </div>
-                <span class="text-muted small" style="font-size: 0.75rem;">Last 30 days</span>
+                <span class="text-muted small" style="font-size: 0.75rem;">Click to view all orders</span>
             </div>
         </div>
 
         <!-- 2. Total Revenue -->
         <div class="col-xl-3 col-sm-6">
-            <div class="dc-order-stat-card h-100">
+            <div class="dc-order-stat-card h-100" role="button" tabindex="0" onclick="openOrderKpiPopup('revenue', 'Revenue & Earnings Breakdown', 'All non-cancelled orders contributing to your seller revenue')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
                 <div class="d-flex align-items-center gap-3 mb-2">
                     <div class="dc-stat-icon" style="background: #dcfce7; color: #16a34a;">
                         <i class="fa-solid fa-indian-rupee-sign"></i>
@@ -259,16 +263,16 @@
                         ₹{{ number_format($stats['total_revenue']) }}
                     </h3>
                     <span class="badge rounded-pill fw-semibold" style="background: #dcfce7; color: #16a34a; font-size: 0.725rem;">
-                        <i class="fa-solid fa-arrow-up me-1"></i>26%
+                        Net ₹{{ number_format($stats['net_earnings'] ?? 0) }}
                     </span>
                 </div>
-                <span class="text-muted small" style="font-size: 0.75rem;">Last 30 days</span>
+                <span class="text-muted small" style="font-size: 0.75rem;">Click for revenue popup</span>
             </div>
         </div>
 
         <!-- 3. Pending Orders -->
         <div class="col-xl-3 col-sm-6">
-            <div class="dc-order-stat-card h-100">
+            <div class="dc-order-stat-card h-100" role="button" tabindex="0" onclick="openOrderKpiPopup('pending', 'Pending & In-Progress Orders', 'Orders currently in progress or processing fulfillment')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
                 <div class="d-flex align-items-center gap-3 mb-2">
                     <div class="dc-stat-icon" style="background: #ffedd5; color: #ea580c;">
                         <i class="fa-solid fa-box-open"></i>
@@ -282,15 +286,15 @@
                         {{ $stats['pending_orders'] }}
                     </h3>
                 </div>
-                <span class="text-muted small" style="font-size: 0.75rem;">Last 30 days</span>
+                <span class="text-muted small" style="font-size: 0.75rem;">Click to view pending list</span>
             </div>
         </div>
 
         <!-- 4. Completed Orders -->
         <div class="col-xl-3 col-sm-6">
-            <div class="dc-order-stat-card h-100">
+            <div class="dc-order-stat-card h-100" role="button" tabindex="0" onclick="openOrderKpiPopup('completed', 'Completed & Delivered Orders', 'Fulfilled orders settled into your seller earnings')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
                 <div class="d-flex align-items-center gap-3 mb-2">
-                    <div class="dc-stat-icon" style="background: #fee2e2; color: #dc2626;">
+                    <div class="dc-stat-icon" style="background: #dcfce7; color: #16a34a;">
                         <i class="fa-solid fa-circle-check"></i>
                     </div>
                     <div>
@@ -302,10 +306,10 @@
                         {{ $stats['completed_orders'] }}
                     </h3>
                     <span class="badge rounded-pill fw-semibold" style="background: #dcfce7; color: #16a34a; font-size: 0.725rem;">
-                        <i class="fa-solid fa-arrow-up me-1"></i>32%
+                        {{ $stats['completion_pct'] ?? 0 }}%
                     </span>
                 </div>
-                <span class="text-muted small" style="font-size: 0.75rem;">Last 30 days</span>
+                <span class="text-muted small" style="font-size: 0.75rem;">Click to view completed orders</span>
             </div>
         </div>
     </div>
@@ -809,8 +813,106 @@
 </div>
 @endsection
 
+<!-- Orders KPI Popup Modal -->
+<div class="modal fade" id="ordersKpiPopupModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header border-bottom">
+                <div>
+                    <div class="d-flex align-items-center gap-2">
+                        <h5 class="modal-title fw-bold mb-0" id="orderKpiTitle">Orders</h5>
+                        <span class="badge bg-primary-subtle text-primary rounded-pill" id="orderKpiCount">0</span>
+                    </div>
+                    <small class="text-muted" id="orderKpiSub"></small>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <a href="{{ route('seller.earnings.index') }}" class="btn btn-outline-success btn-sm rounded-pill px-3 fw-semibold">
+                        <i class="fa-solid fa-wallet me-1"></i> Earnings &amp; Payouts
+                    </a>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+            </div>
+            <div class="modal-body">
+                <input type="text" id="orderKpiSearch" class="form-control form-control-sm mb-3" placeholder="Filter orders by ID, customer, item title, type, or status..." oninput="filterOrderKpiRows()">
+                <div class="table-responsive border rounded-3">
+                    <table class="table align-middle mb-0" style="font-size: 0.85rem;">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-3">Order ID</th>
+                                <th>Customer</th>
+                                <th>Item &amp; Type</th>
+                                <th>Gross</th>
+                                <th>Net (85%)</th>
+                                <th>Status</th>
+                                <th class="text-end pe-3">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="orderKpiTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 @section('scripts')
 <script>
+    const orderKpiBuckets = @json($kpiPopupsData ?? []);
+    let activeOrderKpiRows = [];
+
+    function escOrderHtml(v) {
+        return String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    function openOrderKpiPopup(key, title, sub) {
+        activeOrderKpiRows = Array.isArray(orderKpiBuckets[key]) ? orderKpiBuckets[key] : [];
+        document.getElementById('orderKpiTitle').textContent = title;
+        document.getElementById('orderKpiSub').textContent = sub || '';
+        document.getElementById('orderKpiSearch').value = '';
+        renderOrderKpiRows(activeOrderKpiRows);
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('ordersKpiPopupModal')).show();
+    }
+
+    function filterOrderKpiRows() {
+        const term = (document.getElementById('orderKpiSearch').value || '').trim().toLowerCase();
+        if (!term) return renderOrderKpiRows(activeOrderKpiRows);
+        renderOrderKpiRows(activeOrderKpiRows.filter(o =>
+            `${o.order_number} ${o.customer_name} ${o.item_title} ${o.order_type} ${o.status}`.toLowerCase().includes(term)
+        ));
+    }
+
+    function inspectOrderFromPopup(index) {
+        const entry = activeOrderKpiRows[index];
+        if (!entry || !entry.raw) return;
+        const modalEl = document.getElementById('ordersKpiPopupModal');
+        const inst = bootstrap.Modal.getInstance(modalEl);
+        if (inst) inst.hide();
+        selectOrder(entry.raw, null);
+    }
+
+    function renderOrderKpiRows(rows) {
+        document.getElementById('orderKpiCount').textContent = rows.length;
+        const tbody = document.getElementById('orderKpiTableBody');
+        if (!rows.length) {
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">No matching orders found.</td></tr>';
+            return;
+        }
+        tbody.innerHTML = rows.map((o, idx) => `
+            <tr>
+                <td class="ps-3 fw-bold font-mono-code">${escOrderHtml(o.order_number)}<div class="small fw-normal text-muted">${escOrderHtml(o.placed_date)}</div></td>
+                <td><div class="fw-semibold">${escOrderHtml(o.customer_name)}</div><small class="text-muted">${escOrderHtml(o.customer_city)}</small></td>
+                <td><div class="fw-semibold">${escOrderHtml(o.item_title)}</div><span class="badge bg-light text-dark border">${escOrderHtml(o.order_type)}</span></td>
+                <td class="fw-bold">₹${Number(o.amount || 0).toLocaleString()}</td>
+                <td class="text-success fw-semibold">₹${Number(o.net_amount || 0).toLocaleString()}</td>
+                <td><span class="badge badge-status badge-status-${escOrderHtml(String(o.status || '').toLowerCase())}">${escOrderHtml(String(o.status || '').replace('_', ' '))}</span></td>
+                <td class="text-end pe-3 text-nowrap">
+                    <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3" onclick="inspectOrderFromPopup(${idx})">
+                        <i class="fa-solid fa-eye me-1"></i> View Drawer
+                    </button>
+                </td>
+            </tr>
+        `).join('');
+    }
     function selectOrder(order, rowElement) {
         // Highlight clicked row
         document.querySelectorAll('.dc-table tr').forEach(r => r.classList.remove('selected-row'));
