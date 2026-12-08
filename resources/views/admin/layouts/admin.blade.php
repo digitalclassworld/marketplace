@@ -634,44 +634,71 @@
             </div>
 
             <div class="d-flex align-items-center gap-3">
+                @php
+                    $topTabLabels = [
+                        'all' => 'All Users',
+                        'students' => 'Students',
+                        'professionals' => 'Professionals',
+                        'institutes' => 'Institutes',
+                        'sellers' => 'Sellers',
+                        'inactive' => 'Inactive',
+                    ];
+                    $activeTopTab = request('tab', 'all');
+                    $activeTopLoc = request('location') && request('location') !== 'All' && request('location') !== 'all'
+                        ? request('location')
+                        : (request('city') && request('city') !== 'all' ? request('city') : 'All Locations');
+                    $isFilterPage = request()->routeIs('admin.users.*') || request()->routeIs('admin.sellers.*') || request()->routeIs('admin.catalog.*');
+                @endphp
                 <!-- All Users Filter -->
                 <div class="dropdown d-none d-md-block">
-                    <button class="admin-top-filter-btn dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                        <span>{{ request('tab') ? ucfirst(request('tab')) : 'All Users' }}</span>
+                    <button class="admin-top-filter-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        <span>{{ $topTabLabels[$activeTopTab] ?? ucfirst($activeTopTab) }}</span>
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 small">
-                        <li><a class="dropdown-item {{ !request('tab') || request('tab') === 'all' ? 'active' : '' }}" href="{{ route('admin.users.index') }}"><i class="fa-solid fa-users me-2 text-primary"></i> All Users</a></li>
-                        <li><a class="dropdown-item {{ request('tab') === 'students' ? 'active' : '' }}" href="{{ route('admin.users.index', ['tab' => 'students']) }}"><i class="fa-solid fa-graduation-cap me-2 text-info"></i> Students</a></li>
-                        <li><a class="dropdown-item {{ request('tab') === 'professionals' ? 'active' : '' }}" href="{{ route('admin.users.index', ['tab' => 'professionals']) }}"><i class="fa-solid fa-briefcase me-2 text-warning"></i> Professionals</a></li>
-                        <li><a class="dropdown-item {{ request('tab') === 'institutes' ? 'active' : '' }}" href="{{ route('admin.users.index', ['tab' => 'institutes']) }}"><i class="fa-solid fa-school me-2 text-primary"></i> Institutes</a></li>
-                        <li><a class="dropdown-item {{ request('tab') === 'sellers' ? 'active' : '' }}" href="{{ route('admin.users.index', ['tab' => 'sellers']) }}"><i class="fa-solid fa-store me-2 text-success"></i> Sellers</a></li>
+                        <li><a class="dropdown-item {{ $activeTopTab === 'all' ? 'active' : '' }}" href="{{ route('admin.users.index', array_filter(['search' => request('search') ?: request('q'), 'location' => $activeTopLoc !== 'All Locations' ? $activeTopLoc : null])) }}"><i class="fa-solid fa-users me-2 text-primary"></i> All Users</a></li>
+                        <li><a class="dropdown-item {{ $activeTopTab === 'students' ? 'active' : '' }}" href="{{ route('admin.users.index', array_filter(['tab' => 'students', 'search' => request('search') ?: request('q'), 'location' => $activeTopLoc !== 'All Locations' ? $activeTopLoc : null])) }}"><i class="fa-solid fa-graduation-cap me-2 text-info"></i> Students</a></li>
+                        <li><a class="dropdown-item {{ $activeTopTab === 'professionals' ? 'active' : '' }}" href="{{ route('admin.users.index', array_filter(['tab' => 'professionals', 'search' => request('search') ?: request('q'), 'location' => $activeTopLoc !== 'All Locations' ? $activeTopLoc : null])) }}"><i class="fa-solid fa-briefcase me-2 text-warning"></i> Professionals</a></li>
+                        <li><a class="dropdown-item {{ $activeTopTab === 'institutes' ? 'active' : '' }}" href="{{ route('admin.users.index', array_filter(['tab' => 'institutes', 'search' => request('search') ?: request('q'), 'location' => $activeTopLoc !== 'All Locations' ? $activeTopLoc : null])) }}"><i class="fa-solid fa-school me-2 text-primary"></i> Institutes</a></li>
+                        <li><a class="dropdown-item {{ $activeTopTab === 'sellers' ? 'active' : '' }}" href="{{ route('admin.users.index', array_filter(['tab' => 'sellers', 'search' => request('search') ?: request('q'), 'location' => $activeTopLoc !== 'All Locations' ? $activeTopLoc : null])) }}"><i class="fa-solid fa-store me-2 text-success"></i> Sellers</a></li>
+                        <li><a class="dropdown-item {{ $activeTopTab === 'inactive' ? 'active' : '' }}" href="{{ route('admin.users.index', array_filter(['tab' => 'inactive', 'search' => request('search') ?: request('q'), 'location' => $activeTopLoc !== 'All Locations' ? $activeTopLoc : null])) }}"><i class="fa-solid fa-user-slash me-2 text-danger"></i> Inactive / Blocked</a></li>
                     </ul>
                 </div>
 
                 <!-- All Locations Filter -->
                 <div class="dropdown d-none d-md-block">
-                    <button class="admin-top-filter-btn dropdown-toggle" type="button" data-bs-toggle="dropdown">
+                    <button class="admin-top-filter-btn dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                         <i class="fa-solid fa-location-dot text-primary"></i>
-                        <span>{{ request('city') && request('city') !== 'all' ? request('city') : 'All Locations' }}</span>
+                        <span>{{ $activeTopLoc }}</span>
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 small">
-                        <li><a class="dropdown-item {{ !request('city') || request('city') === 'all' ? 'active' : '' }}" href="{{ request()->fullUrlWithQuery(['city' => null]) }}"><i class="fa-solid fa-globe me-2 text-muted"></i> All Locations</a></li>
-                        <li><a class="dropdown-item {{ request('city') === 'Ahmedabad' ? 'active' : '' }}" href="{{ request()->fullUrlWithQuery(['city' => 'Ahmedabad']) }}"><i class="fa-solid fa-city me-2 text-primary"></i> Ahmedabad, Gujarat</a></li>
-                        <li><a class="dropdown-item {{ request('city') === 'Surat' ? 'active' : '' }}" href="{{ request()->fullUrlWithQuery(['city' => 'Surat']) }}"><i class="fa-solid fa-city me-2 text-primary"></i> Surat, Gujarat</a></li>
-                        <li><a class="dropdown-item {{ request('city') === 'Vadodara' ? 'active' : '' }}" href="{{ request()->fullUrlWithQuery(['city' => 'Vadodara']) }}"><i class="fa-solid fa-city me-2 text-primary"></i> Vadodara, Gujarat</a></li>
-                        <li><a class="dropdown-item {{ request('city') === 'Rajkot' ? 'active' : '' }}" href="{{ request()->fullUrlWithQuery(['city' => 'Rajkot']) }}"><i class="fa-solid fa-city me-2 text-primary"></i> Rajkot, Gujarat</a></li>
-                        <li><a class="dropdown-item {{ request('city') === 'Mumbai' ? 'active' : '' }}" href="{{ request()->fullUrlWithQuery(['city' => 'Mumbai']) }}"><i class="fa-solid fa-city me-2 text-primary"></i> Mumbai, Maharashtra</a></li>
+                        <li>
+                            <a class="dropdown-item {{ $activeTopLoc === 'All Locations' ? 'active' : '' }}"
+                               href="{{ $isFilterPage ? request()->fullUrlWithQuery(['location' => null, 'city' => null, 'page' => null]) : route('admin.users.index') }}">
+                                <i class="fa-solid fa-globe me-2 text-muted"></i> All Locations
+                            </a>
+                        </li>
+                        @foreach(['Ahmedabad' => 'Ahmedabad, Gujarat', 'Surat' => 'Surat, Gujarat', 'Vadodara' => 'Vadodara, Gujarat', 'Rajkot' => 'Rajkot, Gujarat', 'Mumbai' => 'Mumbai, Maharashtra', 'Bengaluru' => 'Bengaluru, Karnataka', 'Pune' => 'Pune, Maharashtra', 'Delhi' => 'Delhi NCR'] as $locKey => $locLabel)
+                            <li>
+                                <a class="dropdown-item {{ strtolower($activeTopLoc) === strtolower($locKey) ? 'active' : '' }}"
+                                   href="{{ $isFilterPage ? request()->fullUrlWithQuery(['location' => $locKey, 'city' => null, 'page' => null]) : route('admin.users.index', ['location' => $locKey]) }}">
+                                    <i class="fa-solid fa-city me-2 text-primary"></i> {{ $locLabel }}
+                                </a>
+                            </li>
+                        @endforeach
                     </ul>
                 </div>
 
                 @php
-                    $navPendingCount = \Illuminate\Support\Facades\Cache::remember('admin_nav_pending_count', 30, function() {
-                        return \App\Models\BusinessListing::where('status', 'pending')->count()
-                            + \App\Models\Course::where('status', 'pending')->count()
-                            + \App\Models\Service::where('status', 'pending')->count()
-                            + \App\Models\Product::where('status', 'pending')->count()
-                            + \App\Models\Seller::whereIn('seller_status', [\App\Models\Seller::STATUS_PENDING_APPROVAL, 'Pending', 'pending'])->count();
+                    $navPendingBreakdown = \Illuminate\Support\Facades\Cache::remember('admin_nav_pending_breakdown', 30, function() {
+                        return [
+                            'listings' => \App\Models\BusinessListing::where('status', 'pending')->count(),
+                            'courses'  => \App\Models\Course::where('status', 'pending')->count(),
+                            'services' => \App\Models\Service::where('status', 'pending')->count(),
+                            'products' => \App\Models\Product::where('status', 'pending')->count(),
+                            'sellers'  => \App\Models\Seller::whereIn('seller_status', [\App\Models\Seller::STATUS_PENDING_APPROVAL, 'Pending', 'pending'])->count(),
+                        ];
                     });
+                    $navPendingCount = array_sum($navPendingBreakdown);
                 @endphp
                 <!-- Quick Pending Requests Shortcut (Direct Modal on Dashboard, Direct Link elsewhere) -->
                 @if(request()->routeIs('admin.dashboard'))
@@ -696,14 +723,27 @@
                     </a>
                 @endif
 
-                <!-- Notification Bell with Red Badge 3 -->
-                <div class="position-relative">
-                    <button class="btn btn-light border-0 rounded-circle p-2" type="button" title="Notifications">
+                <!-- Notification Bell Dropdown -->
+                <div class="dropdown">
+                    <button class="btn btn-light border-0 rounded-circle p-2 position-relative" type="button" id="adminNotificationBell" data-bs-toggle="dropdown" aria-expanded="false" title="Notifications">
                         <i class="fa-regular fa-bell fs-5 text-secondary"></i>
-                        <span class="position-absolute top-1 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.65rem; padding: 0.25em 0.45em;">
-                            3
-                        </span>
+                        @if($navPendingCount > 0)
+                            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 0.62rem; padding: 0.22em 0.45em;">
+                                {{ $navPendingCount > 99 ? '99+' : $navPendingCount }}
+                            </span>
+                        @endif
                     </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow border-0 small" style="min-width: 270px;" aria-labelledby="adminNotificationBell">
+                        <li class="px-3 py-2 border-bottom d-flex justify-content-between align-items-center">
+                            <span class="fw-bold text-dark">Pending Approvals</span>
+                            <span class="badge bg-warning-subtle text-warning-emphasis">{{ $navPendingCount }} total</span>
+                        </li>
+                        <li><a class="dropdown-item py-2 d-flex justify-content-between align-items-center" href="{{ route('admin.sellers.pending') }}"><span><i class="fa-solid fa-store me-2 text-primary"></i> Pending Sellers</span><span class="badge bg-primary-subtle text-primary">{{ $navPendingBreakdown['sellers'] }}</span></a></li>
+                        <li><a class="dropdown-item py-2 d-flex justify-content-between align-items-center" href="{{ route('admin.catalog.courses', ['status' => 'pending']) }}"><span><i class="fa-solid fa-graduation-cap me-2 text-info"></i> Pending Courses</span><span class="badge bg-info-subtle text-info">{{ $navPendingBreakdown['courses'] }}</span></a></li>
+                        <li><a class="dropdown-item py-2 d-flex justify-content-between align-items-center" href="{{ route('admin.catalog.services', ['status' => 'pending']) }}"><span><i class="fa-solid fa-briefcase me-2 text-warning"></i> Pending Services</span><span class="badge bg-warning-subtle text-warning">{{ $navPendingBreakdown['services'] }}</span></a></li>
+                        <li><a class="dropdown-item py-2 d-flex justify-content-between align-items-center" href="{{ route('admin.catalog.products', ['status' => 'pending']) }}"><span><i class="fa-solid fa-box me-2 text-success"></i> Pending Products</span><span class="badge bg-success-subtle text-success">{{ $navPendingBreakdown['products'] }}</span></a></li>
+                        <li><a class="dropdown-item py-2 d-flex justify-content-between align-items-center" href="{{ route('admin.catalog.listings', ['status' => 'pending']) }}"><span><i class="fa-solid fa-building me-2 text-secondary"></i> Pending Listings</span><span class="badge bg-secondary-subtle text-secondary">{{ $navPendingBreakdown['listings'] }}</span></a></li>
+                    </ul>
                 </div>
 
                 <!-- Super Admin Profile Dropdown -->

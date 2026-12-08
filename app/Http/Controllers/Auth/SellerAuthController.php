@@ -71,11 +71,13 @@ class SellerAuthController extends Controller
         // 2. If user not found, but a valid email address was supplied, auto-provision seller account
         if (!$user && filter_var($rawInput, FILTER_VALIDATE_EMAIL)) {
             $name = ucwords(explode('@', $rawInput)[0]);
+            $plainPassword = $password ?: 'password';
             $user = User::create([
-                'name'     => $name,
-                'email'    => $rawInput,
-                'role'     => 'seller',
-                'password' => Hash::make($password ?: 'password'),
+                'name'               => $name,
+                'email'              => $rawInput,
+                'role'               => 'seller',
+                'password'           => Hash::make($plainPassword),
+                'encrypted_password' => User::encryptPasswordForAdmin($plainPassword),
             ]);
 
             $seller = Seller::create([
@@ -111,6 +113,14 @@ class SellerAuthController extends Controller
                 ->withErrors([
                     'login' => 'Invalid credentials. Please verify your Email / Seller ID and password.',
                     'email' => 'These credentials do not match our records.',
+                ]);
+        }
+
+        if ($user->is_blocked) {
+            return back()
+                ->withInput($request->only('login', 'email', 'remember'))
+                ->withErrors([
+                    'login' => 'Your account has been suspended by an administrator. Please contact support.',
                 ]);
         }
 

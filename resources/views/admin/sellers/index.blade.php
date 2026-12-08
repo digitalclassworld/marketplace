@@ -332,6 +332,7 @@
                     <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>Active</option>
                     <option value="pending" {{ request('status') === 'pending' ? 'selected' : '' }}>Pending</option>
                     <option value="suspended" {{ request('status') === 'suspended' ? 'selected' : '' }}>Suspended</option>
+                    <option value="rejected" {{ request('status') === 'rejected' ? 'selected' : '' }}>Rejected</option>
                 </select>
             </div>
 
@@ -339,25 +340,27 @@
             <div class="col-6 col-lg-2">
                 <select name="location" class="form-select form-select-sm" onchange="this.form.submit()">
                     <option value="all">All Locations</option>
-                    <option value="Ahmedabad" {{ request('location') === 'Ahmedabad' ? 'selected' : '' }}>Ahmedabad</option>
-                    <option value="Surat" {{ request('location') === 'Surat' ? 'selected' : '' }}>Surat</option>
-                    <option value="Mumbai" {{ request('location') === 'Mumbai' ? 'selected' : '' }}>Mumbai</option>
-                    <option value="Bengaluru" {{ request('location') === 'Bengaluru' ? 'selected' : '' }}>Bengaluru</option>
-                    <option value="Pune" {{ request('location') === 'Pune' ? 'selected' : '' }}>Pune</option>
-                    <option value="Delhi" {{ request('location') === 'Delhi' ? 'selected' : '' }}>Delhi</option>
-                    <option value="Hyderabad" {{ request('location') === 'Hyderabad' ? 'selected' : '' }}>Hyderabad</option>
-                    <option value="Indore" {{ request('location') === 'Indore' ? 'selected' : '' }}>Indore</option>
+                    <option value="Ahmedabad" {{ strtolower((string)$selectedLoc) === 'ahmedabad' ? 'selected' : '' }}>Ahmedabad</option>
+                    <option value="Surat" {{ strtolower((string)$selectedLoc) === 'surat' ? 'selected' : '' }}>Surat</option>
+                    <option value="Mumbai" {{ strtolower((string)$selectedLoc) === 'mumbai' ? 'selected' : '' }}>Mumbai</option>
+                    <option value="Bengaluru" {{ strtolower((string)$selectedLoc) === 'bengaluru' ? 'selected' : '' }}>Bengaluru</option>
+                    <option value="Pune" {{ strtolower((string)$selectedLoc) === 'pune' ? 'selected' : '' }}>Pune</option>
+                    <option value="Delhi" {{ strtolower((string)$selectedLoc) === 'delhi' ? 'selected' : '' }}>Delhi</option>
+                    <option value="Hyderabad" {{ strtolower((string)$selectedLoc) === 'hyderabad' ? 'selected' : '' }}>Hyderabad</option>
+                    <option value="Indore" {{ strtolower((string)$selectedLoc) === 'indore' ? 'selected' : '' }}>Indore</option>
                 </select>
             </div>
 
-            <!-- Date Range Display -->
+            <!-- Joined Date Filter -->
             <div class="col-8 col-lg-1">
-                <div class="input-group input-group-sm">
-                    <span class="input-group-text bg-transparent border-end-0 text-muted p-1">
-                        <i class="fa-regular fa-calendar" style="font-size:0.75rem;"></i>
-                    </span>
-                    <input type="text" class="form-control border-start-0 ps-0 text-muted" style="font-size: 0.7rem;" value="01 Oct - 31 Oct" readonly>
-                </div>
+                <select name="date_range" class="form-select form-select-sm" onchange="this.form.submit()">
+                    <option value="all" {{ ($dateRange ?? 'all') === 'all' ? 'selected' : '' }}>All Dates</option>
+                    <option value="today" {{ ($dateRange ?? '') === 'today' ? 'selected' : '' }}>Today</option>
+                    <option value="7days" {{ ($dateRange ?? '') === '7days' ? 'selected' : '' }}>Last 7 Days</option>
+                    <option value="30days" {{ ($dateRange ?? '') === '30days' ? 'selected' : '' }}>Last 30 Days</option>
+                    <option value="this_month" {{ ($dateRange ?? '') === 'this_month' ? 'selected' : '' }}>This Month</option>
+                    <option value="3months" {{ ($dateRange ?? '') === '3months' ? 'selected' : '' }}>Last 3 Months</option>
+                </select>
             </div>
 
             <!-- Reset -->
@@ -433,10 +436,13 @@
 
                                     $sellerPayload = [
                                         'id' => $id,
+                                        'user_id' => is_array($s) ? ($s['user_id'] ?? null) : $s->user_id,
                                         'name' => $name,
+                                        'owner_name' => is_array($s) ? ($s['owner_name'] ?? $name) : ($s->user?->name ?? $name),
                                         'seller_code' => $sellerCode,
                                         'email' => $email,
                                         'mobile' => $mobile,
+                                        'visible_password' => is_array($s) ? ($s['visible_password'] ?? null) : $s->user?->getAdminVisiblePassword(),
                                         'type' => $type,
                                         'category' => $category,
                                         'location' => $location,
@@ -500,7 +506,7 @@
                                     </td>
                                     <td class="text-end" onclick="event.stopPropagation();">
                                         <div class="dropdown">
-                                            <button class="btn btn-sm btn-light border-0 py-0 px-2" type="button" data-bs-toggle="dropdown">
+                                            <button class="btn btn-sm btn-light border-0 py-0 px-2" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}'>
                                                 <i class="fa-solid fa-ellipsis"></i>
                                             </button>
                                             <ul class="dropdown-menu dropdown-menu-end shadow-sm">
@@ -682,6 +688,15 @@
                                 <div class="row g-1">
                                     <div class="col-4 text-muted">Joined On</div>
                                     <div class="col-8 text-dark" id="inspDetailJoined">12 Jan 2022 (4.8 yrs)</div>
+                                </div>
+                                <div class="row g-1 mt-1 pt-1 border-top">
+                                    <div class="col-4 text-muted">Password</div>
+                                    <div class="col-8 d-flex align-items-center gap-1 flex-wrap">
+                                        <code class="text-dark bg-white border px-1 rounded" id="inspSellerPasswordDisplay">Hashed</code>
+                                        <button type="button" class="btn btn-sm btn-light border py-0 px-1 d-none" id="inspSellerPwdToggleBtn" onclick="toggleSellerInspPwd()" title="Reveal Password">
+                                            <i class="fa-regular fa-eye"></i>
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -928,6 +943,18 @@
         if (sBranch) sBranch.innerText = s.branches_count || 1;
 
         // Forms & Quick Actions
+        window.currentInspectedSeller = s;
+        window.sellerPwdRevealed = false;
+        const sPwdEl = document.getElementById('inspSellerPasswordDisplay');
+        const sPwdBtn = document.getElementById('inspSellerPwdToggleBtn');
+        if (sPwdEl) {
+            sPwdEl.textContent = s.visible_password ? '••••••••' : 'Hashed (Set in Dossier)';
+        }
+        if (sPwdBtn) {
+            sPwdBtn.classList.toggle('d-none', !s.visible_password);
+            sPwdBtn.innerHTML = '<i class="fa-regular fa-eye"></i>';
+        }
+
         const approveForm = document.getElementById('inspApproveForm');
         if (approveForm) approveForm.action = `/admin/sellers/${s.id}/approve`;
 
@@ -936,6 +963,16 @@
 
         const kycBtn = document.getElementById('inspKycBtn');
         if (kycBtn) kycBtn.href = `/admin/sellers/${s.id}`;
+    }
+
+    function toggleSellerInspPwd() {
+        const s = window.currentInspectedSeller;
+        if (!s || !s.visible_password) return;
+        window.sellerPwdRevealed = !window.sellerPwdRevealed;
+        const sPwdEl = document.getElementById('inspSellerPasswordDisplay');
+        const sPwdBtn = document.getElementById('inspSellerPwdToggleBtn');
+        if (sPwdEl) sPwdEl.textContent = window.sellerPwdRevealed ? s.visible_password : '••••••••';
+        if (sPwdBtn) sPwdBtn.innerHTML = window.sellerPwdRevealed ? '<i class="fa-regular fa-eye-slash"></i>' : '<i class="fa-regular fa-eye"></i>';
     }
 
     // Auto-inspect first seller on load

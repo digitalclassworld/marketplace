@@ -13,6 +13,13 @@
     $about = $seller->businessDetail?->about ?: 'No description provided yet by this seller.';
     $sellerCode = $seller->seller_code ?: ('DC-SELL-' . str_pad($seller->id, 6, '0', STR_PAD_LEFT));
     $statusText = $seller->isActive() ? 'Active' : ($seller->isPendingApproval() ? 'Awaiting Approval' : ($seller->isSuspended() ? 'Suspended' : ($seller->isRejected() ? 'Rejected' : 'Awaiting Approval')));
+    $visiblePassword = $seller->user?->getAdminVisiblePassword();
+    $businessEmail = $seller->businessDetail?->business_email ?: ($seller->user?->email ?: 'N/A');
+    $businessPhone = $seller->businessDetail?->business_phone ?: ($seller->user?->phone ?: 'N/A');
+    $pincode = $seller->businessDetail?->pincode ?: 'N/A';
+    $sellerNotes = ($seller->user && \Illuminate\Support\Facades\Schema::hasTable('user_admin_notes'))
+        ? \App\Models\UserAdminNote::where('user_id', $seller->user->id)->latest('id')->get()
+        : collect();
 @endphp
 
 @section('title', $storeName . ' - Seller Details - Super Admin')
@@ -176,13 +183,18 @@
             <a href="{{ route('admin.sellers.index') }}" class="btn btn-outline-secondary btn-sm px-3 fw-medium">
                 <i class="fa-solid fa-arrow-left me-1"></i> Back to Sellers
             </a>
-            <a href="{{ route('admin.messages.index') }}" class="btn btn-outline-secondary btn-sm px-3 fw-medium">
-                <i class="fa-regular fa-comment-dots me-1"></i> Send Message
-            </a>
-            <a href="{{ route('seller.dashboard') }}" target="_blank" class="btn btn-outline-secondary btn-sm px-3 fw-medium">
-                <i class="fa-regular fa-user me-1"></i> Impersonate
-            </a>
-            <button class="btn btn-outline-secondary btn-sm px-3 fw-medium" data-bs-toggle="modal" data-bs-target="#noteModal">
+            @if($seller->user_id)
+                <button type="button" class="btn btn-outline-secondary btn-sm px-3 fw-medium" data-bs-toggle="modal" data-bs-target="#sellerMessageModal">
+                    <i class="fa-regular fa-comment-dots me-1"></i> Send Message
+                </button>
+                <form method="POST" action="{{ route('admin.sellers.impersonate', $seller->id) }}" class="d-inline" target="_blank">
+                    @csrf
+                    <button type="submit" class="btn btn-outline-secondary btn-sm px-3 fw-medium">
+                        <i class="fa-regular fa-user me-1"></i> Impersonate
+                    </button>
+                </form>
+            @endif
+            <button type="button" class="btn btn-outline-secondary btn-sm px-3 fw-medium" data-bs-toggle="modal" data-bs-target="#noteModal">
                 <i class="fa-regular fa-note-sticky me-1"></i> Add Note
             </button>
             <div class="dropdown">
@@ -406,6 +418,94 @@
                 <div class="d-flex flex-column gap-2">
                     <a href="#" class="btn btn-primary btn-sm fw-medium">Upgrade Plan</a>
                     <a href="#" class="btn btn-outline-secondary btn-sm fw-medium">Change Plan</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Super Admin Credentials, Password & Complete Business Dossier Card -->
+    <div class="card border shadow-sm rounded-3 mb-4">
+        <div class="card-header bg-white py-2.5 px-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <h6 class="fw-bold text-dark mb-0 small text-uppercase" style="letter-spacing: 0.4px;">
+                <i class="fa-solid fa-shield-halved text-primary me-1"></i> Account Credentials &amp; Complete Seller Details
+            </h6>
+            <span class="badge bg-primary-subtle text-primary border border-primary-subtle small">Super Admin View</span>
+        </div>
+        <div class="card-body p-3">
+            <div class="row g-3 align-items-start">
+                <div class="col-12 col-lg-6">
+                    <div class="bg-light rounded-3 p-3 border h-100 small">
+                        <div class="fw-bold text-dark mb-2">Login &amp; Account Information</div>
+                        <div class="row g-2 mb-1">
+                            <div class="col-4 text-muted">User ID</div>
+                            <div class="col-8 fw-semibold text-dark font-monospace">#{{ $seller->user_id ?? 'N/A' }}</div>
+                        </div>
+                        <div class="row g-2 mb-1">
+                            <div class="col-4 text-muted">Seller Code</div>
+                            <div class="col-8 fw-semibold text-dark font-monospace">{{ $sellerCode }}</div>
+                        </div>
+                        <div class="row g-2 mb-1">
+                            <div class="col-4 text-muted">Login Email</div>
+                            <div class="col-8 fw-semibold text-dark text-break">{{ $ownerEmail }}</div>
+                        </div>
+                        <div class="row g-2 mb-1">
+                            <div class="col-4 text-muted">Owner Phone</div>
+                            <div class="col-8 fw-semibold text-dark">{{ $ownerPhone }}</div>
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-4 text-muted">Password</div>
+                            <div class="col-8 d-flex align-items-center gap-2 flex-wrap">
+                                <code class="bg-white border px-2 py-1 rounded text-dark fw-bold" id="dossierPasswordValue">{{ $visiblePassword ? '••••••••' : 'Hashed (Set New Password)' }}</code>
+                                @if($visiblePassword)
+                                    <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" id="btnToggleDossierPwd" onclick="toggleDossierPassword()" title="Show / Hide Password">
+                                        <i class="fa-regular fa-eye"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" onclick="navigator.clipboard?.writeText(@json($visiblePassword)); this.innerHTML='<i class=\'fa-solid fa-check\'></i> Copied';" title="Copy Password">
+                                        <i class="fa-regular fa-copy"></i> Copy
+                                    </button>
+                                @endif
+                            </div>
+                        </div>
+                        @if($seller->user_id)
+                            <form method="POST" action="{{ route('admin.sellers.password', $seller->id) }}" class="pt-2 border-top d-flex gap-2">
+                                @csrf
+                                <input type="text" name="password" class="form-control form-control-sm" placeholder="Set / Reset seller password (min 6 chars)" minlength="6" required>
+                                <button type="submit" class="btn btn-sm btn-primary text-nowrap fw-semibold">Update Password</button>
+                            </form>
+                        @endif
+                    </div>
+                </div>
+
+                <div class="col-12 col-lg-6">
+                    <div class="bg-light rounded-3 p-3 border h-100 small">
+                        <div class="fw-bold text-dark mb-2">Complete Business &amp; Verification Record</div>
+                        <div class="row g-2 mb-1">
+                            <div class="col-4 text-muted">Business Name</div>
+                            <div class="col-8 fw-semibold text-dark">{{ $storeName }}</div>
+                        </div>
+                        <div class="row g-2 mb-1">
+                            <div class="col-4 text-muted">Business Email</div>
+                            <div class="col-8 text-dark text-break">{{ $businessEmail }}</div>
+                        </div>
+                        <div class="row g-2 mb-1">
+                            <div class="col-4 text-muted">Business Phone</div>
+                            <div class="col-8 text-dark">{{ $businessPhone }}</div>
+                        </div>
+                        <div class="row g-2 mb-1">
+                            <div class="col-4 text-muted">Location &amp; PIN</div>
+                            <div class="col-8 text-dark">{{ $location }} ({{ $pincode }})</div>
+                        </div>
+                        <div class="row g-2 mb-1">
+                            <div class="col-4 text-muted">Verification</div>
+                            <div class="col-8 fw-semibold text-dark">{{ $seller->verification_status ?? 'Not Verified' }}</div>
+                        </div>
+                        <div class="row g-2">
+                            <div class="col-4 text-muted">Catalog Summary</div>
+                            <div class="col-8 fw-semibold text-dark">
+                                {{ $stats['total_courses'] ?? 0 }} Courses &bull; {{ $stats['total_services'] ?? 0 }} Services &bull; {{ $stats['total_products'] ?? 0 }} Products &bull; {{ $stats['total_listings'] ?? 0 }} Listings
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -759,7 +859,7 @@
             <div class="bg-white border rounded-3 p-3 shadow-sm h-100">
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <h6 class="fw-bold text-dark mb-0">Recent Activity</h6>
-                    <a href="#" class="text-primary text-decoration-none small" style="font-size: 0.75rem;">View All →</a>
+                    <span class="text-muted small" style="font-size: 0.72rem;">Live Audit Trail</span>
                 </div>
 
                 <div class="activity-timeline">
@@ -894,17 +994,107 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
-                <h6 class="modal-title fw-bold">Add Administrative Note</h6>
+                <h6 class="modal-title fw-bold">Administrative Notes ({{ $sellerNotes->count() }})</h6>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
-                <textarea class="form-control" rows="4" placeholder="Enter administrative note regarding this seller..."></textarea>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-primary btn-sm" data-bs-dismiss="modal">Save Note</button>
+                @if($seller->user_id)
+                    <form id="sellerDossierNoteForm" onsubmit="saveSellerDossierNote(event)">
+                        <textarea id="sellerDossierNoteInput" class="form-control mb-2" rows="3" required placeholder="Enter administrative note regarding this seller..."></textarea>
+                        <div class="text-end mb-3">
+                            <button type="submit" class="btn btn-primary btn-sm fw-semibold" id="btnSaveSellerDossierNote">Save Note</button>
+                        </div>
+                    </form>
+                @endif
+                <div class="d-flex flex-column gap-2" style="max-height: 220px; overflow-y: auto;">
+                    @forelse($sellerNotes as $sn)
+                        <div class="p-2 rounded bg-light border small">
+                            <div class="d-flex justify-content-between text-muted mb-1" style="font-size: 0.72rem;">
+                                <strong>{{ $sn->admin_name }}</strong>
+                                <span>{{ $sn->created_at ? $sn->created_at->diffForHumans() : '' }}</span>
+                            </div>
+                            <div class="text-dark">{{ $sn->note }}</div>
+                        </div>
+                    @empty
+                        <div class="text-muted small text-center py-2">No notes saved yet.</div>
+                    @endforelse
+                </div>
             </div>
         </div>
     </div>
 </div>
+
+<!-- Modal for Direct Message to Seller -->
+@if($seller->user_id)
+<div class="modal fade" id="sellerMessageModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h6 class="modal-title fw-bold"><i class="fa-regular fa-comment-dots me-2"></i>Message {{ $storeName }}</h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ route('admin.users.message', $seller->user_id) }}">
+                @csrf
+                <div class="modal-body">
+                    <div class="mb-2">
+                        <label class="form-label small fw-bold">Subject</label>
+                        <input type="text" name="subject" class="form-control form-control-sm" value="Message from Super Admin">
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-bold">Message *</label>
+                        <textarea name="message" class="form-control form-control-sm" rows="4" required placeholder="Write message to {{ $ownerName }}..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light btn-sm border" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success btn-sm fw-semibold">Send Message</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+@endif
+
+<script>
+    const dossierPlainPwd = @json($visiblePassword);
+    let dossierPwdShown = false;
+    function toggleDossierPassword() {
+        if (!dossierPlainPwd) return;
+        dossierPwdShown = !dossierPwdShown;
+        const el = document.getElementById('dossierPasswordValue');
+        const btn = document.getElementById('btnToggleDossierPwd');
+        if (el) el.textContent = dossierPwdShown ? dossierPlainPwd : '••••••••';
+        if (btn) btn.innerHTML = dossierPwdShown ? '<i class="fa-regular fa-eye-slash"></i>' : '<i class="fa-regular fa-eye"></i>';
+    }
+
+    async function saveSellerDossierNote(event) {
+        event.preventDefault();
+        const input = document.getElementById('sellerDossierNoteInput');
+        const btn = document.getElementById('btnSaveSellerDossierNote');
+        if (!input || !input.value.trim()) return;
+        if (btn) btn.disabled = true;
+        try {
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const res = await fetch(`{{ route('admin.users.note.store', $seller->user_id ?? 0) }}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrf
+                },
+                body: JSON.stringify({ note: input.value.trim() })
+            });
+            const data = await res.json();
+            if (res.ok && data.success) {
+                window.location.reload();
+            } else {
+                alert(data.message || 'Failed to save note.');
+            }
+        } catch (err) {
+            alert('Network error while saving note.');
+        } finally {
+            if (btn) btn.disabled = false;
+        }
+    }
+</script>
 @endsection

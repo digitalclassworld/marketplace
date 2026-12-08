@@ -180,6 +180,9 @@
         overflow: hidden;
         box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
     }
+    .users-table-container .dropdown-menu {
+        z-index: 1085;
+    }
 
     .users-table {
         width: 100%;
@@ -626,8 +629,8 @@
 <!-- ============================================== -->
 <!-- FILTER TOOLBAR                                 -->
 <!-- ============================================== -->
-<form action="{{ route('admin.users.index') }}" method="GET" class="users-filter-toolbar">
-    <input type="hidden" name="tab" value="{{ $currentTab }}">
+<form action="{{ route('admin.users.index') }}" method="GET" class="users-filter-toolbar" id="usersFilterForm">
+    <input type="hidden" name="tab" id="usersTabInput" value="{{ $currentTab }}">
 
     <!-- Search Box -->
     <div class="search-user-input-box">
@@ -636,7 +639,7 @@
     </div>
 
     <!-- User Type -->
-    <select name="user_type" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+    <select name="user_type" class="form-select form-select-sm" style="width: auto;" onchange="if (this.value !== 'All') { document.getElementById('usersTabInput').value = 'all'; } this.form.submit()">
         <option value="All" {{ empty($selectedType) || $selectedType === 'All' ? 'selected' : '' }}>User Type</option>
         <option value="Student" {{ $selectedType === 'Student' ? 'selected' : '' }}>Student</option>
         <option value="Professional" {{ $selectedType === 'Professional' ? 'selected' : '' }}>Professional</option>
@@ -649,26 +652,26 @@
         <option value="All" {{ empty($selectedStatus) || $selectedStatus === 'All' ? 'selected' : '' }}>Status</option>
         <option value="Active" {{ $selectedStatus === 'Active' ? 'selected' : '' }}>Active</option>
         <option value="Pending" {{ $selectedStatus === 'Pending' ? 'selected' : '' }}>Pending</option>
-        <option value="Inactive" {{ $selectedStatus === 'Inactive' ? 'selected' : '' }}>Inactive</option>
+        <option value="Inactive" {{ $selectedStatus === 'Inactive' ? 'selected' : '' }}>Inactive / Blocked</option>
     </select>
 
     <!-- Location -->
     <select name="location" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
-        <option value="All" {{ empty($selectedLoc) || $selectedLoc === 'All' ? 'selected' : '' }}>Location</option>
-        <option value="Ahmedabad" {{ $selectedLoc === 'Ahmedabad' ? 'selected' : '' }}>Ahmedabad</option>
-        <option value="Surat" {{ $selectedLoc === 'Surat' ? 'selected' : '' }}>Surat</option>
-        <option value="Mumbai" {{ $selectedLoc === 'Mumbai' ? 'selected' : '' }}>Mumbai</option>
-        <option value="Bengaluru" {{ $selectedLoc === 'Bengaluru' ? 'selected' : '' }}>Bengaluru</option>
-        <option value="Delhi" {{ $selectedLoc === 'Delhi' ? 'selected' : '' }}>Delhi</option>
-        <option value="Pune" {{ $selectedLoc === 'Pune' ? 'selected' : '' }}>Pune</option>
-        <option value="Hyderabad" {{ $selectedLoc === 'Hyderabad' ? 'selected' : '' }}>Hyderabad</option>
+        <option value="All" {{ empty($selectedLoc) || $selectedLoc === 'All' ? 'selected' : '' }}>All Locations</option>
+        @foreach(($locationOptions ?? ['Ahmedabad', 'Surat', 'Vadodara', 'Rajkot', 'Mumbai', 'Bengaluru', 'Delhi', 'Pune', 'Hyderabad']) as $locOpt)
+            <option value="{{ $locOpt }}" {{ strtolower((string)$selectedLoc) === strtolower($locOpt) ? 'selected' : '' }}>{{ $locOpt }}</option>
+        @endforeach
     </select>
 
-    <!-- Date Pill -->
-    <div class="d-none d-md-flex align-items-center gap-1 bg-light border rounded px-2 py-1 small text-secondary">
-        <i class="fa-regular fa-calendar text-primary"></i>
-        <span>01 Oct 2026 - 31 Oct 2026</span>
-    </div>
+    <!-- Joined Date Filter -->
+    <select name="date_range" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
+        <option value="all" {{ empty($selectedDateRange) || $selectedDateRange === 'all' ? 'selected' : '' }}>All Dates</option>
+        <option value="today" {{ ($selectedDateRange ?? '') === 'today' ? 'selected' : '' }}>Today</option>
+        <option value="7days" {{ ($selectedDateRange ?? '') === '7days' ? 'selected' : '' }}>Last 7 Days</option>
+        <option value="30days" {{ ($selectedDateRange ?? '') === '30days' ? 'selected' : '' }}>Last 30 Days</option>
+        <option value="this_month" {{ ($selectedDateRange ?? '') === 'this_month' ? 'selected' : '' }}>This Month</option>
+        <option value="3months" {{ ($selectedDateRange ?? '') === '3months' ? 'selected' : '' }}>Last 3 Months</option>
+    </select>
 
     <a href="{{ route('admin.users.index') }}" class="btn btn-sm btn-light border small px-3">
         Reset
@@ -753,15 +756,18 @@
                             </td>
                             <td class="text-end" onclick="event.stopPropagation();">
                                 <div class="dropdown">
-                                    <button class="btn btn-sm btn-light border-0 py-0 px-2" type="button" data-bs-toggle="dropdown">
+                                    <button class="btn btn-sm btn-light border-0 py-0 px-2" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false">
                                         <i class="fa-solid fa-ellipsis"></i>
                                     </button>
-                                    <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 small">
-                                        <li><a class="dropdown-item" href="javascript:void(0)" onclick="inspectUser({{ json_encode($u) }})"><i class="fa-regular fa-eye me-2 text-primary"></i> View Details</a></li>
-                                        <li><a class="dropdown-item" href="javascript:void(0)" onclick="alert('Edit user form will open.')"><i class="fa-regular fa-pen-to-square me-2 text-info"></i> Edit User</a></li>
-                                        <li><a class="dropdown-item" href="javascript:void(0)" onclick="alert('Message window opened for {{ $u['name'] }}')"><i class="fa-regular fa-message me-2 text-success"></i> Send Message</a></li>
+                                    <ul class="dropdown-menu dropdown-menu-end shadow border-0 small">
+                                        <li><a class="dropdown-item" href="javascript:void(0)" onclick='inspectUser(@json($u), document.getElementById("rowUser_{{ $u["id"] }}"))'><i class="fa-regular fa-eye me-2 text-primary"></i> View Details</a></li>
+                                        @if(!empty($u['seller_id']))
+                                            <li><a class="dropdown-item" href="{{ route('admin.sellers.show', $u['seller_id']) }}"><i class="fa-regular fa-id-card me-2 text-primary"></i> Seller Dossier</a></li>
+                                        @endif
+                                        <li><a class="dropdown-item" href="javascript:void(0)" onclick='openEditUserModal(@json($u))'><i class="fa-regular fa-pen-to-square me-2 text-info"></i> Edit User</a></li>
+                                        <li><a class="dropdown-item" href="javascript:void(0)" onclick='openSendMessageModal(@json($u))'><i class="fa-regular fa-message me-2 text-success"></i> Send Message</a></li>
                                         <li><hr class="dropdown-divider"></li>
-                                        <li><a class="dropdown-item text-danger" href="javascript:void(0)" onclick="confirm('Are you sure you want to block {{ $u['name'] }}?')"><i class="fa-solid fa-ban me-2"></i> Block User</a></li>
+                                        <li><a class="dropdown-item {{ !empty($u['is_blocked']) ? 'text-success' : 'text-danger' }}" href="javascript:void(0)" onclick='toggleBlockUser(@json($u))'><i class="fa-solid {{ !empty($u['is_blocked']) ? 'fa-unlock' : 'fa-ban' }} me-2"></i> {{ !empty($u['is_blocked']) ? 'Unblock User' : 'Block User' }}</a></li>
                                     </ul>
                                 </div>
                             </td>
@@ -866,7 +872,7 @@
                 <!-- Basic Information -->
                 <div class="d-flex justify-content-between align-items-center mb-2">
                     <span class="fw-bold text-dark fs-7">Basic Information</span>
-                    <button type="button" class="btn btn-sm btn-light border py-0 px-2 fs-8 fw-semibold" onclick="alert('Member profile is in active verified status.')">
+                    <button type="button" class="btn btn-sm btn-light border py-0 px-2 fs-8 fw-semibold" onclick="openEditUserModal(window.currentInspectedUser)">
                         <i class="fa-solid fa-pen fs-8 me-1"></i> Edit
                     </button>
                 </div>
@@ -908,6 +914,76 @@
                     <div class="info-field-row">
                         <span class="lbl">Gender</span>
                         <span class="val" id="inspGender">{{ $firstUser['gender'] ?? 'Unspecified' }}</span>
+                    </div>
+                </div>
+
+                <!-- Account Credentials & Password (Super Admin Access) -->
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <span class="fw-bold text-dark fs-7"><i class="fa-solid fa-key text-primary me-1"></i> Login Credentials</span>
+                    <span class="badge bg-primary-subtle text-primary fs-8">Admin View</span>
+                </div>
+                <div class="border rounded-3 p-2 bg-light mb-3">
+                    <div class="info-field-row">
+                        <span class="lbl">Login Email</span>
+                        <span class="val text-break" id="inspCredEmail">{{ $firstUser['email'] }}</span>
+                    </div>
+                    <div class="info-field-row">
+                        <span class="lbl">Password</span>
+                        <span class="val d-flex align-items-center gap-1 flex-wrap justify-content-end">
+                            <code class="text-dark bg-white border px-1.5 py-0.5 rounded fs-8" id="inspPasswordDisplay">{{ !empty($firstUser['visible_password']) ? '••••••••' : 'Hashed (Set New)' }}</code>
+                            <button type="button" class="btn btn-sm btn-light border py-0 px-1.5 fs-8 {{ empty($firstUser['visible_password']) ? 'd-none' : '' }}" id="inspPasswordToggleBtn" onclick="toggleInspPasswordVisibility()" title="Show/Hide Password">
+                                <i class="fa-regular fa-eye"></i>
+                            </button>
+                            <button type="button" class="btn btn-sm btn-light border py-0 px-1.5 fs-8 {{ empty($firstUser['visible_password']) ? 'd-none' : '' }}" id="inspPasswordCopyBtn" onclick="copyInspPassword()" title="Copy Password">
+                                <i class="fa-regular fa-copy"></i>
+                            </button>
+                        </span>
+                    </div>
+                    <div class="mt-2 pt-2 border-top d-flex gap-1">
+                        <input type="text" id="inspQuickPasswordInput" class="form-control form-control-sm" placeholder="Set / Reset password (min 6 chars)" style="font-size: 0.74rem;">
+                        <button type="button" class="btn btn-sm btn-primary px-2 fw-semibold text-nowrap" id="btnSaveQuickPassword" onclick="saveQuickUserPassword()" style="font-size: 0.72rem;">Set</button>
+                    </div>
+                </div>
+
+                <!-- Seller / Business Details (Shown for Seller & Institute Accounts) -->
+                <div id="inspSellerSection" class="{{ empty($firstUser['seller_id']) ? 'd-none' : '' }}">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="fw-bold text-dark fs-7"><i class="fa-solid fa-store text-success me-1"></i> Seller Profile</span>
+                        <a id="inspSellerDossierLink" href="{{ !empty($firstUser['seller_id']) ? route('admin.sellers.show', $firstUser['seller_id']) : '#' }}" class="btn btn-sm btn-outline-primary py-0 px-2 fs-8 fw-semibold">
+                            Full Dossier &rarr;
+                        </a>
+                    </div>
+                    <div class="border rounded-3 p-2 bg-light mb-3">
+                        <div class="info-field-row">
+                            <span class="lbl">Seller Code</span>
+                            <span class="val font-monospace" id="inspSellerCode">{{ $firstUser['seller_code'] ?? '-' }}</span>
+                        </div>
+                        <div class="info-field-row">
+                            <span class="lbl">Business Name</span>
+                            <span class="val" id="inspBusinessName">{{ $firstUser['business_name'] ?? '-' }}</span>
+                        </div>
+                        <div class="info-field-row">
+                            <span class="lbl">Account Type</span>
+                            <span class="val" id="inspAccountType">{{ $firstUser['account_type'] ?? '-' }}</span>
+                        </div>
+                        <div class="info-field-row">
+                            <span class="lbl">Seller Status</span>
+                            <span class="val" id="inspSellerStatus">{{ $firstUser['seller_status'] ?? '-' }}</span>
+                        </div>
+                        <div class="info-field-row">
+                            <span class="lbl">Verification</span>
+                            <span class="val" id="inspVerificationStatus">{{ $firstUser['verification_status'] ?? '-' }}</span>
+                        </div>
+                        <div class="info-field-row">
+                            <span class="lbl">Business Contact</span>
+                            <span class="val text-break" id="inspBusinessContact">{{ $firstUser['business_phone'] ?? $firstUser['business_email'] ?? '-' }}</span>
+                        </div>
+                        <div class="info-field-row">
+                            <span class="lbl">Catalog Items</span>
+                            <span class="val" id="inspCatalogCounts">
+                                {{ ($firstUser['courses_count'] ?? 0) }} Courses &bull; {{ ($firstUser['services_count'] ?? 0) }} Services &bull; {{ ($firstUser['products_count'] ?? 0) }} Products &bull; {{ ($firstUser['listings_count'] ?? 0) }} Listings
+                            </span>
+                        </div>
                     </div>
                 </div>
 
@@ -960,7 +1036,7 @@
                 <!-- Quick Actions -->
                 <div class="fw-bold text-dark fs-7 mt-3 mb-1">Quick Actions</div>
                 <div class="inspector-actions-grid">
-                    <button type="button" class="btn btn-outline-success" onclick="alert('Message window opened for ' + (window.currentInspectedUser?.name || 'User'))">
+                    <button type="button" class="btn btn-outline-success" onclick="openSendMessageModal(window.currentInspectedUser)">
                         <i class="fa-regular fa-message me-1"></i> Message
                     </button>
                     <button type="button" class="btn btn-outline-primary" onclick="switchInspectorTab('orders')">
@@ -969,8 +1045,8 @@
                     <button type="button" class="btn btn-outline-warning text-dark" onclick="switchInspectorTab('notes')">
                         <i class="fa-regular fa-note-sticky me-1"></i> Add Note
                     </button>
-                    <button type="button" class="btn btn-outline-danger" onclick="confirm('Are you sure you want to block ' + (window.currentInspectedUser?.name || 'this member') + '?')">
-                        <i class="fa-solid fa-ban me-1"></i> Block User
+                    <button type="button" class="btn btn-outline-danger" id="inspBlockBtn" onclick="toggleBlockUser(window.currentInspectedUser)">
+                        <i class="fa-solid fa-ban me-1"></i> {{ !empty($firstUser['is_blocked']) ? 'Unblock User' : 'Block User' }}
                     </button>
                 </div>
             </div>
@@ -1166,6 +1242,133 @@
     </div>
 </div>
 
+<!-- ============================================== -->
+<!-- EDIT USER & CREDENTIALS MODAL                  -->
+<!-- ============================================== -->
+<div class="modal fade" id="editUserModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header bg-dark text-white p-3 px-4">
+                <h5 class="modal-title fw-bold fs-6">
+                    <i class="fa-regular fa-pen-to-square me-2"></i> Edit Member &amp; Credentials
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="editUserForm" method="POST" action="#">
+                @csrf
+                @method('PUT')
+                <div class="modal-body p-4">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-dark">Full Name *</label>
+                            <input type="text" name="name" id="editUserName" class="form-control form-control-sm" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-dark">Email Address *</label>
+                            <input type="email" name="email" id="editUserEmail" class="form-control form-control-sm" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold text-dark">Mobile Number</label>
+                            <input type="text" name="phone" id="editUserPhone" class="form-control form-control-sm">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold text-dark">Role *</label>
+                            <select name="role" id="editUserRole" class="form-select form-select-sm" required>
+                                <option value="customer">Customer / Student</option>
+                                <option value="user">Member (User)</option>
+                                <option value="professional">Professional</option>
+                                <option value="seller">Seller / Institute</option>
+                                <option value="superadmin">Super Admin</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold text-dark">Set New Password</label>
+                            <input type="text" name="new_password" id="editUserNewPassword" class="form-control form-control-sm" placeholder="Leave blank to keep current">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-dark">City</label>
+                            <input type="text" name="city" id="editUserCity" class="form-control form-control-sm">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold text-dark">State</label>
+                            <input type="text" name="state" id="editUserState" class="form-control form-control-sm">
+                        </div>
+                    </div>
+
+                    <div id="editSellerFieldsWrap" class="mt-3 pt-3 border-top d-none">
+                        <div class="fw-bold small text-primary mb-2"><i class="fa-solid fa-store me-1"></i> Seller Business Information</div>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold text-dark">Business Name</label>
+                                <input type="text" name="business_name" id="editSellerBusinessName" class="form-control form-control-sm">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold text-dark">Seller Status</label>
+                                <select name="seller_status" id="editSellerStatus" class="form-select form-select-sm">
+                                    <option value="Active">Active</option>
+                                    <option value="Pending Approval">Pending Approval</option>
+                                    <option value="Suspended">Suspended</option>
+                                    <option value="Rejected">Rejected</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold text-dark">Business Email</label>
+                                <input type="email" name="business_email" id="editSellerBusinessEmail" class="form-control form-control-sm">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-bold text-dark">Business Phone</label>
+                                <input type="text" name="business_phone" id="editSellerBusinessPhone" class="form-control form-control-sm">
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small fw-bold text-dark">Address</label>
+                                <input type="text" name="address" id="editSellerAddress" class="form-control form-control-sm">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light p-3">
+                    <button type="button" class="btn btn-sm btn-light border px-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-primary px-4 fw-bold">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================== -->
+<!-- SEND MESSAGE MODAL                             -->
+<!-- ============================================== -->
+<div class="modal fade" id="sendMessageModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header bg-success text-white p-3 px-4">
+                <h5 class="modal-title fw-bold fs-6">
+                    <i class="fa-regular fa-message me-2"></i> Send Message to <span id="msgRecipientName">Member</span>
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="sendMessageForm" onsubmit="submitSendMessageForm(event)">
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-dark">Subject</label>
+                        <input type="text" id="msgSubjectInput" class="form-control form-control-sm" value="Message from Super Admin">
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small fw-bold text-dark">Message *</label>
+                        <textarea id="msgBodyInput" class="form-control form-control-sm" rows="4" required placeholder="Type your message to the member or seller..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light p-3">
+                    <button type="button" class="btn btn-sm btn-light border px-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm btn-success px-4 fw-bold" id="btnSubmitAdminMessage">
+                        <i class="fa-solid fa-paper-plane me-1"></i> Send Message
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 @endsection
 
 @section('scripts')
@@ -1236,6 +1439,43 @@
         document.getElementById('inspLocation').innerText = u.location;
         document.getElementById('inspDob').innerText = u.dob || '01 Jan 2000';
         document.getElementById('inspGender').innerText = u.gender || 'Unspecified';
+
+        // Credentials & Password display
+        window.inspPasswordRevealed = false;
+        const credEmailEl = document.getElementById('inspCredEmail');
+        if (credEmailEl) credEmailEl.innerText = u.email || '-';
+        renderInspPasswordField(u.visible_password || '');
+
+        // Seller Details Panel
+        const sellerSection = document.getElementById('inspSellerSection');
+        if (sellerSection) {
+            if (u.seller_id) {
+                sellerSection.classList.remove('d-none');
+                const dLink = document.getElementById('inspSellerDossierLink');
+                if (dLink) dLink.href = `{{ url('admin/sellers') }}/${u.seller_id}`;
+                document.getElementById('inspSellerCode').innerText = u.seller_code || u.code || '-';
+                document.getElementById('inspBusinessName').innerText = u.business_name || u.name || '-';
+                document.getElementById('inspAccountType').innerText = u.account_type || '-';
+                document.getElementById('inspSellerStatus').innerText = u.seller_status || '-';
+                document.getElementById('inspVerificationStatus').innerText = u.verification_status || '-';
+                document.getElementById('inspBusinessContact').innerText = u.business_phone || u.business_email || u.phone || '-';
+                document.getElementById('inspCatalogCounts').innerText = `${u.courses_count || 0} Courses • ${u.services_count || 0} Services • ${u.products_count || 0} Products • ${u.listings_count || 0} Listings`;
+            } else {
+                sellerSection.classList.add('d-none');
+            }
+        }
+
+        // Block / Unblock Button in Quick Actions
+        const blockBtn = document.getElementById('inspBlockBtn');
+        if (blockBtn) {
+            if (u.is_blocked) {
+                blockBtn.className = 'btn btn-outline-success';
+                blockBtn.innerHTML = '<i class="fa-solid fa-unlock me-1"></i> Unblock User';
+            } else {
+                blockBtn.className = 'btn btn-outline-danger';
+                blockBtn.innerHTML = '<i class="fa-solid fa-ban me-1"></i> Block User';
+            }
+        }
 
         // 3. Overview - Platform Activity
         document.getElementById('inspTotalOrders').innerText = ': ' + (u.total_orders || 0);
@@ -1495,6 +1735,187 @@
             }
         } catch (err) {
             alert('Error deleting note.');
+        }
+    }
+
+    function renderInspPasswordField(plainPassword) {
+        const displayEl = document.getElementById('inspPasswordDisplay');
+        const toggleBtn = document.getElementById('inspPasswordToggleBtn');
+        const copyBtn = document.getElementById('inspPasswordCopyBtn');
+        if (!displayEl) return;
+
+        if (plainPassword) {
+            displayEl.textContent = window.inspPasswordRevealed ? plainPassword : '••••••••';
+            if (toggleBtn) toggleBtn.classList.remove('d-none');
+            if (copyBtn) copyBtn.classList.remove('d-none');
+        } else {
+            displayEl.textContent = 'Hashed (Set New)';
+            if (toggleBtn) toggleBtn.classList.add('d-none');
+            if (copyBtn) copyBtn.classList.add('d-none');
+        }
+    }
+
+    function toggleInspPasswordVisibility() {
+        const u = window.currentInspectedUser;
+        if (!u || !u.visible_password) return;
+        window.inspPasswordRevealed = !window.inspPasswordRevealed;
+        renderInspPasswordField(u.visible_password);
+        const btn = document.getElementById('inspPasswordToggleBtn');
+        if (btn) {
+            btn.innerHTML = window.inspPasswordRevealed ? '<i class="fa-regular fa-eye-slash"></i>' : '<i class="fa-regular fa-eye"></i>';
+        }
+    }
+
+    function copyInspPassword() {
+        const u = window.currentInspectedUser;
+        if (!u || !u.visible_password) return;
+        navigator.clipboard?.writeText(u.visible_password);
+        const btn = document.getElementById('inspPasswordCopyBtn');
+        if (btn) {
+            btn.innerHTML = '<i class="fa-solid fa-check text-success"></i>';
+            setTimeout(() => { btn.innerHTML = '<i class="fa-regular fa-copy"></i>'; }, 1500);
+        }
+    }
+
+    async function saveQuickUserPassword() {
+        const u = window.currentInspectedUser;
+        const input = document.getElementById('inspQuickPasswordInput');
+        if (!u || !u.id || !input) return;
+        const newPass = input.value.trim();
+        if (newPass.length < 6) {
+            alert('Password must be at least 6 characters.');
+            input.focus();
+            return;
+        }
+        const btn = document.getElementById('btnSaveQuickPassword');
+        if (btn) btn.disabled = true;
+        try {
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const res = await fetch(`{{ url('admin/users') }}/${u.id}/password`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrf
+                },
+                body: JSON.stringify({ password: newPass })
+            });
+            const data = await res.json();
+            if (res.ok && data.success) {
+                u.visible_password = data.visible_password || newPass;
+                window.inspPasswordRevealed = true;
+                renderInspPasswordField(u.visible_password);
+                input.value = '';
+                alert(data.message || 'Password updated successfully.');
+            } else {
+                alert(data.message || 'Failed to update password.');
+            }
+        } catch (err) {
+            alert('Network error while updating password.');
+        } finally {
+            if (btn) btn.disabled = false;
+        }
+    }
+
+    function openEditUserModal(u) {
+        if (!u || !u.id) return;
+        window.currentInspectedUser = u;
+        const form = document.getElementById('editUserForm');
+        if (form) form.action = `{{ url('admin/users') }}/${u.id}`;
+
+        document.getElementById('editUserName').value = u.name || '';
+        document.getElementById('editUserEmail').value = u.email || '';
+        document.getElementById('editUserPhone').value = u.raw_phone || (u.phone && u.phone !== 'N/A' ? u.phone : '');
+        document.getElementById('editUserRole').value = u.role || 'user';
+        document.getElementById('editUserCity').value = u.city || '';
+        document.getElementById('editUserState').value = u.state || '';
+        document.getElementById('editUserNewPassword').value = u.visible_password || '';
+
+        const sellerWrap = document.getElementById('editSellerFieldsWrap');
+        if (sellerWrap) {
+            if (u.seller_id) {
+                sellerWrap.classList.remove('d-none');
+                document.getElementById('editSellerBusinessName').value = u.business_name || '';
+                document.getElementById('editSellerStatus').value = u.seller_status || 'Active';
+                document.getElementById('editSellerBusinessEmail').value = u.business_email || '';
+                document.getElementById('editSellerBusinessPhone').value = u.business_phone || '';
+                document.getElementById('editSellerAddress').value = u.address || '';
+            } else {
+                sellerWrap.classList.add('d-none');
+            }
+        }
+
+        const modalEl = document.getElementById('editUserModal');
+        if (modalEl) bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    }
+
+    function openSendMessageModal(u) {
+        if (!u || !u.id) return;
+        window.currentMessageRecipient = u;
+        document.getElementById('msgRecipientName').textContent = u.name || u.email || 'Member';
+        document.getElementById('msgSubjectInput').value = 'Message from Super Admin';
+        document.getElementById('msgBodyInput').value = '';
+        const modalEl = document.getElementById('sendMessageModal');
+        if (modalEl) bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    }
+
+    async function submitSendMessageForm(event) {
+        event.preventDefault();
+        const u = window.currentMessageRecipient;
+        if (!u || !u.id) return;
+        const subject = document.getElementById('msgSubjectInput').value.trim();
+        const message = document.getElementById('msgBodyInput').value.trim();
+        if (!message) return;
+
+        const btn = document.getElementById('btnSubmitAdminMessage');
+        if (btn) btn.disabled = true;
+        try {
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const res = await fetch(`{{ url('admin/users') }}/${u.id}/message`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrf
+                },
+                body: JSON.stringify({ subject, message })
+            });
+            const data = await res.json();
+            if (res.ok && data.success) {
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('sendMessageModal')).hide();
+                alert(data.message || 'Message sent successfully.');
+            } else {
+                alert(data.message || 'Failed to send message.');
+            }
+        } catch (err) {
+            alert('Network error while sending message.');
+        } finally {
+            if (btn) btn.disabled = false;
+        }
+    }
+
+    async function toggleBlockUser(u) {
+        if (!u || !u.id) return;
+        const actionWord = u.is_blocked ? 'unblock' : 'block';
+        if (!confirm(`Are you sure you want to ${actionWord} ${u.name}?`)) return;
+
+        try {
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const res = await fetch(`{{ url('admin/users') }}/${u.id}/toggle-block`, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrf
+                }
+            });
+            const data = await res.json();
+            if (res.ok && data.success) {
+                window.location.reload();
+            } else {
+                alert(data.message || 'Action failed.');
+            }
+        } catch (err) {
+            alert('Network error while updating account status.');
         }
     }
 

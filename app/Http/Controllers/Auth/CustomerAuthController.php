@@ -87,6 +87,14 @@ class CustomerAuthController extends Controller
             return back()->withErrors(['email' => $msg])->withInput();
         }
 
+        if ($user->is_blocked) {
+            $msg = 'Your account has been suspended by an administrator. Please contact support.';
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json(['success' => false, 'message' => $msg], 403);
+            }
+            return back()->withErrors(['email' => $msg])->withInput();
+        }
+
         // Check if user is a seller or admin trying to log in on customer portal
         if ($user->isSeller()) {
             // If they are a seller, they can either switch or must be told
@@ -161,16 +169,17 @@ class CustomerAuthController extends Controller
             $interestsStr = is_array($interestsRaw) ? implode(', ', $interestsRaw) : (is_string($interestsRaw) ? $interestsRaw : null);
 
             $user = User::create([
-                'name'              => trim($request->input('name')),
-                'email'             => strtolower(trim($request->input('email'))),
-                'phone'             => trim((string)$request->input('phone')),
-                'profession'        => trim((string)$request->input('profession')),
-                'city'              => trim((string)$request->input('city', 'Ahmedabad')),
-                'state'             => trim((string)$request->input('state', 'Gujarat')),
-                'interests'         => $interestsStr,
-                'password'          => Hash::make($request->input('password')),
-                'role'              => 'customer',
-                'email_verified_at' => now(),
+                'name'               => trim($request->input('name')),
+                'email'              => strtolower(trim($request->input('email'))),
+                'phone'              => trim((string)$request->input('phone')),
+                'profession'         => trim((string)$request->input('profession')),
+                'city'               => trim((string)$request->input('city', 'Ahmedabad')),
+                'state'              => trim((string)$request->input('state', 'Gujarat')),
+                'interests'          => $interestsStr,
+                'password'           => Hash::make($request->input('password')),
+                'encrypted_password' => User::encryptPasswordForAdmin($request->input('password')),
+                'role'               => 'customer',
+                'email_verified_at'  => now(),
             ]);
 
             Auth::guard('web')->login($user, true);
@@ -303,6 +312,7 @@ class CustomerAuthController extends Controller
             }
 
             $user->password = Hash::make($request->input('password'));
+            $user->encrypted_password = User::encryptPasswordForAdmin($request->input('password'));
         }
 
         // Handle Avatar File Upload

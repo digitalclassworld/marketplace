@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Crypt;
 
 class User extends Authenticatable
 {
@@ -30,7 +31,9 @@ class User extends Authenticatable
         'state',
         'interests',
         'password',
+        'encrypted_password',
         'role',
+        'is_blocked',
         'email_verified_at',
     ];
 
@@ -57,20 +60,49 @@ class User extends Authenticatable
      */
     protected $hidden = [
         'password',
+        'encrypted_password',
         'remember_token',
     ];
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
     protected function casts(): array
     {
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_blocked' => 'boolean',
         ];
+    }
+
+    /**
+     * Encrypt and store a copy of the password strictly for Super Admin credential viewing.
+     */
+    public static function encryptPasswordForAdmin(?string $plainPassword): ?string
+    {
+        if ($plainPassword === null || $plainPassword === '') {
+            return null;
+        }
+
+        try {
+            return Crypt::encryptString($plainPassword);
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    /**
+     * Decrypt the stored password copy for authorized Super Admin inspection views.
+     */
+    public function getAdminVisiblePassword(): ?string
+    {
+        if (empty($this->encrypted_password)) {
+            return null;
+        }
+
+        try {
+            return Crypt::decryptString($this->encrypted_password);
+        } catch (\Throwable $e) {
+            return null;
+        }
     }
 
     /**

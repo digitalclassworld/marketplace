@@ -3,17 +3,24 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Conversation;
+use App\Models\Message;
 use App\Models\Order;
 use App\Models\Review;
 use App\Models\Seller;
+use App\Models\SupportTicket;
+use App\Models\SupportTicketMessage;
 use App\Models\User;
 use App\Models\UserAdminNote;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -44,10 +51,11 @@ class AdminUserController extends Controller
         self::ensureNotesTableExists();
 
         $tab = $request->input('tab', 'all');
-        $search = trim((string)$request->input('search', ''));
+        $search = trim((string)($request->input('search') ?: $request->input('q', '')));
         $userType = $request->input('user_type');
         $status = $request->input('status');
-        $location = $request->input('location');
+        $location = trim((string)($request->input('location') ?: $request->input('city', '')));
+        $dateRange = $request->input('date_range', 'all');
         $perPage = (int) $request->input('per_page', 20);
         if ($perPage < 5 || $perPage > 100) {
             $perPage = 20;
@@ -56,7 +64,7 @@ class AdminUserController extends Controller
         // Base Query with eager loaded seller & businessDetail relationships
         $query = User::with(['seller.businessDetail'])->latest('id');
 
-        // Apply Tab Filter directly in SQL
+        // Apply Tab Filter directly in SQL (unless overridden by explicit User Type select)
         if ($tab === 'students') {
             $query->where(function ($q) {
                 $q->whereIn('role', ['user', 'student', 'customer'])
@@ -82,8 +90,11 @@ class AdminUserController extends Controller
                   ->orWhereHas('seller');
             });
         } elseif ($tab === 'inactive') {
-            $query->whereHas('seller', function ($q) {
-                $q->whereIn('seller_status', ['Inactive', 'Suspended', 'inactive', 'suspended']);
+            $query->where(function ($q) {
+                $q->where('is_blocked', true)
+                  ->orWhereHas('seller', function ($sq) {
+                      $sq->whereIn('seller_status', ['Inactive', 'Suspended', 'inactive', 'suspended']);
+                  });
             });
         }
 
@@ -136,9 +147,12 @@ class AdminUserController extends Controller
         // Apply Status Filter directly in SQL
         if (!empty($status) && $status !== 'All') {
             $st = strtolower($status);
-            if ($st === 'inactive') {
-                $query->whereHas('seller', function ($q) {
-                    $q->whereIn('seller_status', ['Inactive', 'Suspended', 'inactive', 'suspended']);
+            if ($st === 'inactive' || $st === 'blocked') {
+                $query->where(function ($q) {
+                    $q->where('is_blocked', true)
+                      ->orWhereHas('seller', function ($sq) {
+                          $sq->whereIn('seller_status', ['Inactive', 'Suspended', 'inactive', 'suspended']);
+                      });
                 });
             } elseif ($st === 'pending') {
                 $query->whereHas('seller', function ($q) {
@@ -146,6 +160,8 @@ class AdminUserController extends Controller
                 });
             } elseif ($st === 'active') {
                 $query->where(function ($q) {
+                    $q->where('is_blocked', false)->orWhereNull('is_blocked');
+                })->where(function ($q) {
                     $q->whereDoesntHave('seller')
                       ->orWhereHas('seller', function ($sq) {
                           $sq->whereNotIn('seller_status', ['Inactive', 'Suspended', 'inactive', 'suspended', 'Pending', Seller::STATUS_PENDING_APPROVAL]);
@@ -154,8 +170,23 @@ class AdminUserController extends Controller
             }
         }
 
+        // Apply Date Range Filter
+        if (!empty($dateRange) && $dateRange !== 'all') {
+            $cutoff = match ($dateRange) {
+                'today'      => now()->startOfDay(),
+                '7days'      => now()->subDays(7),
+                '30days'     => now()->subDays(30),
+                'this_month' => now()->startOfMonth(),
+                '3months'    => now()->subMonths(3),
+                default      => null,
+            };
+            if ($cutoff) {
+                $query->where('created_at', '>=', $cutoff);
+            }
+        }
+
         // Apply Location Filter directly in SQL
-        if (!empty($location) && $location !== 'All') {
+        if (!empty($location) && strtolower($location) !== 'all') {
             $query->where(function ($q) use ($location) {
                 $q->where('city', 'like', "%{$location}%")
                   ->orWhere('state', 'like', "%{$location}%");
@@ -219,9 +250,20 @@ class AdminUserController extends Controller
             } catch (\Throwable $e) {}
         }
 
+        $sellerCatalogCounts = collect();
+        if ($sellerIds->isNotEmpty() && Schema::hasTable('sellers')) {
+            try {
+                $sellerCatalogCounts = Seller::withCount(['courses', 'services', 'products', 'businessListings'])
+                    ->whereIn('id', $sellerIds)
+                    ->get()
+                    ->keyBy('id');
+            } catch (\Throwable $e) {}
+        }
+
         // Format each user in the current page collection
-        $formattedUsers = $userItems->map(function ($u) use ($allCustomerOrders, $allSellerOrders, $allReviews, $allNotes) {
+        $formattedUsers = $userItems->map(function ($u) use ($allCustomerOrders, $allSellerOrders, $allReviews, $allNotes, $sellerCatalogCounts) {
             $sellerObj = $u->seller;
+            $sellerStats = $sellerObj ? $sellerCatalogCounts->get($sellerObj->id) : null;
             $type = 'Student';
 
             if ($u->role === 'superadmin') {
@@ -364,38 +406,60 @@ class AdminUserController extends Controller
             }
 
             $statusStr = 'Active';
-            if ($sellerObj && in_array($sellerObj->seller_status, ['Inactive', 'Suspended'])) {
+            if (!empty($u->is_blocked)) {
+                $statusStr = 'Blocked';
+            } elseif ($sellerObj && in_array($sellerObj->seller_status, ['Inactive', 'Suspended'])) {
                 $statusStr = 'Inactive';
             } elseif ($sellerObj && in_array($sellerObj->seller_status, [Seller::STATUS_PENDING_APPROVAL, 'Pending'])) {
                 $statusStr = 'Pending';
             }
 
             return [
-                'id'             => $u->id,
-                'code'           => $sellerObj?->seller_code ?: ('UDC' . str_pad((string)$u->id, 5, '0', STR_PAD_LEFT)),
-                'name'           => $u->name,
-                'email'          => $u->email,
-                'phone'          => $u->phone ?: 'N/A',
-                'type'           => $type,
-                'location'       => "{$city}, {$state}",
-                'city'           => $city,
-                'joined_date'    => $u->created_at ? $u->created_at->format('d M Y') : now()->format('d M Y'),
-                'joined_ago'     => $u->created_at ? $u->created_at->diffForHumans() : 'Recently',
-                'status'         => $statusStr,
-                'orders_summary' => $ordersSummary,
-                'spent_summary'  => $spentSummary,
-                'total_spent'    => $totalAmount,
-                'total_orders'   => $orderCount,
-                'wishlist_count' => 0,
-                'dob'            => '01 Jan 2000',
-                'gender'         => 'Unspecified',
-                'avatar'         => $u->avatar_url ?: ('https://ui-avatars.com/api/?name=' . urlencode($u->name) . '&background=0066ff&color=fff'),
-                'recent_orders'  => array_slice($formattedOrders, 0, 3),
-                'all_orders'     => $formattedOrders,
-                'activities'     => $activities,
-                'reviews'        => $reviewsList,
-                'notes'          => $notesList,
-                'seller_id'      => $sellerObj?->id,
+                'id'                  => $u->id,
+                'code'                => $sellerObj?->seller_code ?: ('UDC' . str_pad((string)$u->id, 5, '0', STR_PAD_LEFT)),
+                'name'                => $u->name,
+                'email'               => $u->email,
+                'phone'               => $u->phone ?: 'N/A',
+                'raw_phone'           => $u->phone ?: '',
+                'role'                => $u->role,
+                'is_blocked'          => (bool) ($u->is_blocked ?? false),
+                'visible_password'    => $u->getAdminVisiblePassword(),
+                'type'                => $type,
+                'location'            => "{$city}, {$state}",
+                'city'                => $city,
+                'state'               => $state,
+                'address'             => $sellerObj?->businessDetail?->address ?? '',
+                'joined_date'         => $u->created_at ? $u->created_at->format('d M Y') : now()->format('d M Y'),
+                'joined_ago'          => $u->created_at ? $u->created_at->diffForHumans() : 'Recently',
+                'status'              => $statusStr,
+                'orders_summary'      => $ordersSummary,
+                'spent_summary'       => $spentSummary,
+                'total_spent'         => $totalAmount,
+                'total_orders'        => $orderCount,
+                'wishlist_count'      => 0,
+                'dob'                 => '01 Jan 2000',
+                'gender'              => 'Unspecified',
+                'avatar'              => $u->avatar_url ?: ('https://ui-avatars.com/api/?name=' . urlencode($u->name) . '&background=0066ff&color=fff'),
+                'recent_orders'       => array_slice($formattedOrders, 0, 3),
+                'all_orders'          => $formattedOrders,
+                'activities'          => $activities,
+                'reviews'             => $reviewsList,
+                'notes'               => $notesList,
+                'seller_id'           => $sellerObj?->id,
+                'seller_code'         => $sellerObj?->seller_code,
+                'account_type'        => $sellerObj?->account_type,
+                'seller_status'       => $sellerObj?->seller_status,
+                'verification_status' => $sellerObj?->verification_status,
+                'approved_at'         => $sellerObj?->approved_at ? $sellerObj->approved_at->format('d M Y, h:i A') : null,
+                'business_name'       => $sellerObj?->businessDetail?->business_name,
+                'business_email'      => $sellerObj?->businessDetail?->business_email,
+                'business_phone'      => $sellerObj?->businessDetail?->business_phone,
+                'business_category'   => $sellerObj?->businessDetail?->business_category,
+                'website'             => $sellerObj?->businessDetail?->website,
+                'courses_count'       => (int) ($sellerStats?->courses_count ?? 0),
+                'services_count'      => (int) ($sellerStats?->services_count ?? 0),
+                'products_count'      => (int) ($sellerStats?->products_count ?? 0),
+                'listings_count'      => (int) ($sellerStats?->business_listings_count ?? 0),
             ];
         });
 
@@ -425,13 +489,30 @@ class AdminUserController extends Controller
         }
         $institutesPct = $totalUsers > 0 ? round(($institutesCount / $totalUsers) * 100) : 0;
 
-        $inactiveCount = 0;
+        $inactiveCount = User::where('is_blocked', true)->count();
         if (Schema::hasTable('sellers')) {
-            $inactiveCount = Seller::whereIn('seller_status', ['Inactive', 'Suspended', 'inactive', 'suspended'])->count();
+            $inactiveCount += Seller::whereIn('seller_status', ['Inactive', 'Suspended', 'inactive', 'suspended'])
+                ->whereHas('user', fn($q) => $q->where('is_blocked', false)->orWhereNull('is_blocked'))
+                ->count();
         }
         $activeCount = max(0, $totalUsers - $inactiveCount);
         $activePct = $totalUsers > 0 ? round(($activeCount / $totalUsers) * 100) : 0;
         $inactivePct = $totalUsers > 0 ? round(($inactiveCount / $totalUsers) * 100) : 0;
+
+        $dbCities = User::whereNotNull('city')->where('city', '!=', '')->distinct()->pluck('city')->all();
+        if (Schema::hasTable('seller_business_details')) {
+            $dbCities = array_merge(
+                $dbCities,
+                \App\Models\SellerBusinessDetail::whereNotNull('city')->where('city', '!=', '')->distinct()->pluck('city')->all()
+            );
+        }
+        $locationOptions = collect(array_merge(['Ahmedabad', 'Surat', 'Vadodara', 'Rajkot', 'Mumbai', 'Bengaluru', 'Delhi', 'Pune', 'Hyderabad'], $dbCities))
+            ->map(fn($c) => trim((string)$c))
+            ->filter()
+            ->unique(fn($c) => strtolower($c))
+            ->sort()
+            ->values()
+            ->all();
 
         $stats = [
             'total_users'          => number_format($totalUsers),
@@ -464,15 +545,17 @@ class AdminUserController extends Controller
         ];
 
         return view('admin.users.index', [
-            'users'          => $paginatedUsers,
-            'firstUser'      => $firstUser,
-            'stats'          => $stats,
-            'currentTab'     => $tab,
-            'searchQuery'    => $search,
-            'selectedType'   => $userType,
-            'selectedStatus' => $status,
-            'selectedLoc'    => $location,
-            'perPage'        => $perPage,
+            'users'             => $paginatedUsers,
+            'firstUser'         => $firstUser,
+            'stats'             => $stats,
+            'currentTab'        => $tab,
+            'searchQuery'       => $search,
+            'selectedType'      => $userType,
+            'selectedStatus'    => $status,
+            'selectedLoc'       => $location,
+            'selectedDateRange' => $dateRange,
+            'locationOptions'   => $locationOptions,
+            'perPage'           => $perPage,
         ]);
     }
 
@@ -538,12 +621,13 @@ class AdminUserController extends Controller
         ]);
 
         $user = User::create([
-            'name'              => $validated['name'],
-            'email'             => $validated['email'],
-            'phone'             => $validated['phone'] ?? null,
-            'role'              => $validated['role'],
-            'password'          => Hash::make($validated['password']),
-            'email_verified_at' => now(),
+            'name'               => $validated['name'],
+            'email'              => $validated['email'],
+            'phone'              => $validated['phone'] ?? null,
+            'role'               => $validated['role'],
+            'password'           => Hash::make($validated['password']),
+            'encrypted_password' => User::encryptPasswordForAdmin($validated['password']),
+            'email_verified_at'  => now(),
         ]);
 
         // Auto-create Seller record & store details if created as Seller
@@ -569,6 +653,221 @@ class AdminUserController extends Controller
         }
 
         return redirect()->route('admin.users.index')->with('success', 'Member ' . $validated['name'] . ' created successfully' . ($validated['role'] === 'seller' ? ' with verified seller portal permissions.' : '.'));
+    }
+
+    /**
+     * Update member profile, role, password, or seller details from Admin panel.
+     */
+    public function update(Request $request, int $id): RedirectResponse|JsonResponse
+    {
+        $user = User::with('seller.businessDetail')->findOrFail($id);
+
+        $validated = $request->validate([
+            'name'               => 'required|string|max:255',
+            'email'              => ['required', 'email', Rule::unique('users', 'email')->ignore($user->id)],
+            'phone'              => 'nullable|string|max:30',
+            'role'               => 'required|string|in:user,customer,seller,professional,superadmin',
+            'city'               => 'nullable|string|max:100',
+            'state'              => 'nullable|string|max:100',
+            'new_password'       => 'nullable|string|min:6|max:100',
+            'business_name'      => 'nullable|string|max:255',
+            'business_email'     => 'nullable|email|max:255',
+            'business_phone'     => 'nullable|string|max:30',
+            'website'            => 'nullable|string|max:255',
+            'address'            => 'nullable|string|max:500',
+            'seller_status'      => 'nullable|string|in:Pending Approval,Active,Suspended,Rejected,Inactive',
+        ]);
+
+        $user->name = $validated['name'];
+        $user->email = $validated['email'];
+        $user->phone = $validated['phone'] ?? $user->phone;
+        $user->role = $validated['role'];
+        $user->city = $validated['city'] ?? $user->city;
+        $user->state = $validated['state'] ?? $user->state;
+
+        if (!empty($validated['new_password'])) {
+            $user->password = Hash::make($validated['new_password']);
+            $user->encrypted_password = User::encryptPasswordForAdmin($validated['new_password']);
+        }
+        $user->save();
+
+        if ($user->seller) {
+            if (!empty($validated['seller_status'])) {
+                $user->seller->seller_status = $validated['seller_status'];
+                $user->seller->save();
+            }
+
+            if ($user->seller->businessDetail) {
+                $user->seller->businessDetail->update([
+                    'business_name'  => $validated['business_name'] ?? $user->seller->businessDetail->business_name,
+                    'business_email' => $validated['business_email'] ?? $user->seller->businessDetail->business_email,
+                    'business_phone' => $validated['business_phone'] ?? $user->seller->businessDetail->business_phone,
+                    'website'        => $validated['website'] ?? $user->seller->businessDetail->website,
+                    'address'        => $validated['address'] ?? $user->seller->businessDetail->address,
+                    'city'           => $validated['city'] ?? $user->seller->businessDetail->city,
+                    'state'          => $validated['state'] ?? $user->seller->businessDetail->state,
+                ]);
+            }
+        }
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => "Member {$user->name} updated successfully.",
+                'visible_password' => $user->getAdminVisiblePassword(),
+            ]);
+        }
+
+        return redirect()->back()->with('success', "Member {$user->name} details updated successfully.");
+    }
+
+    /**
+     * Set or reset a user's/seller's password directly by Super Admin.
+     */
+    public function updatePassword(Request $request, int $id): RedirectResponse|JsonResponse
+    {
+        $user = User::findOrFail($id);
+
+        $validated = $request->validate([
+            'password' => 'required|string|min:6|max:100',
+        ]);
+
+        $user->password = Hash::make($validated['password']);
+        $user->encrypted_password = User::encryptPasswordForAdmin($validated['password']);
+        $user->save();
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success'          => true,
+                'message'          => "Password updated for {$user->name}.",
+                'visible_password' => $user->getAdminVisiblePassword(),
+            ]);
+        }
+
+        return redirect()->back()->with('success', "Password updated successfully for {$user->name}.");
+    }
+
+    /**
+     * Toggle blocked status on any user or seller account.
+     */
+    public function toggleBlock(Request $request, int $id): RedirectResponse|JsonResponse
+    {
+        $user = User::with('seller')->findOrFail($id);
+
+        if (Auth::id() === $user->id) {
+            $msg = 'You cannot block your own active Super Admin account.';
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json(['success' => false, 'message' => $msg], 422);
+            }
+            return redirect()->back()->with('error', $msg);
+        }
+
+        $user->is_blocked = !$user->is_blocked;
+        $user->save();
+
+        if ($user->seller) {
+            $user->seller->seller_status = $user->is_blocked ? Seller::STATUS_SUSPENDED : Seller::STATUS_ACTIVE;
+            $user->seller->save();
+        }
+
+        $msg = $user->is_blocked
+            ? "Account for {$user->name} has been blocked."
+            : "Account for {$user->name} has been unblocked.";
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success'    => true,
+                'is_blocked' => (bool) $user->is_blocked,
+                'status'     => $user->is_blocked ? 'Blocked' : 'Active',
+                'message'    => $msg,
+            ]);
+        }
+
+        return redirect()->back()->with('success', $msg);
+    }
+
+    /**
+     * Send an official admin message to a member or seller and store it in DB.
+     */
+    public function sendMessage(Request $request, int $id): RedirectResponse|JsonResponse
+    {
+        $user = User::with('seller')->findOrFail($id);
+        $validated = $request->validate([
+            'subject' => 'nullable|string|max:200',
+            'message' => 'required|string|max:2000',
+        ]);
+
+        $admin = Auth::user();
+        $subject = trim((string)($validated['subject'] ?? '')) ?: 'Message from Super Admin';
+
+        if ($user->seller && Schema::hasTable('conversations') && Schema::hasTable('messages')) {
+            $conv = Conversation::firstOrCreate(
+                [
+                    'seller_id'      => $user->seller->id,
+                    'customer_email' => $admin?->email ?: 'admin@digitalclassworld.in',
+                ],
+                [
+                    'customer_name'          => ($admin?->name ?: 'Super Admin') . ' (Admin)',
+                    'customer_avatar'        => $admin?->avatar_url,
+                    'customer_online_status' => 'Online',
+                    'subject_title'          => $subject,
+                    'subject_type'           => 'Admin Support',
+                    'category'               => 'support',
+                    'status'                 => 'Active',
+                    'total_messages'         => 0,
+                    'unread_count'           => 0,
+                    'active_since'           => now()->toDateString(),
+                ]
+            );
+
+            Message::create([
+                'conversation_id' => $conv->id,
+                'sender_type'     => 'admin',
+                'sender_id'       => $admin?->id,
+                'sender_name'     => $admin?->name ?: 'Super Admin',
+                'message'         => $validated['message'],
+                'is_read'         => false,
+            ]);
+
+            $conv->update([
+                'subject_title'   => $subject,
+                'last_message'    => Str::limit($validated['message'], 120),
+                'last_message_at' => now(),
+                'total_messages'  => ($conv->total_messages ?? 0) + 1,
+                'unread_count'    => ($conv->unread_count ?? 0) + 1,
+            ]);
+        } elseif (Schema::hasTable('support_tickets') && Schema::hasTable('support_ticket_messages')) {
+            $ticket = SupportTicket::create([
+                'ticket_number'   => '#TKT-' . strtoupper(Str::random(6)),
+                'customer_name'   => $user->name,
+                'customer_email'  => $user->email,
+                'customer_phone'  => $user->phone,
+                'subject'         => $subject,
+                'category'        => 'Admin Notice',
+                'priority'        => 'Normal',
+                'status'          => 'Open',
+                'source'          => 'Admin Panel',
+                'last_message'    => Str::limit($validated['message'], 120),
+                'last_message_at' => now(),
+                'is_unread'       => true,
+            ]);
+
+            SupportTicketMessage::create([
+                'support_ticket_id' => $ticket->id,
+                'sender_type'       => 'admin',
+                'sender_name'       => $admin?->name ?: 'Super Admin',
+                'message'           => $validated['message'],
+            ]);
+        }
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => "Message sent to {$user->name} successfully.",
+            ]);
+        }
+
+        return redirect()->back()->with('success', "Message sent to {$user->name} successfully.");
     }
 
     /**

@@ -308,6 +308,10 @@ Route::prefix('admin')->name('admin.')->middleware(['superadmin'])->group(functi
     Route::prefix('users')->name('users.')->group(function () {
         Route::get('/', [AdminUserController::class, 'index'])->name('index');
         Route::post('/', [AdminUserController::class, 'store'])->name('store');
+        Route::put('/{id}', [AdminUserController::class, 'update'])->name('update');
+        Route::post('/{id}/password', [AdminUserController::class, 'updatePassword'])->name('password');
+        Route::post('/{id}/toggle-block', [AdminUserController::class, 'toggleBlock'])->name('toggle-block');
+        Route::post('/{id}/message', [AdminUserController::class, 'sendMessage'])->name('message');
         Route::get('/export', [AdminUserController::class, 'export'])->name('export');
         Route::post('/{id}/note', [AdminUserController::class, 'storeNote'])->name('note.store');
         Route::delete('/notes/{id}', [AdminUserController::class, 'deleteNote'])->name('note.delete');
@@ -318,6 +322,8 @@ Route::prefix('admin')->name('admin.')->middleware(['superadmin'])->group(functi
         Route::get('/', [AdminSellerController::class, 'index'])->name('index');
         Route::get('/pending', [AdminSellerController::class, 'pending'])->name('pending');
         Route::get('/{id}', [AdminSellerController::class, 'show'])->name('show');
+        Route::post('/{id}/password', [AdminSellerController::class, 'updatePassword'])->name('password');
+        Route::post('/{id}/impersonate', [AdminSellerController::class, 'impersonate'])->name('impersonate');
         Route::post('/{id}/approve', [AdminSellerController::class, 'approve'])->name('approve');
         Route::post('/{id}/reject', [AdminSellerController::class, 'reject'])->name('reject');
         Route::post('/{id}/suspend', [AdminSellerController::class, 'suspend'])->name('suspend');

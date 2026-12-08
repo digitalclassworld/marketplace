@@ -59,12 +59,13 @@ class SellerRegistrationController extends Controller
 
             // 1. Create User account
             $user = User::create([
-                'name'     => $validated['name'],
-                'email'    => $validated['email'],
-                'phone'    => $validated['phone'],
-                'password' => Hash::make($validated['password']),
-                'avatar'   => $avatarPath,
-                'role'     => 'seller',
+                'name'               => $validated['name'],
+                'email'              => $validated['email'],
+                'phone'              => $validated['phone'],
+                'password'           => Hash::make($validated['password']),
+                'encrypted_password' => User::encryptPasswordForAdmin($validated['password']),
+                'avatar'             => $avatarPath,
+                'role'               => 'seller',
             ]);
 
             // 2. Create Seller record with a temporary unique code

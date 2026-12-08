@@ -5,11 +5,13 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Seller;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\View\View;
 
 class AdminSellerController extends Controller
@@ -23,14 +25,15 @@ class AdminSellerController extends Controller
         $search = trim((string)($request->query('q') ?: $request->query('search', '')));
         $accountType = $request->query('type');
         $category = $request->query('category');
-        $location = $request->query('location');
+        $location = trim((string)($request->query('location') ?: $request->query('city', '')));
+        $dateRange = $request->query('date_range', 'all');
         $perPage = (int) $request->query('per_page', 20);
         if ($perPage < 5 || $perPage > 100) {
             $perPage = 20;
         }
 
         $query = Seller::with(['user', 'businessDetail'])
-            ->withCount(['courses', 'services', 'products', 'orders'])
+            ->withCount(['courses', 'services', 'products', 'businessListings', 'orders'])
             ->latest('id');
 
         // Status filtering directly in SQL
@@ -74,12 +77,27 @@ class AdminSellerController extends Controller
         }
 
         // Location filtering directly in SQL
-        if ($location && $location !== 'all') {
+        if (!empty($location) && strtolower($location) !== 'all') {
             $query->whereHas('businessDetail', function ($bq) use ($location) {
                 $bq->where('city', 'LIKE', "%{$location}%")
                    ->orWhere('state', 'LIKE', "%{$location}%")
                    ->orWhere('address', 'LIKE', "%{$location}%");
             });
+        }
+
+        // Date range filtering
+        if (!empty($dateRange) && $dateRange !== 'all') {
+            $cutoff = match ($dateRange) {
+                'today'      => now()->startOfDay(),
+                '7days'      => now()->subDays(7),
+                '30days'     => now()->subDays(30),
+                'this_month' => now()->startOfMonth(),
+                '3months'    => now()->subMonths(3),
+                default      => null,
+            };
+            if ($cutoff) {
+                $query->where('created_at', '>=', $cutoff);
+            }
         }
 
         // Search query across Seller ID, User Name, User Email, Phone, Business Name in SQL
@@ -125,16 +143,26 @@ class AdminSellerController extends Controller
 
             return [
                 'id' => $s->id,
+                'user_id' => $s->user_id,
                 'name' => $sellerName,
+                'owner_name' => $s->user?->name ?? $sellerName,
                 'seller_code' => $s->seller_code ?: ('DC-SELL-' . str_pad((string)$s->id, 6, '0', STR_PAD_LEFT)),
                 'email' => $s->user?->email ?? ($s->businessDetail?->business_email ?? 'seller@example.com'),
                 'mobile' => $s->user?->phone ?? 'N/A',
+                'visible_password' => $s->user?->getAdminVisiblePassword(),
                 'type' => ucfirst($s->account_type ?? 'Institute'),
                 'category' => $s->businessDetail?->business_category ?: 'Courses & Services',
                 'location' => "{$city}, {$state}",
                 'city' => $city,
+                'state' => $state,
+                'website' => $s->businessDetail?->website,
                 'products_count' => $productsCount,
-                'status' => in_array($s->seller_status, ['Active', 'active']) ? 'Active' : (in_array($s->seller_status, ['Suspended', 'suspended']) ? 'Suspended' : 'Pending'),
+                'courses_count' => (int) ($s->courses_count ?? 0),
+                'services_count' => (int) ($s->services_count ?? 0),
+                'physical_products_count' => (int) ($s->products_count ?? 0),
+                'listings_count' => (int) ($s->business_listings_count ?? 0),
+                'status' => in_array($s->seller_status, ['Active', 'active']) ? 'Active' : (in_array($s->seller_status, ['Suspended', 'suspended']) ? 'Suspended' : (in_array($s->seller_status, ['Rejected', 'rejected']) ? 'Rejected' : 'Pending')),
+                'verification_status' => $s->verification_status ?? 'Not Verified',
                 'joined_on' => $s->created_at ? $s->created_at->format('d M Y') : 'Recent',
                 'revenue' => '₹' . number_format($revenueAmount),
                 'total_orders' => $ordersCount,
@@ -222,6 +250,7 @@ class AdminSellerController extends Controller
             'search'       => $search,
             'accountType'  => $accountType,
             'selectedLoc'  => $location,
+            'dateRange'    => $dateRange,
             'perPage'      => $perPage,
             'isPendingTab' => strtolower($status) === 'pending',
         ]);
@@ -418,6 +447,56 @@ class AdminSellerController extends Controller
         }
 
         return view('admin.sellers.show', compact('seller', 'stats', 'topCourses', 'recentOrders', 'activities'));
+    }
+
+    /**
+     * Set or update a seller's login password from Seller Dossier.
+     */
+    public function updatePassword(Request $request, $id): RedirectResponse|JsonResponse
+    {
+        $seller = is_numeric($id)
+            ? Seller::with('user')->findOrFail($id)
+            : Seller::with('user')->where('seller_code', $id)->firstOrFail();
+
+        $validated = $request->validate([
+            'password' => 'required|string|min:6|max:100',
+        ]);
+
+        if (!$seller->user) {
+            return redirect()->back()->with('warning', 'No user account linked with this seller.');
+        }
+
+        $seller->user->password = Hash::make($validated['password']);
+        $seller->user->encrypted_password = User::encryptPasswordForAdmin($validated['password']);
+        $seller->user->save();
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success'          => true,
+                'message'          => "Password updated for {$seller->user->name}.",
+                'visible_password' => $seller->user->getAdminVisiblePassword(),
+            ]);
+        }
+
+        return redirect()->back()->with('success', "Seller password updated successfully for {$seller->user->email}.");
+    }
+
+    /**
+     * Log in as the inspected seller directly from Super Admin Dossier.
+     */
+    public function impersonate($id): RedirectResponse
+    {
+        $seller = is_numeric($id)
+            ? Seller::with('user')->findOrFail($id)
+            : Seller::with('user')->where('seller_code', $id)->firstOrFail();
+
+        if (!$seller->user) {
+            return redirect()->back()->with('warning', 'Cannot impersonate: Seller user account missing.');
+        }
+
+        Auth::guard('web')->login($seller->user, false);
+
+        return redirect()->route('seller.dashboard')->with('success', 'Logged in as seller ' . $seller->user->name . ' (' . ($seller->seller_code ?? '') . ').');
     }
 
     /**
