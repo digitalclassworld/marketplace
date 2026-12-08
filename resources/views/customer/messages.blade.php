@@ -376,38 +376,38 @@
                 @csrf
                 <input type="hidden" name="target" value="seller">
                 <div class="modal-body pt-3" style="color: #0f172a;">
-                    <!-- Course Selection with Quick Search -->
-                    <div class="mb-3">
-                        <div class="d-flex justify-content-between align-items-center mb-1">
-                            <label class="form-label small fw-bold text-dark mb-0">Which Course are you asking about? (Optional)</label>
-                            <span class="badge bg-light text-muted border small">Auto-picks seller</span>
-                        </div>
-                        <input type="text" id="courseFilterInput" class="form-control form-control-sm mb-1.5 bg-white text-dark border-secondary-subtle" placeholder="Type to filter courses..." oninput="filterSelectOptions('courseFilterInput', 'courseSelect')">
-                        <select name="course_id" id="courseSelect" class="form-select rounded-3 bg-white text-dark fw-medium border" style="color: #0f172a !important; background-color: #ffffff !important; font-size: 0.9rem;" onchange="handleCourseChange(this)">
-                            <option value="" style="color: #0f172a; background: #ffffff;">-- Select Specific Course (Optional) --</option>
-                            @if(isset($availableCourses))
-                                @foreach($availableCourses as $c)
-                                    @php
-                                        $cSellerName = $c->seller?->businessDetail?->business_name ?: ($c->seller?->store_name ?: ($c->seller?->user?->name ?: 'Seller #' . $c->seller_id));
-                                        $cPrice = ($c->discount_price > 0 && $c->discount_price < $c->price) ? $c->discount_price : $c->price;
-                                    @endphp
-                                    <option value="{{ $c->id }}" style="color: #0f172a; background: #ffffff; padding: 6px;" data-seller-id="{{ $c->seller_id }}" data-course-title="{{ $c->title }}" data-seller-name="{{ $cSellerName }}">
-                                        {{ $c->title }} — by {{ $cSellerName }} (₹{{ number_format((float)$cPrice) }})
-                                    </option>
-                                @endforeach
-                            @endif
-                        </select>
-                    </div>
+                    @if(isset($availableSellers) && $availableSellers->isNotEmpty())
+                        <!-- Purchased Course Selection -->
+                        @if(isset($availableCourses) && $availableCourses->isNotEmpty())
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <label class="form-label small fw-bold text-dark mb-0">Your Purchased Course (Optional)</label>
+                                    <span class="badge bg-light text-muted border small">Auto-picks instructor</span>
+                                </div>
+                                <input type="text" id="courseFilterInput" class="form-control form-control-sm mb-1.5 bg-white text-dark border-secondary-subtle" placeholder="Filter your purchased courses..." oninput="filterSelectOptions('courseFilterInput', 'courseSelect')">
+                                <select name="course_id" id="courseSelect" class="form-select rounded-3 bg-white text-dark fw-medium border" style="color: #0f172a !important; background-color: #ffffff !important; font-size: 0.9rem;" onchange="handleCourseChange(this)">
+                                    <option value="" style="color: #0f172a; background: #ffffff;">-- Select Purchased Course --</option>
+                                    @foreach($availableCourses as $c)
+                                        @php
+                                            $cSellerName = $c->seller?->businessDetail?->business_name ?: ($c->seller?->store_name ?: ($c->seller?->user?->name ?: 'Seller #' . $c->seller_id));
+                                            $cPrice = ($c->discount_price > 0 && $c->discount_price < $c->price) ? $c->discount_price : $c->price;
+                                        @endphp
+                                        <option value="{{ $c->id }}" style="color: #0f172a; background: #ffffff; padding: 6px;" data-seller-id="{{ $c->seller_id }}" data-course-title="{{ $c->title }}" data-seller-name="{{ $cSellerName }}">
+                                            {{ $c->title }} — by {{ $cSellerName }} (₹{{ number_format((float)$cPrice) }})
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        @endif
 
-                    <!-- Seller Selection with Live Search + Readable High-Contrast Picker -->
-                    <div class="mb-3">
-                        <div class="d-flex justify-content-between align-items-center mb-1">
-                            <label class="form-label small fw-bold text-dark mb-0">Select Seller / Educator / Institute *</label>
-                            <span class="badge bg-primary-subtle text-primary small">{{ isset($availableSellers) ? $availableSellers->count() : 0 }} available</span>
-                        </div>
-                        <input type="text" id="sellerFilterInput" class="form-control form-control-sm mb-1.5 bg-white text-dark border-secondary-subtle" placeholder="Search educator, store name, city, or seller ID..." oninput="filterSelectOptions('sellerFilterInput', 'sellerSelect')">
-                        <select name="seller_id" id="sellerSelect" size="5" class="form-select rounded-3 bg-white text-dark border" style="color: #0f172a !important; background-color: #ffffff !important; font-size: 0.9rem; line-height: 1.5; padding: 0.45rem;" required>
-                            @if(isset($availableSellers) && $availableSellers->isNotEmpty())
+                        <!-- Purchased Course Instructor Picker -->
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label class="form-label small fw-bold text-dark mb-0">Select Purchased Course Instructor *</label>
+                                <span class="badge bg-primary-subtle text-primary small">{{ $availableSellers->count() }} purchased</span>
+                            </div>
+                            <input type="text" id="sellerFilterInput" class="form-control form-control-sm mb-1.5 bg-white text-dark border-secondary-subtle" placeholder="Search instructor or institute..." oninput="filterSelectOptions('sellerFilterInput', 'sellerSelect')">
+                            <select name="seller_id" id="sellerSelect" size="{{ min(5, max(2, $availableSellers->count())) }}" class="form-select rounded-3 bg-white text-dark border" style="color: #0f172a !important; background-color: #ffffff !important; font-size: 0.9rem; line-height: 1.5; padding: 0.45rem;" required>
                                 @foreach($availableSellers as $seller)
                                     @php
                                         $bizName = trim((string) ($seller->businessDetail?->business_name ?: $seller->store_name));
@@ -418,34 +418,41 @@
                                         }
                                         $city = $seller->businessDetail?->city ?: ($seller->user?->city ?: '');
                                     @endphp
-                                    <option value="{{ $seller->id }}" style="color: #0f172a; background: #ffffff; padding: 6px 10px; border-bottom: 1px solid #f1f5f9;" data-seller-name="{{ $sLabel }}">
+                                    <option value="{{ $seller->id }}" {{ $availableSellers->count() === 1 ? 'selected' : '' }} style="color: #0f172a; background: #ffffff; padding: 6px 10px; border-bottom: 1px solid #f1f5f9;" data-seller-name="{{ $sLabel }}">
                                         {{ $sLabel }}{{ $city ? ' • ' . $city : '' }} — #{{ $seller->seller_code }}
                                     </option>
                                 @endforeach
-                            @else
-                                <option value="" style="color: #64748b;">No sellers available yet</option>
-                            @endif
-                        </select>
-                        <small class="text-muted">Click any educator above to select them.</small>
-                    </div>
+                            </select>
+                            <small class="text-muted">Only instructors whose courses you purchased appear here.</small>
+                        </div>
+                        <!-- Subject / Inquiry Topic -->
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-dark">Subject / Course Name *</label>
+                            <input type="text" name="subject_title" id="subjectTitleInput" class="form-control rounded-3" placeholder="e.g. Question about your course syllabus or schedule" required>
+                        </div>
 
-                    <!-- Subject / Inquiry Topic -->
-                    <div class="mb-3">
-                        <label class="form-label small fw-bold text-dark">Subject / Course Name *</label>
-                        <input type="text" name="subject_title" id="subjectTitleInput" class="form-control rounded-3" placeholder="e.g. Question about Digital Marketing Mastery syllabus or schedule" required>
-                    </div>
-
-                    <!-- Message Body -->
-                    <div class="mb-3">
-                        <label class="form-label small fw-bold text-dark">Your Message / Query *</label>
-                        <textarea name="message" id="messageBodyInput" rows="4" class="form-control rounded-3" placeholder="Ask about batches, curriculum, prerequisites, project guidance, or discount offers..." required></textarea>
-                    </div>
+                        <!-- Message Body -->
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold text-dark">Your Message / Query *</label>
+                            <textarea name="message" id="messageBodyInput" rows="4" class="form-control rounded-3" placeholder="Ask about batches, curriculum, prerequisites, project guidance, or assignments..." required></textarea>
+                        </div>
+                    @else
+                        <div class="alert alert-info border-0 rounded-3 mb-3 small">
+                            <div class="fw-bold text-dark mb-1"><i class="fa-solid fa-lock me-1 text-primary"></i> Course Purchase Required</div>
+                            You can only message instructors whose courses you have bought. Purchase a course first to start a direct chat with its instructor.
+                            <div class="mt-2">
+                                <a href="{{ route('courses') }}" class="btn btn-primary btn-sm rounded-pill px-3 fw-semibold">Browse Courses &rarr;</a>
+                            </div>
+                        </div>
+                    @endif
                 </div>
                 <div class="modal-footer border-0 pt-0">
-                    <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm">
-                        <i class="fa-solid fa-paper-plane me-1"></i> Send Inquiry
-                    </button>
+                    <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">Close</button>
+                    @if(isset($availableSellers) && $availableSellers->isNotEmpty())
+                        <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm">
+                            <i class="fa-solid fa-paper-plane me-1"></i> Send Inquiry
+                        </button>
+                    @endif
                 </div>
             </form>
         </div>

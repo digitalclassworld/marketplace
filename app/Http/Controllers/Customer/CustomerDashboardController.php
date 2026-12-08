@@ -613,11 +613,18 @@ class CustomerDashboardController extends Controller
             }
         }
 
-        // 2. Direct Seller Conversations (Customer <-> Seller Chats)
+        $purchasedScope = $user && Auth::guard('web')->check()
+            ? $this->getPurchasedInstructorScope($user)
+            : ['seller_ids' => [], 'course_ids' => [], 'order_titles' => []];
+        $purchasedSellerIds = $purchasedScope['seller_ids'];
+        $purchasedCourseIds = $purchasedScope['course_ids'];
+
+        // 2. Direct Seller Conversations (Restricted strictly to instructors whose course the customer purchased)
         $sellerChats = collect();
-        if (Schema::hasTable('conversations') && Auth::guard('web')->check() && (!empty($user->email) || !empty($user->phone))) {
+        if (Schema::hasTable('conversations') && Auth::guard('web')->check() && !empty($purchasedSellerIds) && (!empty($user->email) || !empty($user->phone))) {
             try {
-                $sellerChats = \App\Models\Conversation::where(function($q) use ($user) {
+                $sellerChats = \App\Models\Conversation::whereIn('seller_id', $purchasedSellerIds)
+                    ->where(function($q) use ($user) {
                         if (!empty($user->email)) $q->where('customer_email', $user->email);
                         if (!empty($user->phone)) $q->orWhere('customer_phone', $user->phone);
                     })
@@ -629,48 +636,32 @@ class CustomerDashboardController extends Controller
             }
         }
 
-        // Available sellers/instructors list for starting a new chat
+        // Available sellers/instructors list: ONLY instructors whose courses the customer purchased/enrolled in
         $availableSellers = collect();
-        if (Schema::hasTable('sellers')) {
+        if (Schema::hasTable('sellers') && !empty($purchasedSellerIds)) {
             try {
-                $availableSellers = \App\Models\Seller::query()
-                    ->where(function ($q) {
-                        $q->whereIn('seller_status', ['Active', 'active', 'Approved', 'approved'])
-                          ->orWhere('verification_status', 'Verified')
-                          ->orWhereNull('seller_status');
-                    })
+                $availableSellers = \App\Models\Seller::whereIn('id', $purchasedSellerIds)
                     ->with(['businessDetail', 'user'])
-                    ->orderByRaw("CASE 
-                        WHEN id IN (SELECT DISTINCT seller_id FROM courses WHERE seller_id IS NOT NULL) THEN 1 
-                        WHEN id IN (SELECT DISTINCT seller_id FROM services WHERE seller_id IS NOT NULL) THEN 2 
-                        WHEN id IN (SELECT DISTINCT seller_id FROM business_listings WHERE seller_id IS NOT NULL) THEN 3 
-                        ELSE 4 
-                    END")
                     ->orderBy('id', 'asc')
                     ->get();
-
-                if ($availableSellers->isEmpty()) {
-                    $availableSellers = \App\Models\Seller::with(['businessDetail', 'user'])->orderBy('id', 'asc')->get();
-                }
-
-                // Append remaining sellers if any active sellers had non-standard status strings
-                $allRemainingCount = \App\Models\Seller::count();
-                if ($availableSellers->count() < $allRemainingCount && $allRemainingCount <= 500) {
-                    $existingIds = $availableSellers->pluck('id')->all();
-                    $moreSellers = \App\Models\Seller::whereNotIn('id', $existingIds)->with(['businessDetail', 'user'])->get();
-                    $availableSellers = $availableSellers->concat($moreSellers);
-                }
             } catch (\Throwable $e) {
                 \Illuminate\Support\Facades\Log::warning('Available sellers fetch note: ' . $e->getMessage());
-                $availableSellers = \App\Models\Seller::with(['businessDetail', 'user'])->get();
             }
         }
 
-        // Available marketplace courses for inquiry dropdown
+        // Available courses list: ONLY courses the customer purchased/enrolled in
         $availableCourses = collect();
-        if (Schema::hasTable('courses')) {
+        if (Schema::hasTable('courses') && (!empty($purchasedCourseIds) || !empty($purchasedSellerIds))) {
             try {
                 $availableCourses = \App\Models\Course::select('id', 'title', 'seller_id', 'price', 'discount_price')
+                    ->where(function ($q) use ($purchasedCourseIds, $purchasedScope) {
+                        if (!empty($purchasedCourseIds)) {
+                            $q->whereIn('id', $purchasedCourseIds);
+                        }
+                        if (!empty($purchasedScope['order_titles'])) {
+                            $q->orWhereIn('title', $purchasedScope['order_titles']);
+                        }
+                    })
                     ->with(['seller.businessDetail', 'seller.user'])
                     ->orderBy('title', 'asc')
                     ->get();
@@ -778,7 +769,91 @@ class CustomerDashboardController extends Controller
     }
 
     /**
-     * Send or reply to a message for a specific seller.
+     * Resolve seller IDs and course IDs strictly for courses the customer actually purchased or enrolled in.
+     */
+    protected function getPurchasedInstructorScope($user): array
+    {
+        $sellerIds = [];
+        $courseIds = [];
+        $orderTitles = [];
+
+        if (!$user || empty($user->id)) {
+            return ['seller_ids' => [], 'course_ids' => [], 'order_titles' => []];
+        }
+
+        // 1. Courses bought via Orders (excluding cancelled/failed/refunded)
+        if (Schema::hasTable('orders')) {
+            try {
+                $courseOrders = Order::where(function ($q) use ($user) {
+                        if (!empty($user->email)) $q->where('customer_email', $user->email);
+                        if (!empty($user->phone)) $q->orWhere('customer_phone', $user->phone);
+                    })
+                    ->whereNotIn('status', ['cancelled', 'failed', 'refunded'])
+                    ->whereRaw("LOWER(COALESCE(order_type, '')) LIKE '%course%'")
+                    ->get();
+
+                foreach ($courseOrders as $ord) {
+                    if (!empty($ord->seller_id)) {
+                        $sellerIds[] = (int) $ord->seller_id;
+                    }
+                    if (!empty($ord->item_title)) {
+                        $orderTitles[] = $ord->item_title;
+                    }
+                }
+            } catch (\Throwable $e) {
+            }
+        }
+
+        // 2. Active/completed CourseEnrollments
+        if (Schema::hasTable('course_enrollments')) {
+            try {
+                $enrollments = CourseEnrollment::where('user_id', $user->id)->get();
+                $orderIdsFromEnroll = $enrollments->pluck('order_id')->filter()->all();
+                if (!empty($orderIdsFromEnroll) && Schema::hasTable('orders')) {
+                    $ordSellerIds = Order::whereIn('id', $orderIdsFromEnroll)->pluck('seller_id')->filter()->all();
+                    foreach ($ordSellerIds as $sid) {
+                        $sellerIds[] = (int) $sid;
+                    }
+                }
+                foreach ($enrollments as $enr) {
+                    if ($enr->course_type === 'catalog' && !empty($enr->course_id)) {
+                        $courseIds[] = (int) $enr->course_id;
+                    }
+                    try {
+                        $cObj = $enr->course;
+                        if ($cObj && !empty($cObj->seller_id)) {
+                            $sellerIds[] = (int) $cObj->seller_id;
+                        }
+                    } catch (\Throwable $e) {
+                    }
+                }
+            } catch (\Throwable $e) {
+            }
+        }
+
+        // 3. Match catalog courses by ordered course titles if enrollment record omitted seller_id
+        if (!empty($orderTitles) && Schema::hasTable('courses')) {
+            try {
+                $matchedCourses = Course::whereIn('title', $orderTitles)->get(['id', 'seller_id']);
+                foreach ($matchedCourses as $mc) {
+                    $courseIds[] = (int) $mc->id;
+                    if (!empty($mc->seller_id)) {
+                        $sellerIds[] = (int) $mc->seller_id;
+                    }
+                }
+            } catch (\Throwable $e) {
+            }
+        }
+
+        return [
+            'seller_ids'   => array_values(array_unique(array_filter($sellerIds))),
+            'course_ids'   => array_values(array_unique(array_filter($courseIds))),
+            'order_titles' => array_values(array_unique(array_filter($orderTitles))),
+        ];
+    }
+
+    /**
+     * Send or reply to a message for a purchased course's seller/instructor only.
      */
     public function sendSellerMessage(Request $request)
     {
@@ -795,6 +870,9 @@ class CustomerDashboardController extends Controller
             return redirect()->route('login')->with('error', 'Please login to message sellers.');
         }
 
+        $purchasedScope = $this->getPurchasedInstructorScope($user);
+        $purchasedSellerIds = $purchasedScope['seller_ids'];
+
         $course = null;
         if (!empty($validated['course_id']) && Schema::hasTable('courses')) {
             $course = \App\Models\Course::with('seller')->find($validated['course_id']);
@@ -808,6 +886,12 @@ class CustomerDashboardController extends Controller
         // If replying to existing conversation
         if (!empty($validated['conversation_id']) && Schema::hasTable('conversations')) {
             $conversation = \App\Models\Conversation::find($validated['conversation_id']);
+        }
+
+        $targetSellerId = (int) ($conversation?->seller_id ?: ($validated['seller_id'] ?? 0));
+        if ($targetSellerId <= 0 || !in_array($targetSellerId, $purchasedSellerIds, true)) {
+            return redirect()->route('customer.messages', ['tab' => 'sellers'])
+                ->with('error', 'You can only message instructors whose courses you have purchased.');
         }
 
         // If starting a new conversation with a seller

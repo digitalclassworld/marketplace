@@ -219,13 +219,43 @@ class StudentDashboardPanelTest extends TestCase
         $dashRes->assertSee(route('customer.reviews'), false);
         $dashRes->assertSee(route('customer.saved-businesses'), false);
 
-        // 2. Customer Messages includes all sellers (Active & Approved) with searchable readable picker
-        $approvedSellerUser = User::factory()->create(['name' => 'Vaibhavi Educator', 'role' => 'seller']);
-        \App\Models\Seller::create([
-            'user_id'             => $approvedSellerUser->id,
+        // 2. Customer Messages strictly limits instructors to courses the student bought
+        $purchasedSellerUser = User::factory()->create(['name' => 'Vaibhavi Educator', 'role' => 'seller']);
+        $purchasedSeller = \App\Models\Seller::create([
+            'user_id'             => $purchasedSellerUser->id,
             'seller_code'         => 'DC-SELL-' . strtoupper(uniqid()),
             'account_type'        => \App\Models\Seller::ACCOUNT_TYPE_INSTITUTE,
             'seller_status'       => 'Approved',
+            'verification_status' => \App\Models\Seller::VERIFICATION_VERIFIED,
+            'registration_date'   => now(),
+        ]);
+        $purchasedCourse = \App\Models\Course::create([
+            'seller_id' => $purchasedSeller->id,
+            'title'     => 'Purchased Instructor Course ' . uniqid(),
+            'slug'      => 'purchased-inst-course-' . uniqid(),
+            'category'  => 'Development',
+            'price'     => 1999,
+            'status'    => 'approved',
+        ]);
+        \App\Models\Order::create([
+            'seller_id'      => $purchasedSeller->id,
+            'order_number'   => '#DC' . rand(10000, 99999),
+            'customer_name'  => $this->student->name,
+            'customer_email' => $this->student->email,
+            'order_type'     => 'Course',
+            'item_title'     => $purchasedCourse->title,
+            'amount'         => 1999,
+            'subtotal'       => 1999,
+            'status'         => 'completed',
+            'placed_at'      => now(),
+        ]);
+
+        $otherSellerUser = User::factory()->create(['name' => 'Other Unpurchased Tutor', 'role' => 'seller']);
+        $otherSeller = \App\Models\Seller::create([
+            'user_id'             => $otherSellerUser->id,
+            'seller_code'         => 'DC-SELL-' . strtoupper(uniqid()),
+            'account_type'        => \App\Models\Seller::ACCOUNT_TYPE_INSTITUTE,
+            'seller_status'       => 'Active',
             'verification_status' => \App\Models\Seller::VERIFICATION_VERIFIED,
             'registration_date'   => now(),
         ]);
@@ -235,6 +265,24 @@ class StudentDashboardPanelTest extends TestCase
         $msgRes->assertStatus(200);
         $msgRes->assertSee('sellerFilterInput', false);
         $msgRes->assertSee('Vaibhavi Educator');
+        $msgRes->assertDontSee('Other Unpurchased Tutor');
+
+        // Direct attempt to message unpurchased instructor is blocked
+        $this->actingAs($this->student, 'web')->post(route('customer.messages.send'), [
+            'target'    => 'seller',
+            'seller_id' => $otherSeller->id,
+            'message'   => 'Trying to message an instructor I did not buy from.',
+        ])->assertRedirect(route('customer.messages', ['tab' => 'sellers']))
+          ->assertSessionHas('error');
+
+        // Messaging purchased course instructor succeeds
+        $this->actingAs($this->student, 'web')->post(route('customer.messages.send'), [
+            'target'        => 'seller',
+            'seller_id'     => $purchasedSeller->id,
+            'course_id'     => $purchasedCourse->id,
+            'subject_title' => 'Syllabus question',
+            'message'       => 'Hello educator, please share live session timing.',
+        ])->assertRedirect();
 
         // 3. Live Support JSON submission creates real SupportTicket in DB
         $supportRes = $this->actingAs($this->student, 'web')
@@ -251,7 +299,7 @@ class StudentDashboardPanelTest extends TestCase
 
         // 4. Customer Reviews page (including existing CourseEnrollment) + submit
         $enrolledCourse = \App\Models\Course::create([
-            'seller_id' => $approvedSellerUser->seller->id,
+            'seller_id' => $purchasedSeller->id,
             'title'     => 'Enrolled Reviewable Course',
             'slug'      => 'enrolled-reviewable-' . uniqid(),
             'category'  => 'Development',
