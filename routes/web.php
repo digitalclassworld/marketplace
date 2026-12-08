@@ -43,6 +43,7 @@ use App\Http\Controllers\Seller\SellerEarningController;
 use App\Http\Controllers\Seller\SellerMediaController;
 use App\Http\Controllers\Seller\SellerMessageController;
 use App\Http\Controllers\Seller\SellerOrderController;
+use App\Http\Controllers\Seller\SellerPlanController;
 use App\Http\Controllers\Seller\SellerProductController;
 use App\Http\Controllers\Seller\SellerProfileController;
 use App\Http\Controllers\Seller\SellerPromotionController;
@@ -258,6 +259,11 @@ Route::prefix('seller')->name('seller.')->middleware(['auth', 'seller'])->group(
 
     // Store Analytics
     Route::get('/analytics', [SellerAnalyticsController::class, 'index'])->name('analytics.index');
+
+    // Upgrade to Pro & Seller Subscription Plans
+    Route::get('/plans', [SellerPlanController::class, 'index'])->name('plans.index');
+    Route::post('/plans/subscribe', [SellerPlanController::class, 'subscribe'])->name('plans.subscribe');
+    Route::post('/plans/cancel', [SellerPlanController::class, 'cancel'])->name('plans.cancel');
 
     // Customer Messages & Chat
     Route::get('/messages', [SellerMessageController::class, 'index'])->name('messages.index');

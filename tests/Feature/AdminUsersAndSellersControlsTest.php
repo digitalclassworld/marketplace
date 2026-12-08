@@ -532,5 +532,29 @@ class AdminUsersAndSellersControlsTest extends TestCase
             ->assertStatus(200)
             ->assertSee('promoKpiModal', false)
             ->assertSee('openPromoKpiModal', false);
+
+        // Seller Profile links cleanly to Upgrade to Pro Plans & Plans flow works
+        $this->actingAs($sellerUser, 'web')->get(route('seller.profile'))
+            ->assertStatus(200)
+            ->assertSee(route('seller.plans.index'), false)
+            ->assertDontSee("notifyComingSoon('Pro Subscription Plans')", false);
+
+        $this->actingAs($sellerUser, 'web')->get(route('seller.plans.index'))
+            ->assertStatus(200)
+            ->assertSee('Pro Growth')
+            ->assertSee('Enterprise Academy')
+            ->assertSee('plansKpiModal', false);
+
+        $this->actingAs($sellerUser, 'web')->post(route('seller.plans.subscribe'), [
+            'plan_slug'     => 'pro',
+            'billing_cycle' => 'yearly',
+        ])->assertRedirect(route('seller.plans.index'));
+
+        $this->assertDatabaseHas('seller_subscriptions', [
+            'seller_id'     => $seller->id,
+            'plan_slug'     => 'pro',
+            'billing_cycle' => 'yearly',
+            'status'        => 'Active',
+        ]);
     }
 }

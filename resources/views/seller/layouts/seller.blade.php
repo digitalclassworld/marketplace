@@ -657,18 +657,28 @@
         </ul>
 
         <!-- Upgrade to Pro Widget (Page 4 Gold Crown) -->
+        @php
+            $sidebarSellerPlan = \App\Http\Controllers\Seller\SellerPlanController::getActivePlanForSeller(Auth::user()?->seller);
+        @endphp
         <div class="p-3 mt-auto">
             <div class="p-3 rounded-4" style="background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08);">
-                <div class="d-flex align-items-center gap-2 mb-2">
-                    <div style="width: 30px; height: 30px; background: rgba(245, 158, 11, 0.2); color: #f59e0b; border-radius: 8px;" class="d-flex align-items-center justify-content-center">
-                        <i class="fa-solid fa-crown text-warning"></i>
+                <div class="d-flex align-items-center justify-content-between gap-2 mb-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <div style="width: 30px; height: 30px; background: rgba(245, 158, 11, 0.2); color: #f59e0b; border-radius: 8px;" class="d-flex align-items-center justify-content-center">
+                            <i class="fa-solid fa-crown text-warning"></i>
+                        </div>
+                        <div class="text-white fw-bold" style="font-size: 0.85rem;">
+                            {{ ($sidebarSellerPlan['slug'] ?? 'starter') === 'starter' ? 'Upgrade to Pro' : $sidebarSellerPlan['name'] }}
+                        </div>
                     </div>
-                    <div>
-                        <div class="text-white fw-bold" style="font-size: 0.85rem;">Upgrade to Pro</div>
-                    </div>
+                    @if(($sidebarSellerPlan['slug'] ?? 'starter') !== 'starter')
+                        <span class="badge bg-warning text-dark" style="font-size: 0.62rem;">Active</span>
+                    @endif
                 </div>
                 <p class="mb-3 text-secondary" style="font-size: 0.72rem; line-height: 1.35; color: #94a3b8 !important;">Get more visibility and higher sales</p>
-                <button type="button" class="btn btn-light btn-sm w-100 fw-bold py-1 text-dark" style="font-size: 0.775rem; border-radius: 20px;" onclick="notifyComingSoon('Pro Subscription Plans')">View Plans</button>
+                <a href="{{ route('seller.plans.index') }}" class="btn btn-light btn-sm w-100 fw-bold py-1 text-dark d-block text-center text-decoration-none" style="font-size: 0.775rem; border-radius: 20px;">
+                    {{ ($sidebarSellerPlan['slug'] ?? 'starter') === 'starter' ? 'View Plans' : 'Manage Plan' }}
+                </a>
             </div>
         </div>
     </aside>

@@ -95,6 +95,24 @@
                     </div>
                 </div>
             </div>
+
+            <!-- Seller Growth Plan Card -->
+            @php
+                $profilePlan = \App\Http\Controllers\Seller\SellerPlanController::getActivePlanForSeller($seller);
+            @endphp
+            <div class="card border-0 shadow-sm rounded-4 p-4 mt-4 text-white" style="background: linear-gradient(135deg, #0b1424 0%, #0052cc 100%);">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <span class="badge bg-warning text-dark fw-bold px-2.5 py-1">
+                        <i class="fa-solid fa-crown me-1"></i> {{ $profilePlan['name'] }}
+                    </span>
+                    <span class="small text-white-50">{{ $profilePlan['commission_rate'] }}% fee</span>
+                </div>
+                <h6 class="fw-bold mb-1">Upgrade to Pro</h6>
+                <p class="small text-white-50 mb-3">Get more visibility, priority placement, and lower platform commissions.</p>
+                <a href="{{ route('seller.plans.index') }}" class="btn btn-light btn-sm w-100 fw-bold rounded-pill text-dark">
+                    View Plans &rarr;
+                </a>
+            </div>
         </div>
 
         <!-- Right Column: Editable Profile Form -->
