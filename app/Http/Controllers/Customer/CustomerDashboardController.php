@@ -849,8 +849,7 @@ class CustomerDashboardController extends Controller
             if ($clean === '' || !Schema::hasTable('sellers')) {
                 return null;
             }
-            $s = \App\Models\Seller::whereRaw('LOWER(TRIM(store_name)) = ?', [$clean])
-                ->orWhereHas('businessDetail', fn($q) => $q->whereRaw('LOWER(TRIM(business_name)) = ?', [$clean]))
+            $s = \App\Models\Seller::whereHas('businessDetail', fn($q) => $q->whereRaw('LOWER(TRIM(business_name)) = ?', [$clean]))
                 ->orWhereHas('user', fn($q) => $q->whereRaw('LOWER(TRIM(name)) = ?', [$clean]))
                 ->first();
             return $s ? (int) $s->id : null;

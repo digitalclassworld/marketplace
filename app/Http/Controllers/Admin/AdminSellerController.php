@@ -106,11 +106,10 @@ class AdminSellerController extends Controller
             }
         }
 
-        // Search query across Seller ID, Store Name, User Name/Email/Phone/City, Business Name/Email/City/Category
+        // Search query across Seller ID, User Name/Email/Phone/City, Business Name/Email/City/Category
         if (!empty($search)) {
             $query->where(function ($q) use ($search) {
                 $q->where('seller_code', 'LIKE', "%{$search}%")
-                  ->orWhere('store_name', 'LIKE', "%{$search}%")
                   ->orWhereHas('user', function ($uq) use ($search) {
                       $uq->where('name', 'LIKE', "%{$search}%")
                          ->orWhere('email', 'LIKE', "%{$search}%")
