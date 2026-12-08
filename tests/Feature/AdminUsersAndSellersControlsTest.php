@@ -276,4 +276,96 @@ class AdminUsersAndSellersControlsTest extends TestCase
             'message'         => 'Thank you Super Admin!',
         ]);
     }
+
+    public function test_admin_messages_kpi_popups_and_seller_chat_thread_display(): void
+    {
+        config(['marketplace.show_dummy_data' => false]);
+
+        $admin = $this->createSuperAdmin();
+
+        $sellerUser = User::factory()->create([
+            'name'     => 'Savita Store Owner',
+            'email'    => 'savita.store@example.com',
+            'role'     => 'seller',
+            'password' => Hash::make('Savita@123'),
+        ]);
+        $seller = Seller::create([
+            'user_id'             => $sellerUser->id,
+            'seller_code'         => 'DC-SELL-017634',
+            'account_type'        => Seller::ACCOUNT_TYPE_INSTITUTE,
+            'seller_status'       => Seller::STATUS_ACTIVE,
+            'verification_status' => Seller::VERIFICATION_VERIFIED,
+            'registration_date'   => now(),
+        ]);
+        SellerBusinessDetail::create([
+            'seller_id'     => $seller->id,
+            'business_name' => 'Savita Store pvt ltd',
+            'business_type' => 'Private Limited',
+        ]);
+
+        // Seeded demo row that must be purged
+        $demoConv = \App\Models\Conversation::create([
+            'seller_id'      => $seller->id,
+            'customer_name'  => 'Rimsha Khan',
+            'customer_email' => 'rimsha.khan@gmail.com',
+            'subject_title'  => 'Can I get batch timing details for Evening Weekend slot?',
+            'status'         => 'Active',
+            'last_message'   => 'Old demo snippet',
+            'total_messages' => 1,
+        ]);
+
+        $conv = \App\Models\Conversation::create([
+            'seller_id' => $seller->id,
+            'customer_name' => 'Super Admin (Admin)',
+            'customer_email' => $admin->email,
+            'subject_title' => 'Message from super admin',
+            'category' => 'support',
+            'status' => 'Active',
+            'last_message' => '🎁 **Custom Offer Created!** Special bundle package for **Message from super admin** + 1-on-1 mentorship session for ₹2,699 (Regular ₹2,999). Click to accept and proceed to secure checkout.',
+            'last_message_at' => now(),
+            'total_messages' => 2,
+        ]);
+
+        \App\Models\Message::create([
+            'conversation_id' => $conv->id,
+            'sender_type' => 'admin',
+            'sender_id' => $admin->id,
+            'sender_name' => 'Super Admin',
+            'message' => 'Hello Savita, please review your verification status.',
+        ]);
+
+        \App\Models\Message::create([
+            'conversation_id' => $conv->id,
+            'sender_type' => 'seller',
+            'sender_id' => $sellerUser->id,
+            'sender_name' => 'Savita Store pvt ltd',
+            'message' => '🎁 **Custom Offer Created!** Special bundle package for **Message from super admin** + 1-on-1 mentorship session for ₹2,699 (Regular ₹2,999). Click to accept and proceed to secure checkout.',
+        ]);
+
+        $res = $this->actingAs($admin)->get(route('admin.messages.index'));
+        $res->assertStatus(200);
+        $res->assertDontSee('Rimsha Khan');
+        $res->assertDontSee('30 Oct 2026, 10:24 AM');
+
+        // KPI Popups and Seller Chat thread modal are rendered with combined stats
+        $res->assertSee('messagesKpiModal', false);
+        $res->assertSee('openMessagesKpiPopup', false);
+        $res->assertSee('viewSellerChatModal' . $conv->id, false);
+        $res->assertSee('Savita Store pvt ltd');
+        $res->assertSee('Hello Savita, please review your verification status.');
+        $res->assertSee('Special bundle package for', false);
+        $res->assertSee('Click to accept and proceed to secure checkout.');
+
+        // Super Admin can post a moderator note directly into the thread
+        $modRes = $this->actingAs($admin)->post(route('admin.messages.moderation-note', $conv->id), [
+            'note' => 'Verified by compliance team today.',
+        ]);
+        $modRes->assertRedirect();
+
+        $this->assertDatabaseHas('messages', [
+            'conversation_id' => $conv->id,
+            'sender_type' => 'admin',
+            'message' => 'Verified by compliance team today.',
+        ]);
+    }
 }

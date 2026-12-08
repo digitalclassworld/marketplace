@@ -11,11 +11,22 @@
         border-radius: 12px;
         padding: 1rem 1.15rem;
         height: 100%;
-        transition: transform 0.15s ease, box-shadow 0.15s ease;
+        cursor: pointer;
+        transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
     }
-    .msg-kpi-card:hover {
+    .msg-kpi-card:hover,
+    .msg-kpi-card:focus-visible {
         transform: translateY(-2px);
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+        border-color: #93c5fd;
+        outline: none;
+    }
+    .seller-chat-row {
+        cursor: pointer;
+        transition: background-color 0.15s ease;
+    }
+    .seller-chat-row:hover {
+        background-color: #f8fafc;
     }
     .msg-icon-circle {
         width: 38px;
@@ -375,11 +386,11 @@
         </div>
     </div>
 
-    {{-- 6 KPI Metric Cards matching screenshot --}}
+    {{-- 6 KPI Metric Cards (Clickable to open popup details) --}}
     <div class="row g-3 mb-4">
         {{-- Card 1: Total Conversations --}}
         <div class="col-xl-2 col-md-4 col-sm-6">
-            <div class="msg-kpi-card shadow-sm">
+            <div class="msg-kpi-card shadow-sm" role="button" tabindex="0" onclick="openMessagesKpiPopup('all', 'Total Conversations', 'All support tickets & customer-seller conversations')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
                 <div class="d-flex justify-content-between align-items-start mb-2">
                     <span class="text-muted fw-semibold" style="font-size: 0.78rem;">Total Conversations</span>
                     <div class="msg-icon-circle kpi-icon-blue">
@@ -387,16 +398,16 @@
                     </div>
                 </div>
                 <div class="d-flex align-items-baseline gap-1.5 mb-1">
-                    <h2 class="h4 fw-bold text-dark mb-0">{{ $stats['total_conversations'] ?? '1,240' }}</h2>
-                    <span class="badge bg-success-subtle text-success fw-bold font-monospace" style="font-size: 0.68rem;">↑ {{ $stats['conversations_growth'] ?? '18%' }}</span>
+                    <h2 class="h4 fw-bold text-dark mb-0">{{ $stats['total_conversations'] ?? '0' }}</h2>
+                    <span class="badge bg-success-subtle text-success fw-bold font-monospace" style="font-size: 0.68rem;">↑ {{ $stats['conversations_growth'] ?? '+0%' }}</span>
                 </div>
-                <span class="text-muted" style="font-size: 0.72rem;">{{ $stats['conversations_sub'] ?? '+210 this month' }}</span>
+                <span class="text-muted" style="font-size: 0.72rem;">{{ $stats['conversations_sub'] ?? '+0 this month' }}</span>
             </div>
         </div>
 
         {{-- Card 2: Open Tickets --}}
         <div class="col-xl-2 col-md-4 col-sm-6">
-            <div class="msg-kpi-card shadow-sm">
+            <div class="msg-kpi-card shadow-sm" role="button" tabindex="0" onclick="openMessagesKpiPopup('open', 'Open Tickets', 'Support tickets currently awaiting first response')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
                 <div class="d-flex justify-content-between align-items-start mb-2">
                     <span class="text-muted fw-semibold" style="font-size: 0.78rem;">Open Tickets</span>
                     <div class="msg-icon-circle kpi-icon-orange">
@@ -412,7 +423,7 @@
 
         {{-- Card 3: In Progress --}}
         <div class="col-xl-2 col-md-4 col-sm-6">
-            <div class="msg-kpi-card shadow-sm">
+            <div class="msg-kpi-card shadow-sm" role="button" tabindex="0" onclick="openMessagesKpiPopup('in_progress', 'In Progress', 'Active support tickets and live seller conversations')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
                 <div class="d-flex justify-content-between align-items-start mb-2">
                     <span class="text-muted fw-semibold" style="font-size: 0.78rem;">In Progress</span>
                     <div class="msg-icon-circle kpi-icon-cyan">
@@ -428,7 +439,7 @@
 
         {{-- Card 4: Waiting for Customer --}}
         <div class="col-xl-2 col-md-4 col-sm-6">
-            <div class="msg-kpi-card shadow-sm">
+            <div class="msg-kpi-card shadow-sm" role="button" tabindex="0" onclick="openMessagesKpiPopup('waiting', 'Waiting for Customer', 'Tickets pending reply from customer')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
                 <div class="d-flex justify-content-between align-items-start mb-2">
                     <span class="text-muted fw-semibold" style="font-size: 0.78rem;">Waiting for Customer</span>
                     <div class="msg-icon-circle kpi-icon-purple">
@@ -444,7 +455,7 @@
 
         {{-- Card 5: Resolved --}}
         <div class="col-xl-2 col-md-4 col-sm-6">
-            <div class="msg-kpi-card shadow-sm">
+            <div class="msg-kpi-card shadow-sm" role="button" tabindex="0" onclick="openMessagesKpiPopup('resolved', 'Resolved Conversations', 'Closed support tickets and completed seller chats')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
                 <div class="d-flex justify-content-between align-items-start mb-2">
                     <span class="text-muted fw-semibold" style="font-size: 0.78rem;">Resolved</span>
                     <div class="msg-icon-circle kpi-icon-green">
@@ -460,7 +471,7 @@
 
         {{-- Card 6: Customer-Seller Conversations --}}
         <div class="col-xl-2 col-md-4 col-sm-6">
-            <div class="msg-kpi-card shadow-sm">
+            <div class="msg-kpi-card shadow-sm" role="button" tabindex="0" onclick="openMessagesKpiPopup('seller_chats', 'Seller Chats', 'Live customer-to-seller & Super Admin conversations')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
                 <div class="d-flex justify-content-between align-items-start mb-2">
                     <span class="text-muted fw-semibold" style="font-size: 0.78rem;">Seller Chats</span>
                     <div class="msg-icon-circle kpi-icon-cyan">
@@ -480,7 +491,7 @@
     <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
         <div class="d-flex msg-tabs-nav overflow-auto">
             <a href="{{ route('admin.messages.index', array_merge(request()->query(), ['tab' => 'all'])) }}" class="nav-link {{ $currentTab === 'all' ? 'active' : '' }}">
-                All Messages ({{ number_format($counts['all'] ?? 1240) }})
+                All Messages ({{ number_format($counts['all'] ?? 0) }})
             </a>
             <a href="{{ route('admin.messages.index', array_merge(request()->query(), ['tab' => 'open'])) }}" class="nav-link {{ $currentTab === 'open' ? 'active' : '' }}">
                 Open ({{ number_format($counts['open'] ?? 180) }})
@@ -576,11 +587,15 @@
 
             {{-- Date Range & Reset --}}
             <div class="col-lg-2 col-md-6 col-12 d-flex gap-2">
-                <div class="input-group">
-                    <span class="input-group-text bg-white border-end-0 text-muted"><i class="fa-regular fa-calendar"></i></span>
-                    <input type="text" class="form-control border-start-0" value="01 Oct 2026 - 31 Oct 2026" readonly style="font-size: 0.8rem; background-color: #ffffff;">
-                </div>
-                <a href="{{ route('admin.messages.index') }}" class="btn btn-outline-secondary px-3 d-flex align-items-center gap-1">
+                <select name="date_range" class="form-select text-secondary" onchange="this.form.submit()" style="font-size: 0.82rem;">
+                    <option value="">All Dates</option>
+                    <option value="today" {{ ($dateRange ?? '') === 'today' ? 'selected' : '' }}>Today</option>
+                    <option value="7days" {{ ($dateRange ?? '') === '7days' ? 'selected' : '' }}>Last 7 Days</option>
+                    <option value="30days" {{ ($dateRange ?? '') === '30days' ? 'selected' : '' }}>Last 30 Days</option>
+                    <option value="this_month" {{ ($dateRange ?? '') === 'this_month' ? 'selected' : '' }}>This Month</option>
+                    <option value="3months" {{ ($dateRange ?? '') === '3months' ? 'selected' : '' }}>Last 3 Months</option>
+                </select>
+                <a href="{{ route('admin.messages.index') }}" class="btn btn-outline-secondary px-3 d-flex align-items-center gap-1 text-nowrap">
                     <i class="fa-solid fa-rotate-right"></i> Reset
                 </a>
             </div>
@@ -619,8 +634,15 @@
                         @foreach($sellerConversations as $sc)
                             @php
                                 $sName = $sc->seller?->store_name ?: ($sc->seller?->businessDetail?->business_name ?: 'Seller #' . $sc->seller_id);
+                                $cleanLastMsg = trim(preg_replace('/\*\*(.*?)\*\*/', '$1', $sc->last_message ?? ''));
+                                $statusVal = $sc->status ?: 'Active';
+                                $statusClass = match(strtolower($statusVal)) {
+                                    'resolved' => 'bg-success-subtle text-success',
+                                    'pending'  => 'bg-warning-subtle text-warning',
+                                    default    => 'bg-primary-subtle text-primary',
+                                };
                             @endphp
-                            <tr>
+                            <tr class="seller-chat-row" data-bs-toggle="modal" data-bs-target="#viewSellerChatModal{{ $sc->id }}">
                                 <td class="ps-3">
                                     <div class="fw-bold text-dark">{{ $sc->customer_name }}</div>
                                     <small class="text-muted">{{ $sc->customer_email }}</small>
@@ -633,76 +655,121 @@
                                     <span class="fw-semibold text-dark">{{ $sc->subject_title }}</span>
                                     <div class="small text-muted">{{ $sc->category ?? 'Inquiry' }}</div>
                                 </td>
-                                <td style="max-width: 280px;" class="text-truncate">
-                                    <span class="text-secondary small">{{ $sc->last_message ?: 'No message text' }}</span>
-                                    <div class="text-muted" style="font-size: 0.72rem;">{{ $sc->last_message_at ? $sc->last_message_at->diffForHumans() : '' }}</div>
+                                <td style="min-width: 190px; max-width: 260px;">
+                                    <div class="text-secondary small" style="white-space: normal; word-break: break-word; line-height: 1.4;">{{ \Illuminate\Support\Str::limit($cleanLastMsg ?: 'No message text', 140) }}</div>
+                                    <div class="text-muted mt-0.5" style="font-size: 0.72rem;">{{ $sc->last_message_at ? $sc->last_message_at->diffForHumans() : '' }}</div>
                                 </td>
                                 <td>
-                                    <span class="badge bg-light text-dark border rounded-pill px-2.5 py-1">
-                                        <i class="fa-regular fa-comment-dots me-1 text-primary"></i> {{ $sc->messages ? $sc->messages->count() : $sc->total_messages }}
+                                    <span class="badge bg-light text-dark border rounded-pill px-2.5 py-1 text-nowrap">
+                                        <i class="fa-regular fa-comment-dots me-1 text-primary"></i> {{ $sc->messages ? $sc->messages->count() : ($sc->total_messages ?? 0) }}
                                     </span>
                                 </td>
                                 <td>
-                                    <span class="badge bg-success-subtle text-success rounded-pill px-2.5 py-1">
-                                        {{ $sc->status ?: 'Active' }}
+                                    <span class="badge {{ $statusClass }} rounded-pill px-2.5 py-1 text-nowrap">
+                                        {{ $statusVal }}
                                     </span>
                                 </td>
-                                <td class="text-end pe-3">
-                                    <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#viewSellerChatModal{{ $sc->id }}">
+                                <td class="text-end pe-3 text-nowrap">
+                                    <button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3" data-bs-toggle="modal" data-bs-target="#viewSellerChatModal{{ $sc->id }}" onclick="event.stopPropagation();">
                                         <i class="fa-solid fa-eye me-1"></i> View Thread
                                     </button>
                                 </td>
                             </tr>
-
-                            <!-- View Thread Modal -->
-                            <div class="modal fade" id="viewSellerChatModal{{ $sc->id }}" tabindex="-1" aria-hidden="true">
-                                <div class="modal-dialog modal-dialog-centered modal-lg">
-                                    <div class="modal-content border-0 shadow rounded-4">
-                                        <div class="modal-header border-0 pb-0">
-                                            <div>
-                                                <h5 class="modal-title fw-bold text-dark mb-0">
-                                                    {{ $sc->subject_title }}
-                                                </h5>
-                                                <small class="text-muted">Between <strong>{{ $sc->customer_name }}</strong> and <strong>{{ $sName }}</strong></small>
-                                            </div>
-                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
-                                        </div>
-                                        <div class="modal-body pt-3">
-                                            <div class="p-3 bg-light rounded-4 overflow-y-auto d-flex flex-column gap-2 mb-3" style="max-height: 400px;">
-                                                @forelse($sc->messages as $m)
-                                                    @php $isCust = ($m->sender_type === 'customer'); @endphp
-                                                    <div class="d-flex {{ $isCust ? 'justify-content-start' : 'justify-content-end' }}">
-                                                        <div class="p-2.5 px-3 rounded-3 shadow-sm" style="max-width: 80%; background: {{ $isCust ? '#ffffff' : '#0066ff' }}; color: {{ $isCust ? '#1e293b' : '#ffffff' }}; border: {{ $isCust ? '1px solid #e2e8f0' : 'none' }};">
-                                                            <div class="d-flex justify-content-between align-items-center gap-2 mb-1">
-                                                                <strong style="font-size: 0.75rem;">{{ $m->sender_name ?: ($isCust ? $sc->customer_name : $sName) }} ({{ ucfirst($m->sender_type) }})</strong>
-                                                                <small style="font-size: 0.65rem; opacity: 0.8;">{{ $m->created_at ? $m->created_at->format('M d, h:i A') : '' }}</small>
-                                                            </div>
-                                                            <div style="font-size: 0.85rem; line-height: 1.4;">{{ $m->message }}</div>
-                                                        </div>
-                                                    </div>
-                                                @empty
-                                                    <div class="text-center py-4 text-muted small">No message details found.</div>
-                                                @endforelse
-                                            </div>
-                                            <!-- Moderator Note Form -->
-                                            <form action="{{ route('admin.messages.moderation-note', $sc->id) }}" method="POST">
-                                                @csrf
-                                                <div class="input-group">
-                                                    <input type="text" name="note" class="form-control" placeholder="Post a moderator note into this chat (visible to both)..." required>
-                                                    <button type="submit" class="btn btn-warning fw-bold px-3">
-                                                        <i class="fa-solid fa-shield-halved me-1"></i> Add Mod Note
-                                                    </button>
-                                                </div>
-                                            </form>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
                         @endforeach
                     </tbody>
                 </table>
             </div>
         </div>
+
+        @foreach($sellerConversations as $sc)
+            @php
+                $sName = $sc->seller?->store_name ?: ($sc->seller?->businessDetail?->business_name ?: 'Seller #' . $sc->seller_id);
+                $statusVal = $sc->status ?: 'Active';
+                $statusClass = match(strtolower($statusVal)) {
+                    'resolved' => 'bg-success-subtle text-success',
+                    'pending'  => 'bg-warning-subtle text-warning',
+                    default    => 'bg-primary-subtle text-primary',
+                };
+            @endphp
+            <!-- View Thread Modal -->
+            <div class="modal fade" id="viewSellerChatModal{{ $sc->id }}" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+                    <div class="modal-content border-0 shadow rounded-4">
+                        <div class="modal-header border-bottom pb-3">
+                            <div>
+                                <div class="d-flex align-items-center gap-2 flex-wrap">
+                                    <h5 class="modal-title fw-bold text-dark mb-0">
+                                        {{ $sc->subject_title }}
+                                    </h5>
+                                    <span class="badge {{ $statusClass }} rounded-pill px-2.5 py-1">{{ $statusVal }}</span>
+                                </div>
+                                <small class="text-muted d-block mt-1">
+                                    Between <strong>{{ $sc->customer_name }}</strong> ({{ $sc->customer_email }}) &amp; <strong>{{ $sName }}</strong> (Seller #{{ $sc->seller_id }})
+                                </small>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <a href="{{ route('seller.messages.index', ['conversation_id' => $sc->id, 'tab' => 'all']) }}" target="_blank" class="btn btn-sm btn-outline-secondary rounded-pill px-2.5 text-nowrap">
+                                    <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> Open Messenger
+                                </a>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                            </div>
+                        </div>
+                        <div class="modal-body pt-3">
+                            <div class="p-3 bg-light rounded-4 overflow-y-auto d-flex flex-column gap-3 mb-3" style="max-height: 440px;">
+                                @forelse($sc->messages as $m)
+                                    @php
+                                        $senderType = strtolower($m->sender_type ?? 'customer');
+                                        $isCust = ($senderType === 'customer');
+                                        $isAdminMsg = ($senderType === 'admin');
+                                        $bubbleBg = $isCust ? '#ffffff' : ($isAdminMsg ? '#fffbeb' : '#0066ff');
+                                        $bubbleColor = ($isCust || $isAdminMsg) ? '#1e293b' : '#ffffff';
+                                        $bubbleBorder = $isCust ? '1px solid #e2e8f0' : ($isAdminMsg ? '1px solid #fcd34d' : 'none');
+                                        $formattedMessage = preg_replace('/\*\*(.*?)\*\*/', '<strong>$1</strong>', e($m->message ?? ''));
+                                    @endphp
+                                    <div class="d-flex {{ $isCust ? 'justify-content-start' : 'justify-content-end' }}">
+                                        <div class="p-3 rounded-3 shadow-sm" style="max-width: 85%; background: {{ $bubbleBg }}; color: {{ $bubbleColor }}; border: {{ $bubbleBorder }};">
+                                            <div class="d-flex justify-content-between align-items-center gap-3 mb-1.5">
+                                                <strong style="font-size: 0.78rem;">
+                                                    @if($isAdminMsg)
+                                                        <i class="fa-solid fa-shield-halved text-warning me-1"></i>
+                                                    @endif
+                                                    {{ $m->sender_name ?: ($isCust ? $sc->customer_name : ($isAdminMsg ? 'Super Admin' : $sName)) }}
+                                                    <span class="fw-normal opacity-75">({{ ucfirst($senderType) }})</span>
+                                                </strong>
+                                                <small style="font-size: 0.68rem; opacity: 0.8;" class="text-nowrap">{{ $m->created_at ? $m->created_at->format('d M Y, h:i A') : '' }}</small>
+                                            </div>
+                                            <div style="font-size: 0.87rem; line-height: 1.55; white-space: pre-line; word-break: break-word;">{!! $formattedMessage !!}</div>
+                                            @if(!empty($m->attachment_name) || !empty($m->attachment_type) || !empty($m->coupon_code))
+                                                <div class="mt-2 pt-2 border-top d-flex flex-wrap gap-2 align-items-center" style="border-color: {{ $isCust || $isAdminMsg ? 'rgba(15,23,42,0.1)' : 'rgba(255,255,255,0.22)' }} !important; font-size: 0.75rem;">
+                                                    @if(!empty($m->attachment_name))
+                                                        <span><i class="fa-solid fa-paperclip me-1"></i> {{ $m->attachment_name }} @if(!empty($m->attachment_size)) ({{ $m->attachment_size }}) @endif</span>
+                                                    @endif
+                                                    @if(!empty($m->coupon_code))
+                                                        <span class="badge bg-success-subtle text-success border">Coupon: {{ $m->coupon_code }}</span>
+                                                    @endif
+                                                </div>
+                                            @endif
+                                        </div>
+                                    </div>
+                                @empty
+                                    <div class="text-center py-4 text-muted small">No messages recorded in this thread yet.</div>
+                                @endforelse
+                            </div>
+                            <!-- Moderator Note Form -->
+                            <form action="{{ route('admin.messages.moderation-note', $sc->id) }}" method="POST">
+                                @csrf
+                                <div class="input-group">
+                                    <input type="text" name="note" class="form-control" placeholder="Send a Super Admin message or moderator note into this thread..." required>
+                                    <button type="submit" class="btn btn-warning fw-bold px-3 text-nowrap">
+                                        <i class="fa-solid fa-shield-halved me-1"></i> Send Mod Note
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        @endforeach
     @endif
 
     {{-- Main 3-Column Hub Container --}}
@@ -719,17 +786,24 @@
                     </a>
                     <a href="{{ route('admin.messages.index', array_merge(request()->query(), ['unread' => '1'])) }}"
                        class="btn btn-sm {{ $unreadOnly ? 'btn-primary' : 'btn-light text-muted' }} px-2.5 py-0.5 fw-semibold" style="font-size: 0.75rem;">
-                        Unread ({{ $counts['unread'] ?? 32 }})
+                        Unread ({{ $counts['unread'] ?? 0 }})
                     </a>
                 </div>
+                @php
+                    $sortLabel = match($sortBy ?? 'newest') {
+                        'oldest' => 'Oldest',
+                        'priority' => 'Highest Priority',
+                        default => 'Newest',
+                    };
+                @endphp
                 <div class="dropdown">
                     <button class="btn btn-sm btn-light text-muted py-0.5 px-2 dropdown-toggle" style="font-size: 0.75rem;" type="button" data-bs-toggle="dropdown">
-                        Newest
+                        {{ $sortLabel }}
                     </button>
                     <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0" style="font-size: 0.8rem;">
-                        <li><a class="dropdown-item py-1" href="#">Newest</a></li>
-                        <li><a class="dropdown-item py-1" href="#">Oldest</a></li>
-                        <li><a class="dropdown-item py-1" href="#">Highest Priority</a></li>
+                        <li><a class="dropdown-item py-1" href="{{ route('admin.messages.index', array_merge(request()->query(), ['sort' => 'newest'])) }}">Newest</a></li>
+                        <li><a class="dropdown-item py-1" href="{{ route('admin.messages.index', array_merge(request()->query(), ['sort' => 'oldest'])) }}">Oldest</a></li>
+                        <li><a class="dropdown-item py-1" href="{{ route('admin.messages.index', array_merge(request()->query(), ['sort' => 'priority'])) }}">Highest Priority</a></li>
                     </ul>
                 </div>
             </div>
@@ -908,7 +982,7 @@
                 {{-- Messages Stream matching screenshot --}}
                 <div class="chat-messages-stream" id="chatStream">
                     <div class="chat-date-separator">
-                        <span>30 Oct 2026</span>
+                        <span>{{ $activeTicket->last_message_at ? $activeTicket->last_message_at->format('d M Y') : ($activeTicket->created_at ? $activeTicket->created_at->format('d M Y') : now()->format('d M Y')) }}</span>
                     </div>
 
                     @foreach($activeTicket->messages as $msg)
@@ -1024,19 +1098,19 @@
 
                     <div class="meta-detail-row">
                         <span class="text-muted">Created On</span>
-                        <span class="fw-semibold text-dark">{{ $activeTicket->created_at ? $activeTicket->created_at->format('d M Y, h:i A') : '30 Oct 2026, 10:24 AM' }}</span>
+                        <span class="fw-semibold text-dark">{{ $activeTicket->created_at ? $activeTicket->created_at->format('d M Y, h:i A') : '—' }}</span>
                     </div>
                     <div class="meta-detail-row">
                         <span class="text-muted">Last Reply</span>
-                        <span class="fw-semibold text-dark">{{ $activeTicket->last_reply_at ? $activeTicket->last_reply_at->format('d M Y, h:i A') : '30 Oct 2026, 10:28 AM' }}</span>
+                        <span class="fw-semibold text-dark">{{ $activeTicket->last_reply_at ? $activeTicket->last_reply_at->format('d M Y, h:i A') : '—' }}</span>
                     </div>
                     <div class="meta-detail-row">
                         <span class="text-muted">Category</span>
-                        <span class="fw-semibold text-dark">{{ $activeTicket->category }}</span>
+                        <span class="fw-semibold text-dark">{{ $activeTicket->category ?: 'General' }}</span>
                     </div>
                     <div class="meta-detail-row">
                         <span class="text-muted">Sub Category</span>
-                        <span class="fw-semibold text-dark">{{ $activeTicket->sub_category ?: 'Digital Marketing' }}</span>
+                        <span class="fw-semibold text-dark">{{ $activeTicket->sub_category ?: '—' }}</span>
                     </div>
                     <div class="meta-detail-row">
                         <span class="text-muted">Source</span>
@@ -1061,15 +1135,15 @@
                     <div class="text-muted fw-bold mb-2" style="font-size: 0.75rem;">Related Information</div>
                     <div class="meta-detail-row">
                         <span class="text-muted">Interested In</span>
-                        <span class="fw-semibold text-dark text-truncate" style="max-width: 140px;">{{ $activeTicket->interested_in ?: 'Digital Marketing Course' }}</span>
+                        <span class="fw-semibold text-dark text-truncate" style="max-width: 140px;">{{ $activeTicket->interested_in ?: '—' }}</span>
                     </div>
                     <div class="meta-detail-row">
                         <span class="text-muted">User Type</span>
-                        <span class="fw-semibold text-dark">{{ $activeTicket->user_type ?: 'Student' }}</span>
+                        <span class="fw-semibold text-dark">{{ $activeTicket->user_type ?: '—' }}</span>
                     </div>
                     <div class="meta-detail-row">
                         <span class="text-muted">Location</span>
-                        <span class="fw-semibold text-dark">{{ $activeTicket->customer_city ?: 'Ahmedabad, Gujarat' }}</span>
+                        <span class="fw-semibold text-dark">{{ $activeTicket->customer_city ?: '—' }}</span>
                     </div>
                     <div class="meta-detail-row">
                         <span class="text-muted">Previous Orders</span>
@@ -1113,20 +1187,8 @@
                             @endforeach
                         @else
                             <div class="activity-node">
-                                <div class="fw-semibold text-dark">Ticket created by user</div>
-                                <div class="text-muted" style="font-size: 0.68rem;">30 Oct 2026, 10:24 AM</div>
-                            </div>
-                            <div class="activity-node node-primary">
-                                <div class="fw-semibold text-dark">Assigned to Hitesh</div>
-                                <div class="text-muted" style="font-size: 0.68rem;">30 Oct 2026, 10:25 AM</div>
-                            </div>
-                            <div class="activity-node node-purple">
-                                <div class="fw-semibold text-dark">Reply sent</div>
-                                <div class="text-muted" style="font-size: 0.68rem;">30 Oct 2026, 10:26 AM</div>
-                            </div>
-                            <div class="activity-node">
-                                <div class="fw-semibold text-dark">User replied</div>
-                                <div class="text-muted" style="font-size: 0.68rem;">30 Oct 2026, 10:28 AM</div>
+                                <div class="fw-semibold text-dark">Ticket created</div>
+                                <div class="text-muted" style="font-size: 0.68rem;">{{ $activeTicket->created_at ? $activeTicket->created_at->format('d M Y, h:i A') : '—' }}</div>
                             </div>
                         @endif
                     </div>
@@ -1317,8 +1379,170 @@
     </div>
 </div>
 
+{{-- KPI Metric Details Popup Modal --}}
+<div class="modal fade" id="messagesKpiModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header border-bottom pb-3">
+                <div>
+                    <div class="d-flex align-items-center gap-2">
+                        <h5 class="modal-title fw-bold text-dark mb-0" id="kpiPopupTitle">Conversations</h5>
+                        <span class="badge bg-primary-subtle text-primary rounded-pill px-2.5 py-1" id="kpiPopupCount">0</span>
+                    </div>
+                    <small class="text-muted" id="kpiPopupSubtitle">Click View Thread or Open to inspect the full conversation</small>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-3 p-md-4">
+                <div class="input-group mb-3">
+                    <span class="input-group-text bg-white text-muted"><i class="fa-solid fa-magnifying-glass"></i></span>
+                    <input type="text" id="kpiPopupSearchInput" class="form-control" placeholder="Filter by customer, seller, subject, or message text..." oninput="filterMessagesKpiRows()">
+                </div>
+                <div class="table-responsive border rounded-3">
+                    <table class="table align-middle mb-0" style="font-size: 0.85rem;">
+                        <thead class="table-light">
+                            <tr>
+                                <th class="ps-3">Type / Ref</th>
+                                <th>Customer</th>
+                                <th>Seller / Assigned</th>
+                                <th>Subject &amp; Latest Message</th>
+                                <th>Messages</th>
+                                <th>Status</th>
+                                <th class="text-end pe-3">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="kpiPopupTableBody">
+                            <tr><td colspan="7" class="text-center py-4 text-muted">No conversations found.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 @push('scripts')
 <script>
+    const kpiPopupsData = @json($kpiPopupsData ?? []);
+    let activeKpiItems = [];
+
+    function escapeHtmlMsg(value) {
+        return String(value ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
+    function openMessagesKpiPopup(bucketKey, title, subtitle) {
+        activeKpiItems = Array.isArray(kpiPopupsData[bucketKey]) ? kpiPopupsData[bucketKey] : [];
+        const titleEl = document.getElementById('kpiPopupTitle');
+        const subtitleEl = document.getElementById('kpiPopupSubtitle');
+        const searchEl = document.getElementById('kpiPopupSearchInput');
+        if (titleEl) titleEl.textContent = title;
+        if (subtitleEl) subtitleEl.textContent = subtitle || '';
+        if (searchEl) searchEl.value = '';
+        renderKpiPopupRows(activeKpiItems);
+        const modalEl = document.getElementById('messagesKpiModal');
+        if (modalEl && typeof bootstrap !== 'undefined') {
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        }
+    }
+
+    function filterMessagesKpiRows() {
+        const term = (document.getElementById('kpiPopupSearchInput')?.value || '').trim().toLowerCase();
+        if (!term) {
+            renderKpiPopupRows(activeKpiItems);
+            return;
+        }
+        const filtered = activeKpiItems.filter(function(item) {
+            const haystack = [
+                item.ref,
+                item.customer_name,
+                item.customer_email,
+                item.counterpart,
+                item.subject,
+                item.snippet,
+                item.status
+            ].join(' ').toLowerCase();
+            return haystack.indexOf(term) !== -1;
+        });
+        renderKpiPopupRows(filtered);
+    }
+
+    function openSellerThreadFromPopup(modalId) {
+        const kpiModalEl = document.getElementById('messagesKpiModal');
+        const targetEl = document.getElementById(modalId);
+        if (!targetEl || typeof bootstrap === 'undefined') return;
+        if (kpiModalEl) {
+            const kpiInstance = bootstrap.Modal.getInstance(kpiModalEl);
+            if (kpiInstance) kpiInstance.hide();
+        }
+        setTimeout(function() {
+            bootstrap.Modal.getOrCreateInstance(targetEl).show();
+        }, 160);
+    }
+
+    function renderKpiPopupRows(items) {
+        const tbody = document.getElementById('kpiPopupTableBody');
+        const countEl = document.getElementById('kpiPopupCount');
+        if (countEl) countEl.textContent = String(items.length);
+        if (!tbody) return;
+
+        if (!items.length) {
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">No conversations match this category.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = items.map(function(item) {
+            const isConv = item.kind === 'conversation';
+            const typeBadge = isConv
+                ? '<span class="badge bg-info-subtle text-info rounded-pill mb-1">Seller Chat</span>'
+                : '<span class="badge bg-primary-subtle text-primary rounded-pill mb-1">Ticket</span>';
+
+            const statusLower = String(item.status || '').toLowerCase();
+            let statusCls = 'bg-primary-subtle text-primary';
+            if (statusLower === 'resolved') statusCls = 'bg-success-subtle text-success';
+            else if (statusLower === 'open') statusCls = 'bg-warning-subtle text-warning';
+            else if (statusLower === 'waiting') statusCls = 'bg-secondary-subtle text-secondary';
+
+            const actionBtn = item.modal_id
+                ? `<button type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3 text-nowrap" onclick="openSellerThreadFromPopup('${escapeHtmlMsg(item.modal_id)}')"><i class="fa-solid fa-eye me-1"></i> View Thread</button>`
+                : `<a href="${escapeHtmlMsg(item.open_url || '#')}" class="btn btn-outline-primary btn-sm rounded-pill px-3 text-nowrap"><i class="fa-solid fa-up-right-from-square me-1"></i> Open Ticket</a>`;
+
+            return `
+                <tr>
+                    <td class="ps-3 text-nowrap">
+                        <div>${typeBadge}</div>
+                        <small class="text-muted fw-semibold">${escapeHtmlMsg(item.ref)}</small>
+                    </td>
+                    <td>
+                        <div class="fw-bold text-dark">${escapeHtmlMsg(item.customer_name)}</div>
+                        <small class="text-muted">${escapeHtmlMsg(item.customer_email)}</small>
+                    </td>
+                    <td>
+                        <div class="fw-semibold text-primary">${escapeHtmlMsg(item.counterpart)}</div>
+                    </td>
+                    <td style="min-width: 240px; max-width: 380px;">
+                        <div class="fw-semibold text-dark">${escapeHtmlMsg(item.subject)}</div>
+                        <div class="text-secondary small" style="white-space: normal; word-break: break-word; line-height: 1.4;">${escapeHtmlMsg(item.snippet)}</div>
+                        <small class="text-muted">${escapeHtmlMsg(item.time)}</small>
+                    </td>
+                    <td>
+                        <span class="badge bg-light text-dark border rounded-pill px-2.5 py-1 text-nowrap">
+                            <i class="fa-regular fa-comment-dots me-1 text-primary"></i> ${escapeHtmlMsg(item.msg_count)}
+                        </span>
+                    </td>
+                    <td>
+                        <span class="badge ${statusCls} rounded-pill px-2.5 py-1 text-nowrap">${escapeHtmlMsg(item.status)}</span>
+                    </td>
+                    <td class="text-end pe-3 text-nowrap">${actionBtn}</td>
+                </tr>
+            `;
+        }).join('');
+    }
+
     function selectTicket(ticketId) {
         const url = new URL(window.location.href);
         url.searchParams.set('ticket_id', ticketId);

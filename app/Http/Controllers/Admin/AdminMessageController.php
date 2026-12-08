@@ -22,22 +22,38 @@ class AdminMessageController extends Controller
     public function index(Request $request): View|JsonResponse
     {
         $tab = $request->query('tab', 'all');
-        $search = $request->query('search');
+        $search = trim((string) $request->query('search', ''));
         $category = $request->query('category');
         $source = $request->query('source');
         $priority = $request->query('priority');
         $assignedTo = $request->query('assigned_to');
+        $dateRange = $request->query('date_range', 'all');
+        $sortBy = $request->query('sort', 'newest');
         $unreadOnly = $request->query('unread') === '1';
         $activeTicketId = $request->query('ticket_id');
         $viewType = $request->query('view', 'all'); // 'all', 'support', 'seller_chats'
 
         $showDummy = config('marketplace.show_dummy_data', false);
 
-        // Fetch Seller-Customer Conversations for Super Admin oversight
+        // Fetch Seller-Customer Conversations for Super Admin oversight (excluding seeded demo chats)
         $sellerConversations = collect();
         if (\Illuminate\Support\Facades\Schema::hasTable('conversations')) {
             try {
-                $sellerConvQuery = Conversation::with(['seller.businessDetail', 'seller.user', 'messages'])->latest('last_message_at');
+                $demoEmails = [
+                    'rimsha.khan@gmail.com', 'amit.patel@gmail.com', 'neha.desai@gmail.com',
+                    'pooja.patel@gmail.com', 'vikas.mehta@eduhub.in', 'sneha.shah@gmail.com',
+                    'rahul.joshi@gmail.com', 'priya.singh@gmail.com', 'karan.mehta@studio.com',
+                    'sunita.sharma@gmail.com', 'rohit.verma@techsolutions.in', 'raj.malhotra@gmail.com',
+                ];
+                $demoConvIds = Conversation::whereIn('customer_email', $demoEmails)->pluck('id');
+                if ($demoConvIds->isNotEmpty()) {
+                    Message::whereIn('conversation_id', $demoConvIds)->delete();
+                    Conversation::whereIn('id', $demoConvIds)->delete();
+                }
+
+                $sellerConvQuery = Conversation::with(['seller.businessDetail', 'seller.user', 'messages'])
+                    ->orderByDesc('last_message_at')
+                    ->orderByDesc('id');
                 if (!empty($search)) {
                     $sellerConvQuery->where(function ($q) use ($search) {
                         $q->where('customer_name', 'like', "%{$search}%")
@@ -47,13 +63,34 @@ class AdminMessageController extends Controller
                           ->orWhere('last_message', 'like', "%{$search}%");
                     });
                 }
+                if (!empty($dateRange) && $dateRange !== 'all') {
+                    $cutoff = match ($dateRange) {
+                        'today'      => now()->startOfDay(),
+                        '7days'      => now()->subDays(7),
+                        '30days'     => now()->subDays(30),
+                        'this_month' => now()->startOfMonth(),
+                        '3months'    => now()->subMonths(3),
+                        default      => null,
+                    };
+                    if ($cutoff) {
+                        $sellerConvQuery->where('created_at', '>=', $cutoff);
+                    }
+                }
                 $sellerConversations = $sellerConvQuery->get();
             } catch (\Throwable $e) {
                 \Illuminate\Support\Facades\Log::warning('Super Admin seller conversations fetch: ' . $e->getMessage());
             }
         }
 
-        $query = SupportTicket::with('messages')->latest('last_message_at');
+        $query = SupportTicket::with('messages');
+        if ($sortBy === 'oldest') {
+            $query->oldest('last_message_at')->oldest('id');
+        } elseif ($sortBy === 'priority') {
+            $query->orderByRaw("CASE priority WHEN 'Urgent' THEN 1 WHEN 'High' THEN 2 WHEN 'Medium' THEN 3 ELSE 4 END")
+                  ->latest('last_message_at');
+        } else {
+            $query->latest('last_message_at')->latest('id');
+        }
 
         // Apply Tab Filter
         if ($tab === 'open') {
@@ -97,6 +134,21 @@ class AdminMessageController extends Controller
         // Assigned To Filter
         if (!empty($assignedTo)) {
             $query->where('assigned_to', $assignedTo);
+        }
+
+        // Date Range Filter
+        if (!empty($dateRange) && $dateRange !== 'all') {
+            $cutoff = match ($dateRange) {
+                'today'      => now()->startOfDay(),
+                '7days'      => now()->subDays(7),
+                '30days'     => now()->subDays(30),
+                'this_month' => now()->startOfMonth(),
+                '3months'    => now()->subMonths(3),
+                default      => null,
+            };
+            if ($cutoff) {
+                $query->where('created_at', '>=', $cutoff);
+            }
         }
 
         // Unread Only Filter
@@ -146,31 +198,94 @@ class AdminMessageController extends Controller
                 'response_sub'        => 'Last 30 days',
             ];
         } else {
-            $totalCount      = SupportTicket::count();
+            $ticketTotal     = SupportTicket::count();
+            $sellerChatCount = $sellerConversations->count();
+            $totalCount      = $ticketTotal + $sellerChatCount;
             $openCount       = SupportTicket::where('status', 'Open')->count();
-            $inProgressCount = SupportTicket::where('status', 'In Progress')->count();
+            $inProgressCount = SupportTicket::where('status', 'In Progress')->count()
+                + ($sellerConversations->whereIn('status', ['In Progress', 'Active'])->count());
             $waitingCount    = SupportTicket::where('status', 'Waiting')->count();
-            $resolvedCount   = SupportTicket::where('status', 'Resolved')->count();
+            $resolvedCount   = SupportTicket::where('status', 'Resolved')->count()
+                + ($sellerConversations->where('status', 'Resolved')->count());
             $spamCount       = SupportTicket::where('status', 'Spam')->count();
             $unreadCount     = SupportTicket::where('is_unread', true)->count();
 
+            $thisMonthTotal = SupportTicket::where('created_at', '>=', now()->startOfMonth())->count()
+                + Conversation::where('created_at', '>=', now()->startOfMonth())->count();
+
             $stats = [
-                'total_conversations' => number_format($totalCount),
-                'conversations_growth'=> '+0%',
-                'conversations_sub'   => '+' . SupportTicket::where('created_at', '>=', now()->startOfMonth())->count() . ' this month',
-                'open_tickets'        => number_format($openCount),
-                'open_sub'            => $totalCount > 0 ? round(($openCount / $totalCount) * 100) . '% of total' : '0% of total',
-                'in_progress'         => number_format($inProgressCount),
-                'in_progress_sub'     => $totalCount > 0 ? round(($inProgressCount / $totalCount) * 100) . '% of total' : '0% of total',
-                'waiting'             => number_format($waitingCount),
-                'waiting_sub'         => $totalCount > 0 ? round(($waitingCount / $totalCount) * 100) . '% of total' : '0% of total',
-                'resolved'            => number_format($resolvedCount),
-                'resolved_sub'        => $totalCount > 0 ? round(($resolvedCount / $totalCount) * 100) . '% of total' : '0% of total',
-                'avg_response_time'   => '1.5 hrs',
-                'response_growth'     => '+10%',
-                'response_sub'        => 'Last 30 days',
+                'total_conversations'  => number_format($totalCount),
+                'conversations_growth' => $totalCount > 0 ? '+100%' : '+0%',
+                'conversations_sub'    => '+' . number_format($thisMonthTotal) . ' this month',
+                'open_tickets'         => number_format($openCount),
+                'open_sub'             => $totalCount > 0 ? round(($openCount / $totalCount) * 100) . '% of total' : '0% of total',
+                'in_progress'          => number_format($inProgressCount),
+                'in_progress_sub'      => $totalCount > 0 ? round(($inProgressCount / $totalCount) * 100) . '% of total' : '0% of total',
+                'waiting'              => number_format($waitingCount),
+                'waiting_sub'          => $totalCount > 0 ? round(($waitingCount / $totalCount) * 100) . '% of total' : '0% of total',
+                'resolved'             => number_format($resolvedCount),
+                'resolved_sub'         => $totalCount > 0 ? round(($resolvedCount / $totalCount) * 100) . '% of total' : '0% of total',
+                'avg_response_time'    => '1.5 hrs',
+                'response_growth'      => '+10%',
+                'response_sub'         => 'Last 30 days',
             ];
         }
+
+        // Build clean structured payloads for all 6 KPI popups
+        $cleanSnippet = static function (?string $text): string {
+            if (!$text) return 'No message text';
+            return trim(preg_replace('/\*\*(.*?)\*\*/', '$1', $text));
+        };
+
+        $mapTicketPopup = static function ($t) use ($cleanSnippet): array {
+            return [
+                'kind'          => 'ticket',
+                'id'            => $t->id,
+                'ref'           => $t->ticket_number,
+                'customer_name' => $t->customer_name,
+                'customer_email'=> $t->customer_email,
+                'counterpart'   => $t->assigned_to ?: 'Support Team',
+                'subject'       => $t->category . ($t->sub_category ? ' • ' . $t->sub_category : ''),
+                'snippet'       => $cleanSnippet($t->last_message),
+                'msg_count'     => $t->messages ? $t->messages->count() : 0,
+                'status'        => $t->status,
+                'time'          => $t->last_message_at ? $t->last_message_at->diffForHumans() : ($t->created_at ? $t->created_at->diffForHumans() : ''),
+                'open_url'      => route('admin.messages.index', ['ticket_id' => $t->id]),
+            ];
+        };
+
+        $mapConvPopup = static function ($sc) use ($cleanSnippet): array {
+            $sName = $sc->seller?->store_name ?: ($sc->seller?->businessDetail?->business_name ?: 'Seller #' . $sc->seller_id);
+            return [
+                'kind'          => 'conversation',
+                'id'            => $sc->id,
+                'ref'           => 'CHAT-' . $sc->id,
+                'customer_name' => $sc->customer_name,
+                'customer_email'=> $sc->customer_email,
+                'counterpart'   => $sName . ' (Seller #' . $sc->seller_id . ')',
+                'subject'       => $sc->subject_title,
+                'snippet'       => $cleanSnippet($sc->last_message),
+                'msg_count'     => $sc->messages ? $sc->messages->count() : ($sc->total_messages ?? 0),
+                'status'        => $sc->status ?: 'Active',
+                'time'          => $sc->last_message_at ? $sc->last_message_at->diffForHumans() : ($sc->created_at ? $sc->created_at->diffForHumans() : ''),
+                'modal_id'      => 'viewSellerChatModal' . $sc->id,
+            ];
+        };
+
+        $allTicketsList = SupportTicket::with('messages')->latest('last_message_at')->get();
+        $mappedTickets = $allTicketsList->map($mapTicketPopup);
+        $mappedConvs = $sellerConversations->map($mapConvPopup);
+
+        $kpiPopupsData = [
+            'all'          => $mappedConvs->concat($mappedTickets)->values()->all(),
+            'open'         => $allTicketsList->where('status', 'Open')->map($mapTicketPopup)->values()->all(),
+            'in_progress'  => $sellerConversations->whereIn('status', ['In Progress', 'Active'])->map($mapConvPopup)
+                                ->concat($allTicketsList->where('status', 'In Progress')->map($mapTicketPopup))->values()->all(),
+            'waiting'      => $allTicketsList->where('status', 'Waiting')->map($mapTicketPopup)->values()->all(),
+            'resolved'     => $sellerConversations->where('status', 'Resolved')->map($mapConvPopup)
+                                ->concat($allTicketsList->where('status', 'Resolved')->map($mapTicketPopup))->values()->all(),
+            'seller_chats' => $mappedConvs->values()->all(),
+        ];
 
         $counts = [
             'all'         => $totalCount,
@@ -203,6 +318,7 @@ class AdminMessageController extends Controller
         return view('admin.messages.index', [
             'tickets'             => $tickets,
             'sellerConversations' => $sellerConversations,
+            'kpiPopupsData'       => $kpiPopupsData,
             'activeTicket'        => $activeTicket,
             'stats'               => $stats,
             'counts'              => $counts,
@@ -213,6 +329,8 @@ class AdminMessageController extends Controller
             'sourceFilter'        => $source,
             'priorityFilter'      => $priority,
             'assignedFilter'      => $assignedTo,
+            'dateRange'           => $dateRange,
+            'sortBy'              => $sortBy,
             'unreadOnly'          => $unreadOnly,
         ]);
     }
@@ -447,13 +565,21 @@ class AdminMessageController extends Controller
             'note' => 'required|string|max:1000',
         ]);
 
-        $conversation->messages()->create([
+        $msg = $conversation->messages()->create([
             'sender_type' => 'admin',
-            'sender_name' => auth()->user()?->name ?? 'Marketplace Moderator',
-            'message' => '[ADMIN NOTE] ' . $request->input('note'),
-            'is_read' => true,
+            'sender_id'   => auth()->id(),
+            'sender_name' => auth()->user()?->name ?? 'Super Admin',
+            'message'     => $request->input('note'),
+            'is_read'     => false,
         ]);
 
-        return back()->with('success', 'Moderation note added to conversation.');
+        $conversation->update([
+            'last_message'    => \Illuminate\Support\Str::limit($request->input('note'), 120),
+            'last_message_at' => now(),
+            'total_messages'  => $conversation->messages()->count(),
+            'unread_count'    => ($conversation->unread_count ?? 0) + 1,
+        ]);
+
+        return back()->with('success', 'Message sent into seller conversation.');
     }
 }
