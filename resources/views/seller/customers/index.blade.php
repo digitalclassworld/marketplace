@@ -136,10 +136,29 @@
                 </thead>
                 <tbody>
                     @forelse($customers as $idx => $c)
+                        @php
+                            $custChatUrl = !empty($c['conversation_id'])
+                                ? route('seller.messages.index', ['conversation_id' => $c['conversation_id'], 'tab' => 'all'])
+                                : route('seller.customers.open-chat', [
+                                    'name'    => $c['name'],
+                                    'email'   => $c['email'],
+                                    'phone'   => $c['phone'],
+                                    'city'    => $c['city'],
+                                    'subject' => $c['last_item'],
+                                ]);
+                            $custInitials = \App\Support\ChatAttachmentHelper::initials($c['name']);
+                        @endphp
                         <tr>
                             <td class="ps-3">
-                                <div class="fw-bold text-dark">{{ $c['name'] }}</div>
-                                <small class="text-muted">{{ $c['email'] }}</small>
+                                <a href="{{ $custChatUrl }}" class="d-flex align-items-center gap-2 text-decoration-none">
+                                    <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold flex-shrink-0" style="width: 38px; height: 38px; font-size: 0.8rem;">
+                                        {{ $custInitials }}
+                                    </div>
+                                    <div>
+                                        <div class="fw-bold text-dark">{{ $c['name'] }}</div>
+                                        <small class="text-muted">{{ $c['email'] }}</small>
+                                    </div>
+                                </a>
                             </td>
                             <td>
                                 <div class="text-dark small">{{ $c['city'] }}</div>
@@ -157,15 +176,9 @@
                                 <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-2.5 me-1" onclick="openCustomerDossier(@js($c))">
                                     <i class="fa-regular fa-id-card me-1"></i> Details
                                 </button>
-                                @if(!empty($c['conversation_id']))
-                                    <a href="{{ route('seller.messages.index', ['conversation_id' => $c['conversation_id'], 'tab' => 'all']) }}" class="btn btn-outline-primary btn-sm rounded-pill px-2.5">
-                                        <i class="fa-solid fa-comments me-1"></i> Chat
-                                    </a>
-                                @else
-                                    <button type="button" class="btn btn-primary btn-sm rounded-pill px-2.5" onclick="openMsgCustModal(@js($c['name']), @js($c['email']), @js($c['phone']), @js($c['last_item']))">
-                                        <i class="fa-solid fa-paper-plane me-1"></i> Message
-                                    </button>
-                                @endif
+                                <a href="{{ $custChatUrl }}" class="btn btn-primary btn-sm rounded-pill px-2.5">
+                                    <i class="fa-solid fa-comments me-1"></i> Message
+                                </a>
                             </td>
                         </tr>
                     @empty

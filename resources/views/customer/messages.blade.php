@@ -237,13 +237,24 @@
                                             : null;
                                         $sellerName = $customSubjectInst ?: ($chat->seller?->store_name ?: ($chat->seller?->businessDetail?->business_name ?: 'Course Seller'));
                                         $isActive = isset($activeSellerChat) && $activeSellerChat->id === $chat->id;
+                                        $sellerAvatar = \App\Support\ChatAttachmentHelper::resolveAvatarUrl($chat->seller?->user?->avatar);
+                                        $sellerInitials = \App\Support\ChatAttachmentHelper::initials($sellerName);
+                                        $cleanLastMsg = \App\Support\ChatAttachmentHelper::plainSnippet($chat->last_message, 60);
                                     @endphp
                                     <a href="{{ route('customer.messages', ['tab' => 'sellers', 'chat_id' => $chat->id]) }}"
                                        class="list-group-item list-group-item-action p-3 border-bottom {{ $isActive ? 'bg-primary-subtle border-start border-4 border-primary' : '' }}">
                                         <div class="d-flex align-items-center gap-3">
-                                            <div class="rounded-circle bg-white border d-flex align-items-center justify-content-center fw-bold text-primary flex-shrink-0" style="width: 44px; height: 44px;">
-                                                <i class="fa-solid fa-chalkboard-user"></i>
-                                            </div>
+                                            @if($sellerAvatar)
+                                                <img src="{{ $sellerAvatar }}" alt="{{ $sellerName }}" class="rounded-circle object-fit-cover flex-shrink-0" style="width: 44px; height: 44px;"
+                                                     onerror="this.style.display='none'; this.nextElementSibling.classList.remove('d-none');">
+                                                <div class="rounded-circle bg-primary text-white d-none align-items-center justify-content-center fw-bold flex-shrink-0" style="width: 44px; height: 44px; font-size: 0.85rem;">
+                                                    {{ $sellerInitials }}
+                                                </div>
+                                            @else
+                                                <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold flex-shrink-0" style="width: 44px; height: 44px; font-size: 0.85rem;">
+                                                    {{ $sellerInitials }}
+                                                </div>
+                                            @endif
                                             <div class="flex-grow-1 overflow-hidden">
                                                 <div class="d-flex justify-content-between align-items-baseline">
                                                     <h6 class="fw-bold text-dark text-truncate mb-0" style="font-size: 0.9rem;">{{ $sellerName }}</h6>
@@ -255,7 +266,7 @@
                                                     {{ $chat->subject_title }}
                                                 </p>
                                                 <p class="text-secondary small text-truncate mb-0" style="font-size: 0.75rem;">
-                                                    {{ $chat->last_message }}
+                                                    {{ $cleanLastMsg }}
                                                 </p>
                                             </div>
                                         </div>
@@ -283,14 +294,24 @@
                                 ? $activeSellerChat->subject_type
                                 : null;
                             $activeSellerName = $activeCustomInst ?: ($activeSellerChat->seller?->store_name ?: ($activeSellerChat->seller?->businessDetail?->business_name ?: 'Course Seller'));
+                            $activeSellerAvatar = \App\Support\ChatAttachmentHelper::resolveAvatarUrl($activeSellerChat->seller?->user?->avatar);
+                            $activeSellerInitials = \App\Support\ChatAttachmentHelper::initials($activeSellerName);
                         @endphp
                         <div class="card border-0 shadow-sm rounded-4 bg-white d-flex flex-column" style="height: 600px;">
                             <!-- Active Chat Header -->
                             <div class="p-3 border-bottom d-flex align-items-center justify-content-between bg-white rounded-top-4">
                                 <div class="d-flex align-items-center gap-3">
-                                    <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold" style="width: 44px; height: 44px;">
-                                        <i class="fa-solid fa-store"></i>
-                                    </div>
+                                    @if($activeSellerAvatar)
+                                        <img src="{{ $activeSellerAvatar }}" alt="{{ $activeSellerName }}" class="rounded-circle object-fit-cover flex-shrink-0" style="width: 44px; height: 44px;"
+                                             onerror="this.style.display='none'; this.nextElementSibling.classList.remove('d-none');">
+                                        <div class="rounded-circle bg-primary text-white d-none align-items-center justify-content-center fw-bold flex-shrink-0" style="width: 44px; height: 44px; font-size: 0.9rem;">
+                                            {{ $activeSellerInitials }}
+                                        </div>
+                                    @else
+                                        <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold flex-shrink-0" style="width: 44px; height: 44px; font-size: 0.9rem;">
+                                            {{ $activeSellerInitials }}
+                                        </div>
+                                    @endif
                                     <div>
                                         <h6 class="fw-bold text-dark mb-0">{{ $activeSellerName }}</h6>
                                         <small class="text-muted">{{ $activeSellerChat->subject_title }}</small>
@@ -306,6 +327,12 @@
                                 @forelse($activeSellerChat->messages as $msg)
                                     @php
                                         $isCustomer = ($msg->sender_type === 'customer');
+                                        $rawAttUrl = trim((string) ($msg->attachment_url ?? ''));
+                                        $attUrl = $rawAttUrl === '/assets/brochures/course-syllabus.pdf'
+                                            ? route('messages.brochure.download', $activeSellerChat->id)
+                                            : $rawAttUrl;
+                                        $attType = $msg->attachment_type;
+                                        $attName = \App\Support\ChatAttachmentHelper::attachmentDisplayName($attUrl, $attType);
                                     @endphp
                                     <div class="d-flex {{ $isCustomer ? 'justify-content-end' : 'justify-content-start' }}">
                                         <div class="p-3 rounded-4 shadow-sm" style="max-width: 75%; background: {{ $isCustomer ? '#0066ff' : '#ffffff' }}; color: {{ $isCustomer ? '#ffffff' : '#1e293b' }}; border: {{ $isCustomer ? 'none' : '1px solid #e2e8f0' }};">
@@ -317,24 +344,59 @@
                                                     {{ $msg->created_at ? $msg->created_at->format('h:i A') : '' }}
                                                 </small>
                                             </div>
-                                            <div style="font-size: 0.88rem; line-height: 1.45; white-space: pre-line;">{{ $msg->message }}</div>
+                                            <div style="font-size: 0.88rem; line-height: 1.45;">{!! \App\Support\ChatAttachmentHelper::formatHtml($msg->message) !!}</div>
+
+                                            @if($attType === 'image' && $attUrl !== '')
+                                                <div class="mt-2 rounded-3 overflow-hidden" style="max-width: 240px;">
+                                                    <a href="{{ $attUrl }}" target="_blank">
+                                                        <img src="{{ $attUrl }}" alt="{{ $attName }}" class="img-fluid rounded-3" style="max-height: 200px; object-fit: cover;">
+                                                    </a>
+                                                </div>
+                                                <a href="{{ $attUrl }}" download="{{ $attName }}" class="small {{ $isCustomer ? 'text-white-50' : 'text-primary' }} text-decoration-none d-inline-block mt-1">
+                                                    <i class="fa-solid fa-download me-1"></i> Download Image
+                                                </a>
+                                            @elseif(($attType === 'pdf' || $attType === 'document') && $attUrl !== '')
+                                                <a href="{{ $attUrl }}" target="_blank" download="{{ $attName }}"
+                                                   class="mt-2 p-2 rounded-3 d-flex align-items-center gap-2 text-decoration-none {{ $isCustomer ? 'bg-white bg-opacity-25 text-white' : 'bg-light border text-dark' }}">
+                                                    <i class="fa-solid {{ $attType === 'pdf' ? 'fa-file-pdf text-danger' : 'fa-file-lines text-primary' }} fs-5"></i>
+                                                    <span class="small text-truncate flex-grow-1">{{ $attName }}</span>
+                                                    <i class="fa-solid fa-download"></i>
+                                                </a>
+                                            @endif
                                         </div>
                                     </div>
                                 @empty
                                     <div class="text-center py-5 text-muted">
                                         <i class="fa-regular fa-comment-dots fs-3 mb-2 d-block"></i>
-                                        <p class="small mb-0">No messages yet. Send a message below to start chatting with this seller.</p>
+                                        <p class="small mb-0">No messages yet. Send a message, PDF, or image below to start chatting.</p>
                                     </div>
                                 @endforelse
                             </div>
 
+                            <!-- Attachment Preview Strip -->
+                            <div class="px-3 py-2 bg-light border-top d-none align-items-center justify-content-between gap-2" id="custAttachmentPreview">
+                                <div class="d-flex align-items-center gap-2 overflow-hidden">
+                                    <img id="custPreviewThumb" src="" alt="Preview" class="rounded d-none" style="width: 34px; height: 34px; object-fit: cover;">
+                                    <i id="custPreviewDocIcon" class="fa-solid fa-file-pdf text-danger fs-5 d-none"></i>
+                                    <span class="small fw-semibold text-dark text-truncate" id="custPreviewName"></span>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill py-0 px-2" onclick="clearCustAttachment()">Remove</button>
+                            </div>
+
                             <!-- Message Input Form -->
                             <div class="p-3 bg-white border-top rounded-bottom-4">
-                                <form action="{{ route('customer.messages.send') }}" method="POST" class="d-flex gap-2">
+                                <form action="{{ route('customer.messages.send') }}" method="POST" enctype="multipart/form-data" id="custChatSendForm" class="d-flex align-items-center gap-2" onsubmit="return validateCustSendForm()">
                                     @csrf
                                     <input type="hidden" name="target" value="seller">
                                     <input type="hidden" name="conversation_id" value="{{ $activeSellerChat->id }}">
-                                    <input type="text" name="message" class="form-control rounded-pill px-3" placeholder="Type your message to {{ $activeSellerName }}..." required autocomplete="off">
+                                    <input type="file" name="attachment" id="custAttachmentInput" class="d-none" onchange="handleCustAttachmentSelect(this)">
+                                    <button type="button" class="btn btn-light btn-sm rounded-circle flex-shrink-0" title="Attach PDF / Document" onclick="openCustAttachmentPicker('doc')">
+                                        <i class="fa-solid fa-paperclip text-secondary"></i>
+                                    </button>
+                                    <button type="button" class="btn btn-light btn-sm rounded-circle flex-shrink-0" title="Attach Image" onclick="openCustAttachmentPicker('image')">
+                                        <i class="fa-regular fa-image text-secondary"></i>
+                                    </button>
+                                    <input type="text" name="message" id="custChatMsgInput" class="form-control rounded-pill px-3" placeholder="Type your message to {{ $activeSellerName }}..." autocomplete="off">
                                     <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm flex-shrink-0">
                                         <i class="fa-solid fa-paper-plane me-1"></i> Send
                                     </button>
@@ -400,6 +462,9 @@
                                         $isFirst = ($idx === 0);
                                         $catalogCid = (($target['course_type'] ?? '') === 'catalog') ? ($target['course_id'] ?? '') : '';
                                     @endphp
+                                    @php
+                                        $tInitials = \App\Support\ChatAttachmentHelper::initials($target['instructor_name']);
+                                    @endphp
                                     <button type="button"
                                             class="purchased-target-item btn text-start w-100 px-3 py-2 rounded-3 border d-flex align-items-center justify-content-between gap-2 {{ $isFirst ? 'border-primary bg-primary-subtle' : 'bg-white border-light-subtle' }}"
                                             style="color: #0f172a; transition: all 0.15s ease;"
@@ -409,8 +474,11 @@
                                             data-instructor-name="{{ $target['instructor_name'] }}"
                                             data-search-text="{{ strtolower($target['instructor_name'] . ' ' . $target['course_title']) }}"
                                             onclick="selectPurchasedInstructor(this)">
-                                        <span class="fw-semibold" style="font-size: 0.9rem; line-height: 1.35;">
-                                            {{ $target['instructor_name'] }} ({{ $target['course_title'] }})
+                                        <span class="d-flex align-items-center gap-2 overflow-hidden">
+                                            <span class="rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center fw-bold flex-shrink-0" style="width: 32px; height: 32px; font-size: 0.72rem;">{{ $tInitials }}</span>
+                                            <span class="fw-semibold text-truncate" style="font-size: 0.9rem; line-height: 1.35;">
+                                                {{ $target['instructor_name'] }} ({{ $target['course_title'] }})
+                                            </span>
                                         </span>
                                         <span class="target-check badge rounded-pill {{ $isFirst ? 'bg-primary text-white' : 'bg-light text-muted border' }}" style="font-size: 0.7rem; flex-shrink: 0;">
                                             {!! $isFirst ? '<i class="fa-solid fa-check me-1"></i>Selected' : 'Select' !!}
@@ -455,6 +523,62 @@
 </div>
 
 <script>
+    function openCustAttachmentPicker(mode) {
+        const input = document.getElementById('custAttachmentInput');
+        if (!input) return;
+        if (mode === 'image') {
+            input.setAttribute('accept', 'image/png,image/jpeg,image/webp,image/gif');
+        } else {
+            input.setAttribute('accept', '.pdf,.doc,.docx,.txt,application/pdf');
+        }
+        input.click();
+    }
+
+    function handleCustAttachmentSelect(input) {
+        const file = input.files && input.files[0];
+        const bar = document.getElementById('custAttachmentPreview');
+        const thumb = document.getElementById('custPreviewThumb');
+        const docIcon = document.getElementById('custPreviewDocIcon');
+        const nameEl = document.getElementById('custPreviewName');
+        if (!file || !bar) return;
+
+        nameEl.textContent = file.name;
+        if (file.type && file.type.startsWith('image/')) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                thumb.src = e.target.result;
+                thumb.classList.remove('d-none');
+                docIcon.classList.add('d-none');
+            };
+            reader.readAsDataURL(file);
+        } else {
+            thumb.classList.add('d-none');
+            docIcon.classList.remove('d-none');
+        }
+        bar.classList.remove('d-none');
+        bar.classList.add('d-flex');
+    }
+
+    function clearCustAttachment() {
+        const input = document.getElementById('custAttachmentInput');
+        const bar = document.getElementById('custAttachmentPreview');
+        if (input) input.value = '';
+        if (bar) {
+            bar.classList.add('d-none');
+            bar.classList.remove('d-flex');
+        }
+    }
+
+    function validateCustSendForm() {
+        const txt = (document.getElementById('custChatMsgInput')?.value || '').trim();
+        const file = document.getElementById('custAttachmentInput')?.files?.[0];
+        if (!txt && !file) {
+            document.getElementById('custChatMsgInput')?.focus();
+            return false;
+        }
+        return true;
+    }
+
     function filterPurchasedTargets() {
         const term = (document.getElementById('sellerFilterInput')?.value || '').trim().toLowerCase();
         document.querySelectorAll('#purchasedInstructorList .purchased-target-item').forEach(function(btn) {

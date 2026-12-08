@@ -172,6 +172,27 @@ class SellerCustomerController extends Controller
         ));
     }
 
+    public function openChat(Request $request): RedirectResponse
+    {
+        $seller = $this->getSeller();
+        if (!$seller) {
+            abort(403);
+        }
+
+        $conv = SellerMessageController::findOrCreateCustomerConversation($seller, [
+            'name'    => $request->query('name', 'Customer'),
+            'email'   => $request->query('email'),
+            'phone'   => $request->query('phone'),
+            'city'    => $request->query('city'),
+            'subject' => $request->query('subject'),
+        ]);
+
+        return redirect()->route('seller.messages.index', [
+            'conversation_id' => $conv->id,
+            'tab'             => 'all',
+        ]);
+    }
+
     public function sendMessage(Request $request): RedirectResponse
     {
         $seller = $this->getSeller();

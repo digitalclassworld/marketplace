@@ -975,7 +975,8 @@ class CustomerDashboardController extends Controller
             'instructor_name' => 'nullable|string|max:255',
             'conversation_id' => 'nullable|integer',
             'subject_title'   => 'nullable|string|max:200',
-            'message'         => 'required|string|max:3000',
+            'message'         => 'nullable|string|max:3000|required_without:attachment',
+            'attachment'      => 'nullable|file|mimes:pdf,doc,docx,txt,jpg,jpeg,png,webp,gif|max:15360',
         ]);
 
         $user = Auth::guard('web')->user();
@@ -1064,7 +1065,7 @@ class CustomerDashboardController extends Controller
                         'status'                 => 'Active',
                         'total_messages'         => 0,
                         'unread_count'           => 1,
-                        'last_message'           => $validated['message'],
+                        'last_message'           => trim((string) ($validated['message'] ?? '')),
                         'last_message_at'        => now(),
                         'active_since'           => now(),
                     ]);
@@ -1079,17 +1080,37 @@ class CustomerDashboardController extends Controller
         }
 
         if ($conversation && Schema::hasTable('messages')) {
+            $attachmentUrl = null;
+            $attachmentType = null;
+            $origFileName = null;
+
+            if ($request->hasFile('attachment') && $request->file('attachment')->isValid()) {
+                $stored = \App\Support\ChatAttachmentHelper::storeAttachment($request->file('attachment'));
+                $attachmentUrl = $stored['url'];
+                $attachmentType = $stored['type'];
+                $origFileName = $stored['original_name'];
+            }
+
+            $messageText = trim((string) ($validated['message'] ?? ''));
+            if ($messageText === '' && $origFileName !== null) {
+                $messageText = $attachmentType === 'image'
+                    ? 'Shared an image: ' . $origFileName
+                    : 'Shared attachment: ' . $origFileName;
+            }
+
             \App\Models\Message::create([
                 'conversation_id' => $conversation->id,
                 'sender_type'     => 'customer',
                 'sender_id'       => $user->id,
                 'sender_name'     => $user->name ?: 'Customer',
-                'message'         => $validated['message'],
+                'message'         => $messageText,
+                'attachment_url'  => $attachmentUrl,
+                'attachment_type' => $attachmentType,
                 'is_read'         => false,
             ]);
 
             $conversation->update([
-                'last_message'    => $validated['message'],
+                'last_message'    => $messageText,
                 'last_message_at' => now(),
                 'unread_count'    => ($conversation->unread_count ?? 0) + 1,
                 'total_messages'  => $conversation->messages()->count(),

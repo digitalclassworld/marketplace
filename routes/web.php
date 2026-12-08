@@ -257,6 +257,7 @@ Route::prefix('seller')->name('seller.')->middleware(['auth', 'seller'])->group(
 
     // Customers Management
     Route::get('/customers', [SellerCustomerController::class, 'index'])->name('customers.index');
+    Route::get('/customers/open-chat', [SellerCustomerController::class, 'openChat'])->name('customers.open-chat');
     Route::post('/customers/message', [SellerCustomerController::class, 'sendMessage'])->name('customers.message');
 
     // Reviews & Ratings
@@ -273,8 +274,10 @@ Route::prefix('seller')->name('seller.')->middleware(['auth', 'seller'])->group(
 
     // Customer Messages & Chat
     Route::get('/messages', [SellerMessageController::class, 'index'])->name('messages.index');
+    Route::get('/messages/open-customer', [SellerMessageController::class, 'openCustomerChat'])->name('messages.open-customer');
     Route::post('/messages/{conversation}', [SellerMessageController::class, 'send'])->name('messages.send');
     Route::post('/messages/{conversation}/quick-action', [SellerMessageController::class, 'quickAction'])->name('messages.quick-action');
+    Route::post('/messages/{conversation}/status', [SellerMessageController::class, 'updateStatus'])->name('messages.status');
 
     // Promotions & Marketing Campaigns (Paid Marketing Tiers: 1000, 1500, 2000, 2500)
     Route::get('/promotions', [SellerPromotionController::class, 'index'])->name('promotions.index');
@@ -562,6 +565,11 @@ Route::prefix('admin')->name('admin.')->middleware(['superadmin'])->group(functi
     // Coming Soon placeholders for future admin modules
     Route::get('/module/{module}', [AdminDashboardController::class, 'comingSoon'])->name('coming-soon');
 });
+
+// Download dynamic brochure PDF for any seller/customer conversation
+Route::get('/messages/brochure/{conversation}', [SellerMessageController::class, 'downloadBrochure'])
+    ->middleware('auth')
+    ->name('messages.brochure.download');
 
 // Fallback route to serve uploaded media from persistent storage or DB if public/uploads was cleared on redeploy
 Route::get('/uploads/{folder}/{filename}', function (string $folder, string $filename) {
