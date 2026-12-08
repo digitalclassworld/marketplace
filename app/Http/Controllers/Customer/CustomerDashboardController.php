@@ -971,6 +971,8 @@ class CustomerDashboardController extends Controller
         $validated = $request->validate([
             'seller_id'       => 'nullable|integer',
             'course_id'       => 'nullable|integer',
+            'course_title'    => 'nullable|string|max:255',
+            'instructor_name' => 'nullable|string|max:255',
             'conversation_id' => 'nullable|integer',
             'subject_title'   => 'nullable|string|max:200',
             'message'         => 'required|string|max:3000',
@@ -983,6 +985,7 @@ class CustomerDashboardController extends Controller
 
         $purchasedScope = $this->getPurchasedInstructorScope($user);
         $purchasedSellerIds = $purchasedScope['seller_ids'];
+        $purchasedTargets = collect($purchasedScope['targets'] ?? []);
 
         $course = null;
         if (!empty($validated['course_id']) && Schema::hasTable('courses')) {
@@ -1000,25 +1003,39 @@ class CustomerDashboardController extends Controller
         }
 
         $targetSellerId = (int) ($conversation?->seller_id ?: ($validated['seller_id'] ?? 0));
-        if ($targetSellerId <= 0 || !in_array($targetSellerId, $purchasedSellerIds, true)) {
+        $reqCourseTitle = strtolower(trim((string) ($validated['course_title'] ?? '')));
+        $matchedPurchasedByCourse = $reqCourseTitle !== ''
+            ? $purchasedTargets->first(fn($t) => strtolower(trim((string) ($t['course_title'] ?? ''))) === $reqCourseTitle)
+            : null;
+
+        if ($targetSellerId <= 0 && $matchedPurchasedByCourse && !empty($matchedPurchasedByCourse['seller_id'])) {
+            $targetSellerId = (int) $matchedPurchasedByCourse['seller_id'];
+            $validated['seller_id'] = $targetSellerId;
+        }
+
+        $isAuthorizedBySeller = $targetSellerId > 0 && in_array($targetSellerId, $purchasedSellerIds, true);
+        if (!$isAuthorizedBySeller && !$matchedPurchasedByCourse) {
             return redirect()->route('customer.messages', ['tab' => 'sellers'])
                 ->with('error', 'You can only message instructors whose courses you have purchased.');
         }
 
         // If starting a new conversation with a seller
-        if (!$conversation && !empty($validated['seller_id']) && Schema::hasTable('conversations')) {
-            $seller = \App\Models\Seller::find($validated['seller_id']);
+        if (!$conversation && $targetSellerId > 0 && Schema::hasTable('conversations')) {
+            $seller = \App\Models\Seller::find($targetSellerId);
             if ($seller) {
-                $subjectTitle = $validated['subject_title'];
-                if (empty($subjectTitle)) {
-                    if ($course) {
-                        $subjectTitle = 'Inquiry for Course: ' . $course->title;
+                $chosenCourseTitle = trim((string) ($validated['course_title'] ?? ($matchedPurchasedByCourse['course_title'] ?? ($course?->title ?? ''))));
+                $chosenInstructorName = trim((string) ($validated['instructor_name'] ?? ($matchedPurchasedByCourse['instructor_name'] ?? '')));
+
+                $subjectTitle = trim((string) ($validated['subject_title'] ?? ''));
+                if ($subjectTitle === '') {
+                    if ($chosenCourseTitle !== '') {
+                        $subjectTitle = 'Inquiry for ' . $chosenCourseTitle;
                     } else {
-                        $subjectTitle = 'Query for ' . ($seller->store_name ?: 'Instructor');
+                        $subjectTitle = 'Query for ' . ($chosenInstructorName ?: ($seller->store_name ?: 'Instructor'));
                     }
                 }
 
-                // Reuse existing conversation only if subject matches (or fallback if no specific subject provided)
+                // Reuse existing conversation only if subject matches
                 $conversation = \App\Models\Conversation::where('seller_id', $seller->id)
                     ->where(function($q) use ($user) {
                         if ($user->email) $q->where('customer_email', $user->email);
@@ -1026,6 +1043,10 @@ class CustomerDashboardController extends Controller
                     })
                     ->where('subject_title', $subjectTitle)
                     ->first();
+
+                $subjectTypeLabel = $chosenInstructorName !== ''
+                    ? $chosenInstructorName
+                    : ($course ? ('Course: #' . $course->id) : 'Course Inquiry');
 
                 if (!$conversation) {
                     $conversation = \App\Models\Conversation::create([
@@ -1037,7 +1058,7 @@ class CustomerDashboardController extends Controller
                         'customer_city'          => $user->city,
                         'customer_online_status' => 'Online',
                         'subject_title'          => $subjectTitle,
-                        'subject_type'           => $course ? ('Course: #' . $course->id) : 'Course / Service Query',
+                        'subject_type'           => $subjectTypeLabel,
                         'subject_thumbnail'      => $course?->thumbnail,
                         'category'               => 'inquiries',
                         'status'                 => 'Active',
@@ -1047,12 +1068,11 @@ class CustomerDashboardController extends Controller
                         'last_message_at'        => now(),
                         'active_since'           => now(),
                     ]);
-                } else if ($course) {
-                    // Update subject title if asking about a specific course
+                } else {
                     $conversation->update([
-                        'subject_title' => $subjectTitle,
-                        'subject_type'  => 'Course: #' . $course->id,
-                        'subject_thumbnail' => $course->thumbnail ?: $conversation->subject_thumbnail,
+                        'subject_title'     => $subjectTitle,
+                        'subject_type'      => $subjectTypeLabel,
+                        'subject_thumbnail' => $course?->thumbnail ?: $conversation->subject_thumbnail,
                     ]);
                 }
             }

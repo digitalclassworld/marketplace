@@ -232,7 +232,10 @@
                             @if(isset($sellerChats) && $sellerChats->isNotEmpty())
                                 @foreach($sellerChats as $chat)
                                     @php
-                                        $sellerName = $chat->seller?->store_name ?: ($chat->seller?->businessDetail?->business_name ?: 'Course Seller');
+                                        $customSubjectInst = (!empty($chat->subject_type) && !str_starts_with((string)$chat->subject_type, 'Course: #') && $chat->subject_type !== 'Course Inquiry' && $chat->subject_type !== 'Course / Service Query')
+                                            ? $chat->subject_type
+                                            : null;
+                                        $sellerName = $customSubjectInst ?: ($chat->seller?->store_name ?: ($chat->seller?->businessDetail?->business_name ?: 'Course Seller'));
                                         $isActive = isset($activeSellerChat) && $activeSellerChat->id === $chat->id;
                                     @endphp
                                     <a href="{{ route('customer.messages', ['tab' => 'sellers', 'chat_id' => $chat->id]) }}"
@@ -276,7 +279,10 @@
                 <div class="col-lg-8">
                     @if(isset($activeSellerChat) && $activeSellerChat)
                         @php
-                            $activeSellerName = $activeSellerChat->seller?->store_name ?: ($activeSellerChat->seller?->businessDetail?->business_name ?: 'Course Seller');
+                            $activeCustomInst = (!empty($activeSellerChat->subject_type) && !str_starts_with((string)$activeSellerChat->subject_type, 'Course: #') && $activeSellerChat->subject_type !== 'Course Inquiry' && $activeSellerChat->subject_type !== 'Course / Service Query')
+                                ? $activeSellerChat->subject_type
+                                : null;
+                            $activeSellerName = $activeCustomInst ?: ($activeSellerChat->seller?->store_name ?: ($activeSellerChat->seller?->businessDetail?->business_name ?: 'Course Seller'));
                         @endphp
                         <div class="card border-0 shadow-sm rounded-4 bg-white d-flex flex-column" style="height: 600px;">
                             <!-- Active Chat Header -->
@@ -372,32 +378,47 @@
                 </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <form action="{{ route('customer.messages.send') }}" method="POST">
+            <form action="{{ route('customer.messages.send') }}" method="POST" id="newSellerChatForm">
                 @csrf
                 <input type="hidden" name="target" value="seller">
-                <input type="hidden" name="course_id" id="selectedCourseIdInput" value="">
+                <input type="hidden" name="seller_id" id="selectedSellerIdInput" value="{{ isset($purchasedCourseTargets) && $purchasedCourseTargets->isNotEmpty() ? $purchasedCourseTargets->first()['seller_id'] : '' }}">
+                <input type="hidden" name="course_id" id="selectedCourseIdInput" value="{{ isset($purchasedCourseTargets) && $purchasedCourseTargets->isNotEmpty() && (($purchasedCourseTargets->first()['course_type'] ?? '') === 'catalog') ? ($purchasedCourseTargets->first()['course_id'] ?? '') : '' }}">
+                <input type="hidden" name="course_title" id="selectedCourseTitleInput" value="{{ isset($purchasedCourseTargets) && $purchasedCourseTargets->isNotEmpty() ? $purchasedCourseTargets->first()['course_title'] : '' }}">
+                <input type="hidden" name="instructor_name" id="selectedInstructorNameInput" value="{{ isset($purchasedCourseTargets) && $purchasedCourseTargets->isNotEmpty() ? $purchasedCourseTargets->first()['instructor_name'] : '' }}">
                 <div class="modal-body pt-3" style="color: #0f172a;">
                     @if(isset($purchasedCourseTargets) && $purchasedCourseTargets->isNotEmpty())
                         <!-- Purchased Course Instructor Picker: Instructor Name (Course Name) -->
                         <div class="mb-3">
-                            <div class="d-flex justify-content-between align-items-center mb-1">
+                            <div class="d-flex justify-content-between align-items-center mb-1.5">
                                 <label class="form-label small fw-bold text-dark mb-0">Select Purchased Course Instructor *</label>
                                 <span class="badge bg-primary-subtle text-primary small">{{ $purchasedCourseTargets->count() }} purchased</span>
                             </div>
-                            <input type="text" id="sellerFilterInput" class="form-control form-control-sm mb-1.5 bg-white text-dark border-secondary-subtle" placeholder="Search instructor or course name..." oninput="filterSelectOptions('sellerFilterInput', 'sellerSelect')">
-                            <select name="seller_id" id="sellerSelect" size="{{ min(6, max(2, $purchasedCourseTargets->count())) }}" class="form-select rounded-3 bg-white text-dark border" style="color: #0f172a !important; background-color: #ffffff !important; font-size: 0.92rem; line-height: 1.55; padding: 0.45rem;" onchange="handlePurchasedTargetChange(this)" required>
+                            <input type="text" id="sellerFilterInput" class="form-control form-control-sm mb-2 bg-white text-dark border-secondary-subtle" placeholder="Search instructor or course name..." oninput="filterPurchasedTargets()">
+                            <div id="purchasedInstructorList" class="border rounded-3 bg-white overflow-y-auto p-1.5 d-flex flex-column gap-1.5" style="max-height: 235px;">
                                 @foreach($purchasedCourseTargets as $idx => $target)
-                                    <option value="{{ $target['seller_id'] }}"
-                                            {{ $idx === 0 ? 'selected' : '' }}
-                                            style="color: #0f172a; background: #ffffff; padding: 7px 10px; border-bottom: 1px solid #f1f5f9;"
-                                            data-course-id="{{ ($target['course_type'] ?? '') === 'catalog' ? ($target['course_id'] ?? '') : '' }}"
+                                    @php
+                                        $isFirst = ($idx === 0);
+                                        $catalogCid = (($target['course_type'] ?? '') === 'catalog') ? ($target['course_id'] ?? '') : '';
+                                    @endphp
+                                    <button type="button"
+                                            class="purchased-target-item btn text-start w-100 px-3 py-2 rounded-3 border d-flex align-items-center justify-content-between gap-2 {{ $isFirst ? 'border-primary bg-primary-subtle' : 'bg-white border-light-subtle' }}"
+                                            style="color: #0f172a; transition: all 0.15s ease;"
+                                            data-seller-id="{{ $target['seller_id'] }}"
+                                            data-course-id="{{ $catalogCid }}"
                                             data-course-title="{{ $target['course_title'] }}"
-                                            data-instructor-name="{{ $target['instructor_name'] }}">
-                                        {{ $target['instructor_name'] }} ({{ $target['course_title'] }})
-                                    </option>
+                                            data-instructor-name="{{ $target['instructor_name'] }}"
+                                            data-search-text="{{ strtolower($target['instructor_name'] . ' ' . $target['course_title']) }}"
+                                            onclick="selectPurchasedInstructor(this)">
+                                        <span class="fw-semibold" style="font-size: 0.9rem; line-height: 1.35;">
+                                            {{ $target['instructor_name'] }} ({{ $target['course_title'] }})
+                                        </span>
+                                        <span class="target-check badge rounded-pill {{ $isFirst ? 'bg-primary text-white' : 'bg-light text-muted border' }}" style="font-size: 0.7rem; flex-shrink: 0;">
+                                            {!! $isFirst ? '<i class="fa-solid fa-check me-1"></i>Selected' : 'Select' !!}
+                                        </span>
+                                    </button>
                                 @endforeach
-                            </select>
-                            <small class="text-muted">Only instructors of courses you have bought appear here — formatted as Instructor (Course).</small>
+                            </div>
+                            <small class="text-muted d-block mt-1">Click any row above — formatted as Instructor (Course).</small>
                         </div>
                         <!-- Subject / Inquiry Topic -->
                         <div class="mb-3">
@@ -434,25 +455,53 @@
 </div>
 
 <script>
-    function filterSelectOptions(inputId, selectId) {
-        const term = (document.getElementById(inputId)?.value || '').trim().toLowerCase();
-        const selectEl = document.getElementById(selectId);
-        if (!selectEl) return;
-        Array.from(selectEl.options).forEach(function(opt) {
-            const match = opt.textContent.toLowerCase().includes(term);
-            opt.hidden = !match;
+    function filterPurchasedTargets() {
+        const term = (document.getElementById('sellerFilterInput')?.value || '').trim().toLowerCase();
+        document.querySelectorAll('#purchasedInstructorList .purchased-target-item').forEach(function(btn) {
+            const hay = btn.getAttribute('data-search-text') || '';
+            btn.classList.toggle('d-none', term !== '' && !hay.includes(term));
         });
     }
 
-    function handlePurchasedTargetChange(selectEl) {
-        const selectedOpt = selectEl.options[selectEl.selectedIndex];
-        if (!selectedOpt) return;
+    function selectPurchasedInstructor(btn) {
+        if (!btn) return;
 
-        const courseId = selectedOpt.getAttribute('data-course-id') || '';
-        const courseTitle = selectedOpt.getAttribute('data-course-title') || '';
+        // Clear active state on all options
+        document.querySelectorAll('#purchasedInstructorList .purchased-target-item').forEach(function(el) {
+            el.classList.remove('border-primary', 'bg-primary-subtle');
+            el.classList.add('bg-white', 'border-light-subtle');
+            const badge = el.querySelector('.target-check');
+            if (badge) {
+                badge.className = 'target-check badge rounded-pill bg-light text-muted border';
+                badge.textContent = 'Select';
+            }
+        });
+
+        // Mark clicked item active
+        btn.classList.remove('bg-white', 'border-light-subtle');
+        btn.classList.add('border-primary', 'bg-primary-subtle');
+        const activeBadge = btn.querySelector('.target-check');
+        if (activeBadge) {
+            activeBadge.className = 'target-check badge rounded-pill bg-primary text-white';
+            activeBadge.innerHTML = '<i class="fa-solid fa-check me-1"></i>Selected';
+        }
+
+        const sellerId = btn.getAttribute('data-seller-id') || '';
+        const courseId = btn.getAttribute('data-course-id') || '';
+        const courseTitle = btn.getAttribute('data-course-title') || '';
+        const instructorName = btn.getAttribute('data-instructor-name') || '';
+
+        const sidInput = document.getElementById('selectedSellerIdInput');
+        if (sidInput) sidInput.value = sellerId;
 
         const cidInput = document.getElementById('selectedCourseIdInput');
         if (cidInput) cidInput.value = courseId;
+
+        const ctInput = document.getElementById('selectedCourseTitleInput');
+        if (ctInput) ctInput.value = courseTitle;
+
+        const inInput = document.getElementById('selectedInstructorNameInput');
+        if (inInput) inInput.value = instructorName;
 
         const subjectInput = document.getElementById('subjectTitleInput');
         if (subjectInput && courseTitle) {
@@ -461,9 +510,9 @@
     }
 
     document.addEventListener("DOMContentLoaded", function() {
-        const sel = document.getElementById('sellerSelect');
-        if (sel && sel.options.length > 0 && !document.getElementById('subjectTitleInput')?.value) {
-            handlePurchasedTargetChange(sel);
+        const firstBtn = document.querySelector('#purchasedInstructorList .purchased-target-item');
+        if (firstBtn && !document.getElementById('subjectTitleInput')?.value) {
+            selectPurchasedInstructor(firstBtn);
         }
         var chatBox = document.getElementById("sellerChatBox");
         if (chatBox) {

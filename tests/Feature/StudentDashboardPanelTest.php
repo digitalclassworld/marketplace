@@ -301,19 +301,33 @@ class StudentDashboardPanelTest extends TestCase
         $this->actingAs($this->student, 'web')
             ->get(route('customer.messages', ['tab' => 'sellers']))
             ->assertStatus(200)
+            ->assertSee('purchasedInstructorList', false)
+            ->assertSee('selectPurchasedInstructor', false)
+            ->assertSee('selectedSellerIdInput', false)
+            ->assertSee('selectedCourseTitleInput', false)
+            ->assertSee('selectedInstructorNameInput', false)
             ->assertSee('Vaibhavi Educator (' . $purchasedCourse->title . ')')
             ->assertSee('Vaibhavi Educator (' . $legacyFallbackCourse->title . ')')
             ->assertSee('2 purchased')
             ->assertDontSee('Other Unpurchased Tutor');
 
-        // Messaging purchased course instructor succeeds
-        $this->actingAs($this->student, 'web')->post(route('customer.messages.send'), [
-            'target'        => 'seller',
-            'seller_id'     => $purchasedSeller->id,
-            'course_id'     => $purchasedCourse->id,
-            'subject_title' => 'Syllabus question',
-            'message'       => 'Hello educator, please share live session timing.',
-        ])->assertRedirect();
+        // Messaging purchased course instructor succeeds (including explicit course_title & instructor_name from clickable card)
+        $sendRes = $this->actingAs($this->student, 'web')->post(route('customer.messages.send'), [
+            'target'          => 'seller',
+            'seller_id'       => $purchasedSeller->id,
+            'course_id'       => $purchasedCourse->id,
+            'course_title'    => $purchasedCourse->title,
+            'instructor_name' => 'Vaibhavi Educator',
+            'subject_title'   => 'Syllabus question',
+            'message'         => 'Hello educator, please share live session timing.',
+        ]);
+        $sendRes->assertRedirect();
+
+        $followChatRes = $this->actingAs($this->student, 'web')->get($sendRes->headers->get('Location'));
+        $followChatRes->assertStatus(200)
+            ->assertSee('Vaibhavi Educator')
+            ->assertSee('Syllabus question')
+            ->assertSee('Hello educator, please share live session timing.');
 
         // 3. Live Support JSON submission creates real SupportTicket in DB
         $supportRes = $this->actingAs($this->student, 'web')
