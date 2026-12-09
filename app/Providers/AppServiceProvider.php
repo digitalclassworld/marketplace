@@ -193,6 +193,21 @@ class AppServiceProvider extends ServiceProvider
                         return true;
                     });
                 }
+
+                // Populate Krisha Patel's showcase Services & Products idempotently once if her seller account exists
+                if (!app()->runningUnitTests()
+                    && \Illuminate\Support\Facades\Schema::hasTable('sellers')
+                    && \Illuminate\Support\Facades\Schema::hasTable('services')
+                    && \Illuminate\Support\Facades\Schema::hasTable('products')) {
+                    \Illuminate\Support\Facades\Cache::rememberForever('krisha_patel_catalog_seeded_v1', function () {
+                        $krishaSeller = \Database\Seeders\KrishaPatelCatalogSeeder::resolveKrishaSeller(false);
+                        if ($krishaSeller) {
+                            \Database\Seeders\KrishaPatelCatalogSeeder::seedForSeller($krishaSeller);
+                            return true;
+                        }
+                        return null;
+                    });
+                }
             }
         } catch (\Throwable $e) {
             // Ignore during early migrations or db failures

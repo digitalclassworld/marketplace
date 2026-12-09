@@ -405,4 +405,27 @@ class LegacySellerDashboardAndPortalTest extends TestCase
             ->assertStatus(200)
             ->assertSee('minmax(0, 0.92fr)', false);
     }
+
+    public function test_krisha_patel_seeder_populates_featured_services_and_products(): void
+    {
+        $this->seed(\Database\Seeders\KrishaPatelCatalogSeeder::class);
+        $this->seed(\Database\Seeders\KrishaPatelCatalogSeeder::class); // Idempotent re-run
+
+        $krisha = Seller::where('seller_code', 'DC-SELL-023114')->firstOrFail();
+        $this->assertSame(7, \App\Models\Service::where('seller_id', $krisha->id)->where('status', 'approved')->count());
+        $this->assertSame(7, \App\Models\Product::where('seller_id', $krisha->id)->where('status', 'approved')->count());
+
+        $this->get(route('home'))
+            ->assertStatus(200)
+            ->assertSee('Custom Business Website &amp; Landing Page', false)
+            ->assertSee('Full-Stack Web Development Interview Notes PDF');
+
+        $this->get(route('services'))
+            ->assertStatus(200)
+            ->assertSee('Custom Business Website &amp; Landing Page', false);
+
+        $this->get(route('products'))
+            ->assertStatus(200)
+            ->assertSee('Figma UI Design System &amp; Academy Wireframes Kit', false);
+    }
 }
