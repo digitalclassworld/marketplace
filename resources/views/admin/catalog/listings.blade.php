@@ -290,7 +290,7 @@
     </div>
 
     <!-- Navigation Tabs matching Screenshot 2 -->
-    <div class="mb-3">
+    <div class="mb-3" data-live-sync="listings-tabs">
         <nav class="nav nav-tabs-listings">
             <a href="{{ route('admin.catalog.listings') }}" class="nav-link {{ (!request('status') || request('status') === 'all') && !request('tab') ? 'active' : '' }}">
                 All Listings ({{ number_format($counts['all'] ?? 6320) }})
@@ -425,7 +425,7 @@
     </div>
 
     <!-- Main Content Area: Table + Right Inspector Panel -->
-    <div class="row g-3">
+    <div class="row g-3" id="liveSearchResults">
         <!-- Left: Business Listings Table -->
         <div class="col-12 col-xl-8">
             <div class="bg-white border rounded-3 shadow-sm overflow-hidden">
@@ -524,7 +524,7 @@
                                     </td>
                                     <td class="text-end" onclick="event.stopPropagation();">
                                         <div class="dropdown">
-                                            <button class="btn btn-sm btn-light border-0 py-0 px-2" type="button" data-bs-toggle="dropdown">
+                                            <button class="btn btn-sm btn-light border-0 py-0 px-2" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}'>
                                                 <i class="fa-solid fa-ellipsis"></i>
                                             </button>
                                             <ul class="dropdown-menu dropdown-menu-end shadow-sm">
@@ -934,7 +934,14 @@
         if (featureForm) featureForm.action = `/admin/catalog/listings/${l.id}/toggle-featured`;
     }
 
-    // Auto-inspect first listing on load
+    // Auto-inspect first listing on load and after live search
+    window.dcOnLiveSearchUpdated = function () {
+        const firstRow = document.querySelector('#liveSearchResults .listing-row') || document.querySelector('.listing-row');
+        if (firstRow) {
+            firstRow.click();
+        }
+    };
+
     document.addEventListener('DOMContentLoaded', function () {
         const firstRow = document.querySelector('.listing-row');
         if (firstRow) {

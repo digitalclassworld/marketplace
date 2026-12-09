@@ -510,7 +510,7 @@
                                     </td>
                                     <td class="text-end" onclick="event.stopPropagation();">
                                         <div class="dropdown">
-                                            <button class="btn btn-sm btn-light border-0 py-0 px-2" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                            <button class="btn btn-sm btn-light border-0 py-0 px-2" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false">
                                                 <i class="fa-solid fa-ellipsis"></i>
                                             </button>
                                             <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 small">
@@ -1172,7 +1172,14 @@
         document.body.removeChild(link);
     }
 
-    // Auto-inspect first service on load
+    // Auto-inspect first service on load and after live search
+    window.dcOnLiveSearchUpdated = function () {
+        const firstRow = document.querySelector('.service-row');
+        if (firstRow) {
+            firstRow.click();
+        }
+    };
+
     document.addEventListener('DOMContentLoaded', function () {
         const firstRow = document.querySelector('.service-row');
         if (firstRow) {

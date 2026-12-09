@@ -535,8 +535,10 @@
         padding: 0.2rem 0.55rem;
         border-radius: 999px;
         display: inline-block;
-        margin-right: 0.3rem;
-        margin-bottom: 0.3rem;
+        max-width: 100%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
         border: 1px solid #e2e8f0;
         transition: all 0.2s ease;
     }
@@ -548,25 +550,32 @@
     /* Action Buttons Row */
     .card-actions-row {
         display: grid;
-        grid-template-columns: 1fr 1fr 1fr;
-        gap: 0.5rem;
-        padding: 0.85rem 1.1rem 1.1rem;
+        grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.38fr) minmax(0, 0.9fr);
+        gap: 0.35rem;
+        padding: 0.72rem 0.85rem 0.88rem;
         background: #ffffff;
         border-top: 1px solid #f1f5f9;
+        width: 100%;
+        box-sizing: border-box;
     }
 
     .btn-card-action {
-        font-size: 0.75rem;
+        min-width: 0;
+        font-size: 0.72rem;
         font-weight: 700;
-        padding: 0.5rem 0.35rem;
-        border-radius: 10px;
+        padding: 0.46rem 0.3rem;
+        border-radius: 9px;
         text-align: center;
         text-decoration: none;
-        display: flex;
+        display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 0.35rem;
-        transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        gap: 0.25rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        line-height: 1.2;
+        transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
     .btn-card-call {
@@ -608,8 +617,6 @@
         color: #ffffff;
         box-shadow: 0 6px 14px rgba(0, 102, 255, 0.4);
         transform: translateY(-1px);
-    }
-        box-shadow: 0 4px 10px rgba(0, 102, 255, 0.25);
     }
 
     /* Right Sidebar Widgets */
@@ -1297,10 +1304,10 @@
                                         </h4>
                                     </div>
 
-                                    <!-- Rating -->
-                                    <div class="card-rating-row">
+                                    <!-- Rating & Top Suggestion Row (concise, zero duplicate High Support badge) -->
+                                    <div class="card-rating-row flex-wrap">
                                         @if($b->rating > 0 && (int)$b->reviews_count > 0)
-                                            <span class="badge bg-warning text-dark px-1 py-0 fw-bold" style="font-size: 0.65rem;">
+                                            <span class="badge bg-warning text-dark px-1.5 py-0.5 fw-bold" style="font-size: 0.65rem;">
                                                 <i class="fa-solid fa-star text-white"></i> {{ number_format($b->rating, 1) }}
                                             </span>
                                             <span class="text-muted" style="font-size: 0.68rem;">({{ $b->reviews_count }})</span>
@@ -1309,19 +1316,13 @@
                                                 New Listing
                                             </span>
                                         @endif
-                                    </div>
 
-                                    <!-- High Support & Top Suggestion Badges -->
-                                    @if($b->hasHighSupport())
-                                        <div class="d-flex align-items-center gap-1.5 my-1 flex-wrap">
-                                            <span class="badge bg-success-subtle text-success border border-success-subtle px-1.5 py-0.5 fw-bold" style="font-size: 0.65rem;" title="Premium Business with High Support">
-                                                <i class="fa-solid fa-headset me-0.5"></i> High Support
-                                            </span>
-                                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-1.5 py-0.5 fw-bold" style="font-size: 0.65rem;" title="Suggested First in Search & Directory">
+                                        @if($b->hasHighSupport())
+                                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-1.5 py-0.5 fw-bold" style="font-size: 0.64rem;" title="Suggested First in Search & Directory">
                                                 <i class="fa-solid fa-bolt me-0.5"></i> Top Suggestion
                                             </span>
-                                        </div>
-                                    @endif
+                                        @endif
+                                    </div>
 
                                     <!-- Location & Distance -->
                                     <div class="card-location-row d-flex align-items-center justify-content-between">
@@ -1335,10 +1336,10 @@
                                         @endif
                                     </div>
 
-                                    <!-- Tags -->
-                                    <div class="mt-auto">
-                                        @foreach(array_slice($b->tags_list, 0, 3) as $tag)
-                                            <span class="card-tag-pill">{{ $tag }}</span>
+                                    <!-- Tags (clean truncated pills) -->
+                                    <div class="mt-auto d-flex flex-wrap gap-1 pt-1">
+                                        @foreach(array_slice($b->tags_list, 0, 2) as $tag)
+                                            <span class="card-tag-pill" title="{{ $tag }}">{{ $tag }}</span>
                                         @endforeach
                                     </div>
                                 </div>

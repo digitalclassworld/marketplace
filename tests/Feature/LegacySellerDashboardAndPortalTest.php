@@ -388,5 +388,21 @@ class LegacySellerDashboardAndPortalTest extends TestCase
             ->assertStatus(200)
             ->assertSee('executeLiveSearch', false)
             ->assertSee('Alpha Coding Academy');
+
+        // Admin catalog listings dropdowns use fixed popper strategy & live search root
+        $this->actingAs($admin)->get(route('admin.catalog.listings'))
+            ->assertStatus(200)
+            ->assertSee('dcFixTableDropdowns', false)
+            ->assertSee('liveSearchResults', false)
+            ->assertSee('"strategy":"fixed"', false);
+
+        // Public home & businesses pages render clean dropdowns and non-clipping card actions
+        $this->get(route('home'))
+            ->assertStatus(200)
+            ->assertSee('.dc-navbar .dropdown-menu', false);
+
+        $this->get(route('businesses'))
+            ->assertStatus(200)
+            ->assertSee('minmax(0, 0.92fr)', false);
     }
 }

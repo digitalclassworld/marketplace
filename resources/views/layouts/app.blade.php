@@ -255,6 +255,26 @@
             display: none;
         }
 
+        .dc-navbar .dropdown-menu {
+            border-radius: 14px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 12px 32px rgba(15, 23, 42, 0.12);
+            padding: 0.45rem;
+            z-index: 2050;
+            margin-top: 0.35rem;
+        }
+        .dc-navbar .dropdown-item {
+            border-radius: 8px;
+            padding: 0.45rem 0.75rem;
+            font-weight: 500;
+            transition: background-color 0.15s ease, color 0.15s ease;
+        }
+        .dc-navbar .dropdown-item:hover,
+        .dc-navbar .dropdown-item:focus {
+            background-color: #eff6ff;
+            color: #0066ff;
+        }
+
         /* Navbar Search Box */
         .dc-nav-search-wrap {
             position: relative;
@@ -882,20 +902,22 @@
                             <li><a class="dropdown-item small py-1.5 rounded-2 {{ request('city') === 'Indore' ? 'active' : '' }}" href="{{ route($navCityTarget, ['city' => 'Indore']) }}">Indore</a></li>
                             <li><hr class="dropdown-divider my-1"></li>
                             <li class="dropdown-header small text-muted fw-bold py-1" style="font-size: 0.68rem; letter-spacing: 0.04em;">STATES &amp; REGIONS</li>
-                            <div style="max-height: 200px; overflow-y: auto;">
-                                @php
-                                    $topNavStates = [
-                                        'Maharashtra', 'Karnataka', 'Delhi', 'Gujarat', 'Uttar Pradesh', 'Rajasthan',
-                                        'Punjab', 'Tamil Nadu', 'Madhya Pradesh', 'Bihar', 'West Bengal', 'Haryana',
-                                        'Kerala', 'Andhra Pradesh', 'Telangana', 'Jharkhand', 'Chhattisgarh',
-                                        'Uttarakhand', 'Odisha', 'Assam', 'Jammu & Kashmir', 'Himachal Pradesh',
-                                        'Goa', 'Puducherry', 'Tripura', 'Sikkim', 'Manipur', 'Arunachal Pradesh'
-                                    ];
-                                @endphp
-                                @foreach($topNavStates as $stName)
-                                    <li><a class="dropdown-item small py-1 rounded-2 {{ (request('city') === $stName || request('state') === $stName) ? 'active' : '' }}" href="{{ route('businesses', ['city' => $stName]) }}">{{ $stName }}</a></li>
-                                @endforeach
-                            </div>
+                            <li>
+                                <div style="max-height: 200px; overflow-y: auto;">
+                                    @php
+                                        $topNavStates = [
+                                            'Maharashtra', 'Karnataka', 'Delhi', 'Gujarat', 'Uttar Pradesh', 'Rajasthan',
+                                            'Punjab', 'Tamil Nadu', 'Madhya Pradesh', 'Bihar', 'West Bengal', 'Haryana',
+                                            'Kerala', 'Andhra Pradesh', 'Telangana', 'Jharkhand', 'Chhattisgarh',
+                                            'Uttarakhand', 'Odisha', 'Assam', 'Jammu & Kashmir', 'Himachal Pradesh',
+                                            'Goa', 'Puducherry', 'Tripura', 'Sikkim', 'Manipur', 'Arunachal Pradesh'
+                                        ];
+                                    @endphp
+                                    @foreach($topNavStates as $stName)
+                                        <a class="dropdown-item small py-1 rounded-2 {{ (request('city') === $stName || request('state') === $stName) ? 'active' : '' }}" href="{{ route('businesses', ['city' => $stName]) }}">{{ $stName }}</a>
+                                    @endforeach
+                                </div>
+                            </li>
                         </ul>
                     </div>
                     @endif

@@ -1,7 +1,28 @@
+<style>
+    .table-responsive .dropdown-menu,
+    table .dropdown-menu {
+        z-index: 2055 !important;
+    }
+</style>
 <script>
 (function () {
     let activeAbortController = null;
     let activeNavigationTimer = null;
+
+    function applyFixedDropdownStrategy(root) {
+        (root || document).querySelectorAll('.table-responsive [data-bs-toggle="dropdown"], table [data-bs-toggle="dropdown"]').forEach(function (btn) {
+            if (!btn.hasAttribute('data-bs-popper-config')) {
+                btn.setAttribute('data-bs-popper-config', '{"strategy":"fixed"}');
+            }
+            if (window.bootstrap && bootstrap.Dropdown) {
+                const inst = bootstrap.Dropdown.getInstance(btn);
+                if (inst) {
+                    inst.dispose();
+                }
+            }
+        });
+    }
+    window.dcFixTableDropdowns = applyFixedDropdownStrategy;
 
     function resolveTargetUrl(form) {
         const rawAction = form.getAttribute('action') || window.location.href;
@@ -200,6 +221,8 @@
                 return;
             }
 
+            applyFixedDropdownStrategy(document);
+
             if (input && latestVal !== null) {
                 syncTwinInputs(input, latestVal);
             }
@@ -221,6 +244,7 @@
     }
 
     function initAutoSearch() {
+        applyFixedDropdownStrategy(document);
         const getForms = document.querySelectorAll('form[method="get" i]');
         getForms.forEach(function (form) {
             if (form.closest('.modal')) return;

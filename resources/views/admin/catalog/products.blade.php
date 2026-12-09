@@ -536,7 +536,7 @@
                                     </td>
                                     <td class="text-end" onclick="event.stopPropagation();">
                                         <div class="dropdown">
-                                            <button class="btn btn-sm btn-light border-0 py-0 px-2" type="button" data-bs-toggle="dropdown">
+                                            <button class="btn btn-sm btn-light border-0 py-0 px-2" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}'>
                                                 <i class="fa-solid fa-ellipsis"></i>
                                             </button>
                                             <ul class="dropdown-menu dropdown-menu-end shadow-sm">
@@ -961,7 +961,14 @@
         if (featureForm) featureForm.action = `/admin/catalog/products/${p.id}/toggle-featured`;
     }
 
-    // Auto-inspect first product on load
+    // Auto-inspect first product on load and after live search
+    window.dcOnLiveSearchUpdated = function () {
+        const firstRow = document.querySelector('.product-row');
+        if (firstRow) {
+            firstRow.click();
+        }
+    };
+
     document.addEventListener('DOMContentLoaded', function () {
         const firstRow = document.querySelector('.product-row');
         if (firstRow) {

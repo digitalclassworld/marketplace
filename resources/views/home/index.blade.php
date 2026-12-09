@@ -1764,24 +1764,24 @@
                                     </div>
                                     <div class="business-body">
                                         <div class="business-name" title="{{ $b->business_name }}">{{ $b->business_name }}</div>
-                                        <div class="business-loc">
+                                        <div class="business-loc text-truncate" title="{{ $b->city ?: 'India' }}{{ $b->state ? ', ' . $b->state : '' }}">
                                             <i class="fa-solid fa-location-dot me-1" style="color: #6d28d9;"></i>
                                             {{ $b->city ?: 'India' }}{{ $b->state ? ', ' . $b->state : '' }}
                                         </div>
-                                        <div class="d-flex align-items-center gap-1 small text-muted mt-auto pt-2 border-top">
+                                        <div class="d-flex align-items-center gap-1 small text-muted mt-auto pt-2 border-top" style="min-width: 0;">
                                             @if($b->rating > 0 && (int)$b->reviews_count > 0)
-                                                <i class="fa-solid fa-star text-warning"></i>
-                                                <span class="fw-bold text-dark">{{ number_format($b->rating, 1) }}</span>
-                                                <span>({{ $b->reviews_count }})</span>
+                                                <i class="fa-solid fa-star text-warning flex-shrink-0"></i>
+                                                <span class="fw-bold text-dark flex-shrink-0">{{ number_format($b->rating, 1) }}</span>
+                                                <span class="flex-shrink-0">({{ $b->reviews_count }})</span>
                                             @else
-                                                <span class="text-muted text-truncate" style="font-size: 0.72rem;">{{ $b->category ?? 'Verified Business' }}</span>
+                                                <span class="text-muted text-truncate" style="font-size: 0.72rem; min-width: 0;">{{ $b->category ?? 'Verified Business' }}</span>
                                             @endif
                                             @if($b->badge === 'Featured')
-                                                <span class="badge rounded-pill ms-auto" style="background: #fef3c7; color: #b45309; font-size: 0.65rem;"><i class="fa-solid fa-crown me-0.5"></i>Featured</span>
+                                                <span class="badge rounded-pill ms-auto flex-shrink-0" style="background: #fef3c7; color: #b45309; font-size: 0.65rem;"><i class="fa-solid fa-crown me-0.5"></i>Featured</span>
                                             @elseif($b->badge === 'Premium')
-                                                <span class="badge rounded-pill ms-auto" style="background: #f3e8ff; color: #6d28d9; font-size: 0.65rem;"><i class="fa-solid fa-gem me-0.5"></i>Premium</span>
+                                                <span class="badge rounded-pill ms-auto flex-shrink-0" style="background: #f3e8ff; color: #6d28d9; font-size: 0.65rem;"><i class="fa-solid fa-gem me-0.5"></i>Premium</span>
                                             @else
-                                                <span class="badge rounded-pill ms-auto" style="background: #e0f2fe; color: #0369a1; font-size: 0.65rem;"><i class="fa-solid fa-circle-check me-0.5"></i>Verified</span>
+                                                <span class="badge rounded-pill ms-auto flex-shrink-0" style="background: #e0f2fe; color: #0369a1; font-size: 0.65rem;"><i class="fa-solid fa-circle-check me-0.5"></i>Verified</span>
                                             @endif
                                         </div>
                                     </div>

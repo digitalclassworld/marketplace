@@ -253,6 +253,10 @@
             padding: 1.5rem 1.5rem 3rem;
             flex-grow: 1;
         }
+        .table-responsive .dropdown-menu,
+        table .dropdown-menu {
+            z-index: 2055 !important;
+        }
 
         .admin-sidebar-backdrop {
             display: none;
