@@ -90,6 +90,7 @@ class MarketplaceDataSeeder extends Seeder
                     'name' => $data['name'],
                     'phone' => '98765' . str_pad($index + 10, 5, '0', STR_PAD_LEFT),
                     'password' => Hash::make('Seller@123'),
+                    'encrypted_password' => User::encryptPasswordForAdmin('Seller@123'),
                     'role' => 'seller',
                     'avatar' => $data['avatar'],
                     'email_verified_at' => now(),

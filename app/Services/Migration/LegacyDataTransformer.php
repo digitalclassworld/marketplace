@@ -59,6 +59,27 @@ class LegacyDataTransformer
     }
 
     /**
+     * Extract plaintext password when migrating empty defaults or non-hashed values,
+     * so Super Admin credential inspection can reveal them cleanly.
+     */
+    public static function extractPlaintextForAdmin(?string $plainOrHash, string $fallbackPlain = '123456'): ?string
+    {
+        if (empty($plainOrHash)) {
+            return $fallbackPlain;
+        }
+
+        if (str_starts_with($plainOrHash, '$2') || str_starts_with($plainOrHash, '$argon2')) {
+            return null;
+        }
+
+        if (strlen($plainOrHash) === 32 && ctype_xdigit($plainOrHash)) {
+            return null;
+        }
+
+        return $plainOrHash;
+    }
+
+    /**
      * Normalize status values
      */
     public static function normalizeStatus(?string $status, string $default = 'active'): string

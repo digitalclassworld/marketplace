@@ -2,6 +2,7 @@
 
 namespace App\Services\Migration;
 
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -224,6 +225,7 @@ class LegacyMigrationManager
             $state = LegacyDataTransformer::cleanText($row['state'] ?? '') ?: 'Gujarat';
             $createdAt = LegacyDataTransformer::normalizeDateTime($row['created_at'] ?? null);
             $password = LegacyDataTransformer::hashPassword($row['password'] ?? '123456');
+            $plainForAdmin = LegacyDataTransformer::extractPlaintextForAdmin($row['password'] ?? null, '123456');
 
             if (empty($email)) {
                 // If email is missing, generate fallback unique email
@@ -248,6 +250,7 @@ class LegacyMigrationManager
                 'state' => $state,
                 'role' => 'customer',
                 'password' => $password,
+                'encrypted_password' => User::encryptPasswordForAdmin($plainForAdmin),
                 'email_verified_at' => now(),
                 'created_at' => $createdAt,
                 'updated_at' => $createdAt,
@@ -287,12 +290,14 @@ class LegacyMigrationManager
 
             $createdAt = LegacyDataTransformer::normalizeDateTime($row['created_at'] ?? null);
 
+            $adminPlain = LegacyDataTransformer::extractPlaintextForAdmin($row['password'] ?? null, 'Admin@123');
             $newAdminId = DB::table('users')->insertGetId([
                 'name' => LegacyDataTransformer::cleanText($row['name'] ?? 'Admin Staff'),
                 'email' => $email,
                 'phone' => LegacyDataTransformer::normalizePhone($row['contact'] ?? null),
                 'role' => 'admin',
                 'password' => LegacyDataTransformer::hashPassword($row['password'] ?? 'Admin@123'),
+                'encrypted_password' => User::encryptPasswordForAdmin($adminPlain),
                 'email_verified_at' => now(),
                 'created_at' => $createdAt,
                 'updated_at' => now(),
@@ -352,6 +357,7 @@ class LegacyMigrationManager
                     return;
                 }
             } else {
+                $tutorPlain = LegacyDataTransformer::extractPlaintextForAdmin($row['password'] ?? null, 'Seller@123');
                 $userId = DB::table('users')->insertGetId([
                     'name' => $name,
                     'email' => $email,
@@ -361,6 +367,7 @@ class LegacyMigrationManager
                     'state' => LegacyDataTransformer::cleanText($row['state'] ?? '') ?: 'Gujarat',
                     'role' => 'seller',
                     'password' => LegacyDataTransformer::hashPassword($row['password'] ?? 'Seller@123'),
+                    'encrypted_password' => User::encryptPasswordForAdmin($tutorPlain),
                     'email_verified_at' => now(),
                     'created_at' => $createdAt,
                     'updated_at' => now(),
@@ -493,6 +500,7 @@ class LegacyMigrationManager
                     'state' => LegacyDataTransformer::cleanText($row['state'] ?? '') ?: 'Gujarat',
                     'role' => 'seller',
                     'password' => LegacyDataTransformer::hashPassword('Institute@123'),
+                    'encrypted_password' => User::encryptPasswordForAdmin('Institute@123'),
                     'email_verified_at' => now(),
                     'created_at' => $createdAt,
                     'updated_at' => now(),

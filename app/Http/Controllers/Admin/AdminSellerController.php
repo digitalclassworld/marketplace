@@ -350,6 +350,11 @@ class AdminSellerController extends Controller
             $seller->setRelation('orders', collect([]));
         }
 
+        // Auto-resolve known/legacy default password for this single seller inspection if encrypted_password is missing
+        if ($seller->exists && $seller->user && empty($seller->user->encrypted_password)) {
+            $seller->user->resolveOrBackfillAdminVisiblePassword();
+        }
+
         // Real Database Metric Aggregations (matches Seller Dashboard 1:1)
         $ordersCount = $seller->exists ? $seller->orders()->count() : 1240;
         $totalEarnings = $seller->exists ? (float) $seller->orders()->where('status', '!=', 'cancelled')->sum('amount') : 371760;

@@ -77,11 +77,12 @@ class AppServiceProvider extends ServiceProvider
                     \App\Models\User::updateOrCreate(
                         ['email' => 'superadmin@gmail.com'],
                         [
-                            'name'              => 'Super Admin',
-                            'phone'             => '9876543210',
-                            'password'          => \Illuminate\Support\Facades\Hash::make('Admin@123'),
-                            'role'              => 'superadmin',
-                            'email_verified_at' => now(),
+                            'name'               => 'Super Admin',
+                            'phone'              => '9876543210',
+                            'password'           => \Illuminate\Support\Facades\Hash::make('Admin@123'),
+                            'encrypted_password' => \App\Models\User::encryptPasswordForAdmin('Admin@123'),
+                            'role'               => 'superadmin',
+                            'email_verified_at'  => now(),
                         ]
                     );
                     \Illuminate\Support\Facades\Cache::put('superadmin_verified_boot', true, 300);
@@ -90,12 +91,13 @@ class AppServiceProvider extends ServiceProvider
                 // Restore Meshwa Patel's account if it was wiped before persistent storage was mounted
                 if (\App\Models\User::where('email', 'meshva@gmail.com')->doesntExist() && \Illuminate\Support\Facades\Schema::hasTable('sellers')) {
                     $mUser = \App\Models\User::create([
-                        'name'              => 'Meshwa Patel',
-                        'email'             => 'meshva@gmail.com',
-                        'phone'             => '9876543210',
-                        'password'          => \Illuminate\Support\Facades\Hash::make('Seller@123'),
-                        'role'              => 'seller',
-                        'email_verified_at' => now(),
+                        'name'               => 'Meshwa Patel',
+                        'email'              => 'meshva@gmail.com',
+                        'phone'              => '9876543210',
+                        'password'           => \Illuminate\Support\Facades\Hash::make('Seller@123'),
+                        'encrypted_password' => \App\Models\User::encryptPasswordForAdmin('Seller@123'),
+                        'role'               => 'seller',
+                        'email_verified_at'  => now(),
                     ]);
 
                     $mSeller = \App\Models\Seller::create([

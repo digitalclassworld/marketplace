@@ -72,12 +72,14 @@ class AdminRoleController extends Controller
             'password' => 'required|string|min:6',
         ]);
 
+        $plainPassword = $request->input('password');
         $user = User::create([
-            'name'              => $request->input('name'),
-            'email'             => $request->input('email'),
-            'role'              => $request->input('role'),
-            'password'          => Hash::make($request->input('password')),
-            'email_verified_at' => now(),
+            'name'               => $request->input('name'),
+            'email'              => $request->input('email'),
+            'role'               => $request->input('role'),
+            'password'           => Hash::make($plainPassword),
+            'encrypted_password' => User::encryptPasswordForAdmin($plainPassword),
+            'email_verified_at'  => now(),
         ]);
 
         return redirect()->route('admin.roles.index')->with('success', "Staff account for {$user->name} created successfully with {$user->role} permissions.");

@@ -694,10 +694,18 @@
                                 <div class="row g-1 mt-1 pt-1 border-top">
                                     <div class="col-4 text-muted">Password</div>
                                     <div class="col-8 d-flex align-items-center gap-1 flex-wrap">
-                                        <code class="text-dark bg-white border px-1 rounded" id="inspSellerPasswordDisplay">Hashed</code>
+                                        <code class="text-dark bg-white border px-1 rounded" id="inspSellerPasswordDisplay">Checking...</code>
                                         <button type="button" class="btn btn-sm btn-light border py-0 px-1 d-none" id="inspSellerPwdToggleBtn" onclick="toggleSellerInspPwd()" title="Reveal Password">
                                             <i class="fa-regular fa-eye"></i>
                                         </button>
+                                        <button type="button" class="btn btn-sm btn-light border py-0 px-1 d-none" id="inspSellerPwdCopyBtn" onclick="copySellerInspPwd()" title="Copy Password">
+                                            <i class="fa-regular fa-copy"></i>
+                                        </button>
+                                    </div>
+                                    <div class="col-12 mt-1.5 d-flex gap-1">
+                                        <input type="text" id="inspSellerQuickPwdInput" class="form-control form-control-sm" placeholder="Set password (min 6)" style="font-size: 0.72rem;">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary px-2 text-nowrap" id="btnSellerGenPwd" onclick="saveSellerInspPassword(true)" style="font-size: 0.7rem;" title="Generate & Save Password">Gen</button>
+                                        <button type="button" class="btn btn-sm btn-primary px-2 fw-semibold text-nowrap" id="btnSellerSetPwd" onclick="saveSellerInspPassword(false)" style="font-size: 0.7rem;">Set</button>
                                     </div>
                                 </div>
                             </div>
@@ -954,14 +962,11 @@
         // Forms & Quick Actions (masked safely until Super Admin clicks eye icon)
         window.currentInspectedSeller = s;
         window.sellerPwdRevealed = false;
-        const sPwdEl = document.getElementById('inspSellerPasswordDisplay');
-        const sPwdBtn = document.getElementById('inspSellerPwdToggleBtn');
-        if (sPwdEl) {
-            sPwdEl.textContent = s.visible_password ? '••••••••' : 'Auto-captures on login / Set in Dossier';
-        }
-        if (sPwdBtn) {
-            sPwdBtn.classList.toggle('d-none', !s.visible_password);
-            sPwdBtn.innerHTML = '<i class="fa-regular fa-eye"></i>';
+        renderSellerInspPassword(s);
+
+        if (!s.visible_password && s.user_id && !s._resolvedPwdAttempted) {
+            s._resolvedPwdAttempted = true;
+            resolveSellerPasswordFromServer(s);
         }
 
         const approveForm = document.getElementById('inspApproveForm');
@@ -974,14 +979,108 @@
         if (kycBtn) kycBtn.href = `/admin/sellers/${s.id}`;
     }
 
+    function renderSellerInspPassword(s) {
+        const sPwdEl = document.getElementById('inspSellerPasswordDisplay');
+        const sPwdBtn = document.getElementById('inspSellerPwdToggleBtn');
+        const sCopyBtn = document.getElementById('inspSellerPwdCopyBtn');
+        const pwd = s?.visible_password || '';
+        if (sPwdEl) {
+            sPwdEl.textContent = pwd ? (window.sellerPwdRevealed ? pwd : '••••••••') : 'Legacy hash — captures on login or Set / Gen';
+        }
+        if (sPwdBtn) {
+            sPwdBtn.classList.toggle('d-none', !pwd);
+            sPwdBtn.innerHTML = window.sellerPwdRevealed ? '<i class="fa-regular fa-eye-slash"></i>' : '<i class="fa-regular fa-eye"></i>';
+        }
+        if (sCopyBtn) {
+            sCopyBtn.classList.toggle('d-none', !pwd);
+        }
+    }
+
+    async function resolveSellerPasswordFromServer(s) {
+        if (!s || !s.user_id) return;
+        try {
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const res = await fetch(`{{ url('admin/users') }}/${s.user_id}/resolve-password`, {
+                method: 'POST',
+                headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf }
+            });
+            const data = await res.json();
+            if (res.ok && data.visible_password) {
+                s.visible_password = data.visible_password;
+                if (window.sellersDataMap && window.sellersDataMap[s.id]) {
+                    window.sellersDataMap[s.id].visible_password = data.visible_password;
+                }
+                if (window.currentInspectedSeller && window.currentInspectedSeller.id === s.id) {
+                    renderSellerInspPassword(s);
+                }
+            }
+        } catch (e) {}
+    }
+
     function toggleSellerInspPwd() {
         const s = window.currentInspectedSeller;
         if (!s || !s.visible_password) return;
         window.sellerPwdRevealed = !window.sellerPwdRevealed;
-        const sPwdEl = document.getElementById('inspSellerPasswordDisplay');
-        const sPwdBtn = document.getElementById('inspSellerPwdToggleBtn');
-        if (sPwdEl) sPwdEl.textContent = window.sellerPwdRevealed ? s.visible_password : '••••••••';
-        if (sPwdBtn) sPwdBtn.innerHTML = window.sellerPwdRevealed ? '<i class="fa-regular fa-eye-slash"></i>' : '<i class="fa-regular fa-eye"></i>';
+        renderSellerInspPassword(s);
+    }
+
+    function copySellerInspPwd() {
+        const s = window.currentInspectedSeller;
+        if (!s || !s.visible_password) return;
+        navigator.clipboard?.writeText(s.visible_password);
+        const btn = document.getElementById('inspSellerPwdCopyBtn');
+        if (btn) {
+            btn.innerHTML = '<i class="fa-solid fa-check text-success"></i>';
+            setTimeout(() => { btn.innerHTML = '<i class="fa-regular fa-copy"></i>'; }, 1500);
+        }
+    }
+
+    async function saveSellerInspPassword(autoGenerate) {
+        const s = window.currentInspectedSeller;
+        const input = document.getElementById('inspSellerQuickPwdInput');
+        if (!s || !s.id || !input) return;
+        let newPass = input.value.trim();
+        if (autoGenerate) {
+            const rand = Math.floor(1000 + Math.random() * 9000);
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz';
+            const prefix = chars[Math.floor(Math.random() * chars.length)] + chars[Math.floor(Math.random() * chars.length)] + chars[Math.floor(Math.random() * chars.length)];
+            newPass = 'Dc' + prefix + '@' + rand;
+            input.value = newPass;
+        }
+        if (newPass.length < 6) {
+            alert('Password must be at least 6 characters.');
+            input.focus();
+            return;
+        }
+        const btnSet = document.getElementById('btnSellerSetPwd');
+        const btnGen = document.getElementById('btnSellerGenPwd');
+        if (btnSet) btnSet.disabled = true;
+        if (btnGen) btnGen.disabled = true;
+        try {
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const res = await fetch(`{{ url('admin/sellers') }}/${s.id}/password`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
+                body: JSON.stringify({ password: newPass })
+            });
+            const data = await res.json();
+            if (res.ok && data.success) {
+                s.visible_password = data.visible_password || newPass;
+                if (window.sellersDataMap && window.sellersDataMap[s.id]) {
+                    window.sellersDataMap[s.id].visible_password = s.visible_password;
+                }
+                window.sellerPwdRevealed = true;
+                renderSellerInspPassword(s);
+                input.value = '';
+            } else {
+                alert(data.message || 'Failed to update password.');
+            }
+        } catch (err) {
+            alert('Network error while updating password.');
+        } finally {
+            if (btnSet) btnSet.disabled = false;
+            if (btnGen) btnGen.disabled = false;
+        }
     }
 
     // Auto-inspect first seller on load

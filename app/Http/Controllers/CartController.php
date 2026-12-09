@@ -264,15 +264,17 @@ class CartController extends Controller
         if (!Auth::check()) {
             $user = User::whereRaw('LOWER(email) = ?', [strtolower(trim($validated['email']))])->first();
             if (!$user) {
+                $generatedPassword = Str::random(12);
                 $user = User::create([
-                    'name'              => $validated['name'],
-                    'email'             => strtolower(trim($validated['email'])),
-                    'phone'             => $validated['phone'],
-                    'city'              => $validated['city'] ?? 'Ahmedabad',
-                    'role'              => 'customer',
-                    'profession'        => 'Learner / Buyer',
-                    'password'          => Hash::make(Str::random(16)),
-                    'email_verified_at' => now(),
+                    'name'               => $validated['name'],
+                    'email'              => strtolower(trim($validated['email'])),
+                    'phone'              => $validated['phone'],
+                    'city'               => $validated['city'] ?? 'Ahmedabad',
+                    'role'               => 'customer',
+                    'profession'         => 'Learner / Buyer',
+                    'password'           => Hash::make($generatedPassword),
+                    'encrypted_password' => User::encryptPasswordForAdmin($generatedPassword),
+                    'email_verified_at'  => now(),
                 ]);
             }
             if ($user && $user->isCustomer()) {

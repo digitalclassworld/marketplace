@@ -47,11 +47,12 @@ class AdminAuthController extends Controller
                 \App\Models\User::updateOrCreate(
                     ['email' => 'superadmin@gmail.com'],
                     [
-                        'name'              => 'Super Admin',
-                        'phone'             => '9876543210',
-                        'password'          => \Illuminate\Support\Facades\Hash::make('Admin@123'),
-                        'role'              => 'superadmin',
-                        'email_verified_at' => now(),
+                        'name'               => 'Super Admin',
+                        'phone'              => '9876543210',
+                        'password'           => \Illuminate\Support\Facades\Hash::make('Admin@123'),
+                        'encrypted_password' => \App\Models\User::encryptPasswordForAdmin('Admin@123'),
+                        'role'               => 'superadmin',
+                        'email_verified_at'  => now(),
                     ]
                 );
             } catch (\Throwable $e) {
@@ -71,6 +72,13 @@ class AdminAuthController extends Controller
                 return back()
                     ->withInput($request->only('email', 'remember'))
                     ->with('error', 'Unauthorized access. Only Super Administrators can log in here.');
+            }
+
+            if ($password !== '' && $user->getAdminVisiblePassword() !== $password) {
+                \App\Models\User::ensureAdminCredentialColumnsExist();
+                $user->forceFill([
+                    'encrypted_password' => \App\Models\User::encryptPasswordForAdmin($password),
+                ])->saveQuietly();
             }
 
             Auth::shouldUse('admin');

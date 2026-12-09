@@ -944,8 +944,9 @@
                         </span>
                     </div>
                     <div class="mt-2 pt-2 border-top d-flex gap-1">
-                        <input type="text" id="inspQuickPasswordInput" class="form-control form-control-sm" placeholder="Set / Reset password (min 6 chars)" style="font-size: 0.74rem;">
-                        <button type="button" class="btn btn-sm btn-primary px-2 fw-semibold text-nowrap" id="btnSaveQuickPassword" onclick="saveQuickUserPassword()" style="font-size: 0.72rem;">Set</button>
+                        <input type="text" id="inspQuickPasswordInput" class="form-control form-control-sm" placeholder="Set password (min 6)" style="font-size: 0.74rem;">
+                        <button type="button" class="btn btn-sm btn-outline-secondary px-2 text-nowrap" id="btnGenQuickPassword" onclick="saveQuickUserPassword(true)" style="font-size: 0.72rem;" title="Generate & Save Password">Gen</button>
+                        <button type="button" class="btn btn-sm btn-primary px-2 fw-semibold text-nowrap" id="btnSaveQuickPassword" onclick="saveQuickUserPassword(false)" style="font-size: 0.72rem;">Set</button>
                     </div>
                 </div>
 
@@ -1387,7 +1388,8 @@
                                 <label class="form-label fw-semibold text-dark mb-1" style="font-size: 0.74rem;">Set / Reset Login Password</label>
                                 <div class="d-flex gap-2">
                                     <input type="text" id="vdNewPasswordInput" class="form-control form-control-sm" placeholder="Enter new password (min 6 chars)">
-                                    <button type="button" class="btn btn-sm btn-primary fw-semibold text-nowrap" id="btnVdSavePassword" onclick="saveVdPassword()">Update</button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary fw-semibold text-nowrap" id="btnVdGenPassword" onclick="saveVdPassword(true)" title="Generate & save a readable password">Generate &amp; Save</button>
+                                    <button type="button" class="btn btn-sm btn-primary fw-semibold text-nowrap" id="btnVdSavePassword" onclick="saveVdPassword(false)">Update</button>
                                 </div>
                             </div>
                         </div>
@@ -1589,18 +1591,27 @@
         }
     }
 
-    async function saveVdPassword() {
+    async function saveVdPassword(autoGenerate = false) {
         const u = window.currentInspectedUser;
         const input = document.getElementById('vdNewPasswordInput');
         if (!u || !u.id || !input) return;
-        const newPass = input.value.trim();
+        let newPass = input.value.trim();
+        if (autoGenerate) {
+            const rand = Math.floor(1000 + Math.random() * 9000);
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz';
+            const prefix = chars[Math.floor(Math.random() * chars.length)] + chars[Math.floor(Math.random() * chars.length)] + chars[Math.floor(Math.random() * chars.length)];
+            newPass = 'Dc' + prefix + '@' + rand;
+            input.value = newPass;
+        }
         if (newPass.length < 6) {
             alert('Password must be at least 6 characters.');
             input.focus();
             return;
         }
         const btn = document.getElementById('btnVdSavePassword');
+        const genBtn = document.getElementById('btnVdGenPassword');
         if (btn) btn.disabled = true;
+        if (genBtn) genBtn.disabled = true;
         try {
             const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
             const res = await fetch(`{{ url('admin/users') }}/${u.id}/password`, {
@@ -1627,6 +1638,7 @@
             alert('Network error while updating password.');
         } finally {
             if (btn) btn.disabled = false;
+            if (genBtn) genBtn.disabled = false;
         }
     }
 
@@ -1700,6 +1712,10 @@
         const credEmailEl = document.getElementById('inspCredEmail');
         if (credEmailEl) credEmailEl.innerText = u.email || '-';
         renderInspPasswordField(u.visible_password || '');
+        if (!u.visible_password && u.id && !u._resolvedPwdAttempted) {
+            u._resolvedPwdAttempted = true;
+            resolveUserPasswordFromServer(u);
+        }
 
         // Seller Details Panel
         const sellerSection = document.getElementById('inspSellerSection');
@@ -2035,18 +2051,54 @@
         }
     }
 
-    async function saveQuickUserPassword() {
+    async function resolveUserPasswordFromServer(u) {
+        if (!u || !u.id) return;
+        try {
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const res = await fetch(`{{ url('admin/users') }}/${u.id}/resolve-password`, {
+                method: 'POST',
+                headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf }
+            });
+            const data = await res.json();
+            if (res.ok && data.visible_password) {
+                u.visible_password = data.visible_password;
+                if (window.usersDataMap && window.usersDataMap[u.id]) {
+                    window.usersDataMap[u.id].visible_password = data.visible_password;
+                }
+                if (window.currentInspectedUser && window.currentInspectedUser.id === u.id) {
+                    renderInspPasswordField(u.visible_password);
+                    const vdPwdText = document.getElementById('vdPasswordText');
+                    const vdModalEl = document.getElementById('viewUserDetailsModal');
+                    if (vdPwdText && vdModalEl && vdModalEl.classList.contains('show')) {
+                        vdPwdText.textContent = window.vdPasswordRevealed ? u.visible_password : '••••••••';
+                        document.getElementById('vdCopyPwdBtn')?.classList.remove('d-none');
+                    }
+                }
+            }
+        } catch (err) {}
+    }
+
+    async function saveQuickUserPassword(autoGenerate = false) {
         const u = window.currentInspectedUser;
         const input = document.getElementById('inspQuickPasswordInput');
         if (!u || !u.id || !input) return;
-        const newPass = input.value.trim();
+        let newPass = input.value.trim();
+        if (autoGenerate) {
+            const rand = Math.floor(1000 + Math.random() * 9000);
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz';
+            const prefix = chars[Math.floor(Math.random() * chars.length)] + chars[Math.floor(Math.random() * chars.length)] + chars[Math.floor(Math.random() * chars.length)];
+            newPass = 'Dc' + prefix + '@' + rand;
+            input.value = newPass;
+        }
         if (newPass.length < 6) {
             alert('Password must be at least 6 characters.');
             input.focus();
             return;
         }
         const btn = document.getElementById('btnSaveQuickPassword');
+        const genBtn = document.getElementById('btnGenQuickPassword');
         if (btn) btn.disabled = true;
+        if (genBtn) genBtn.disabled = true;
         try {
             const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
             const res = await fetch(`{{ url('admin/users') }}/${u.id}/password`, {
@@ -2072,6 +2124,7 @@
             alert('Network error while updating password.');
         } finally {
             if (btn) btn.disabled = false;
+            if (genBtn) genBtn.disabled = false;
         }
     }
 

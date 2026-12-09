@@ -732,6 +732,25 @@ class AdminUserController extends Controller
     }
 
     /**
+     * Resolve and backfill a user's visible password if encrypted_password is missing
+     * and the stored hash matches a known legacy/default credential.
+     */
+    public function resolvePassword(int $id): JsonResponse
+    {
+        $user = User::findOrFail($id);
+        $resolved = $user->resolveOrBackfillAdminVisiblePassword();
+
+        return response()->json([
+            'success'          => true,
+            'found'            => $resolved !== null && $resolved !== '',
+            'visible_password' => $resolved,
+            'message'          => ($resolved !== null && $resolved !== '')
+                ? 'Password resolved and stored for Super Admin view.'
+                : 'Legacy one-way bcrypt hash — auto-captures when user logs in, or use Set / Generate Password.',
+        ]);
+    }
+
+    /**
      * Set or reset a user's/seller's password directly by Super Admin.
      */
     public function updatePassword(Request $request, int $id): RedirectResponse|JsonResponse

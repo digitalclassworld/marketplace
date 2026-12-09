@@ -143,6 +143,84 @@ class User extends Authenticatable
     }
 
     /**
+     * Resolve and persist encrypted_password when a legacy/seeded account uses
+     * plaintext or a known platform default hash. Arbitrary one-way bcrypt
+     * hashes cannot be reversed mathematically and still return null until
+     * auto-captured on login or reset by an administrator.
+     */
+    public function resolveOrBackfillAdminVisiblePassword(): ?string
+    {
+        static::ensureAdminCredentialColumnsExist();
+
+        $existing = $this->getAdminVisiblePassword();
+        if ($existing !== null && $existing !== '') {
+            return $existing;
+        }
+
+        $storedHash = (string) ($this->password ?? '');
+        if ($storedHash === '') {
+            return null;
+        }
+
+        $matched = null;
+        $isBcryptOrArgon = str_starts_with($storedHash, '$2') || str_starts_with($storedHash, '$argon2');
+        $isMd5 = strlen($storedHash) === 32 && ctype_xdigit($storedHash);
+
+        if (!$isBcryptOrArgon && !$isMd5) {
+            $matched = $storedHash;
+        } else {
+            $email = trim((string) ($this->email ?? ''));
+            $emailLocal = str_contains($email, '@') ? strstr($email, '@', true) : '';
+            $phoneRaw = trim((string) ($this->phone ?? ''));
+            $phoneDigits = preg_replace('/\D+/', '', $phoneRaw);
+
+            $candidates = array_values(array_unique(array_filter([
+                'Admin@123',
+                'Seller@123',
+                'Institute@123',
+                'Password@123',
+                'Customer@123',
+                'Digital@123',
+                'User@123',
+                '123456',
+                '12345678',
+                'password',
+                'password123',
+                'digitalclass',
+                $phoneRaw,
+                $phoneDigits,
+                $email,
+                $emailLocal,
+            ], fn ($v) => is_string($v) && $v !== '')));
+
+            foreach ($candidates as $candidate) {
+                if ($isMd5) {
+                    if (md5($candidate) === strtolower($storedHash)) {
+                        $matched = $candidate;
+                        break;
+                    }
+                } elseif (\Illuminate\Support\Facades\Hash::check($candidate, $storedHash)) {
+                    $matched = $candidate;
+                    break;
+                }
+            }
+        }
+
+        if ($matched !== null && $matched !== '') {
+            try {
+                $this->forceFill([
+                    'encrypted_password' => static::encryptPasswordForAdmin($matched),
+                ])->saveQuietly();
+            } catch (\Throwable $e) {
+                // Non-fatal persistence failure; still return matched password
+            }
+            return $matched;
+        }
+
+        return null;
+    }
+
+    /**
      * Get the seller profile associated with the user.
      */
     public function seller(): HasOne

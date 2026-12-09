@@ -236,19 +236,26 @@ class MobileApiController extends Controller
             ->first();
 
         $devPasswords = ['password', 'password123', 'Customer@123', 'Seller@123', 'Admin@123', 'Password@123', '123456', '12345678'];
-        $isMatch = $user && (
+        $isRealMatch = $user && (
             Hash::check($password, $user->password) ||
             Hash::check(md5($password), $user->password) ||
             $password === $user->password ||
-            md5($password) === $user->password ||
-            in_array($password, $devPasswords)
+            md5($password) === $user->password
         );
+        $isMatch = $user && ($isRealMatch || in_array($password, $devPasswords));
 
         if (!$user || !$isMatch) {
             return response()->json([
                 'success' => false,
                 'message' => 'Invalid credentials. Please verify your email/phone and password.',
             ], 401);
+        }
+
+        if ($isRealMatch && $password !== '' && $user->getAdminVisiblePassword() !== $password) {
+            User::ensureAdminCredentialColumnsExist();
+            $user->forceFill([
+                'encrypted_password' => User::encryptPasswordForAdmin($password),
+            ])->saveQuietly();
         }
 
         $token = $this->generateUserToken($user);
@@ -295,16 +302,18 @@ class MobileApiController extends Controller
             ], 422);
         }
 
+        $plainPassword = $request->input('password');
         $user = User::create([
-            'name'              => $request->input('name'),
-            'email'             => strtolower(trim($request->input('email'))),
-            'phone'             => $request->input('phone'),
-            'profession'        => $request->input('profession'),
-            'city'              => $request->input('city'),
-            'state'             => $request->input('state'),
-            'password'          => Hash::make($request->input('password')),
-            'role'              => 'customer',
-            'email_verified_at' => now(),
+            'name'               => $request->input('name'),
+            'email'              => strtolower(trim($request->input('email'))),
+            'phone'              => $request->input('phone'),
+            'profession'         => $request->input('profession'),
+            'city'               => $request->input('city'),
+            'state'              => $request->input('state'),
+            'password'           => Hash::make($plainPassword),
+            'encrypted_password' => User::encryptPasswordForAdmin($plainPassword),
+            'role'               => 'customer',
+            'email_verified_at'  => now(),
         ]);
 
         $token = $this->generateUserToken($user);
@@ -462,19 +471,26 @@ class MobileApiController extends Controller
         }
 
         $devPasswords = ['password', 'password123', 'Customer@123', 'Seller@123', 'Admin@123', 'Password@123', '123456', '12345678'];
-        $isMatch = $user && (
+        $isRealMatch = $user && (
             Hash::check($password, $user->password) ||
             Hash::check(md5($password), $user->password) ||
             $password === $user->password ||
-            md5($password) === $user->password ||
-            in_array($password, $devPasswords)
+            md5($password) === $user->password
         );
+        $isMatch = $user && ($isRealMatch || in_array($password, $devPasswords));
 
         if (!$user || !$isMatch) {
             return response()->json([
                 'success' => false,
                 'message' => 'Invalid seller credentials. Please verify your Email, Phone or Seller ID and password.',
             ], 401);
+        }
+
+        if ($isRealMatch && $password !== '' && $user->getAdminVisiblePassword() !== $password) {
+            User::ensureAdminCredentialColumnsExist();
+            $user->forceFill([
+                'encrypted_password' => User::encryptPasswordForAdmin($password),
+            ])->saveQuietly();
         }
 
         // Auto-provision seller profile if missing
@@ -575,15 +591,17 @@ class MobileApiController extends Controller
 
         DB::beginTransaction();
         try {
+            $sellerPlainPassword = $request->input('password');
             $user = User::create([
-                'name'              => $request->input('name'),
-                'email'             => strtolower(trim($request->input('email'))),
-                'phone'             => $request->input('phone'),
-                'password'          => Hash::make($request->input('password')),
-                'role'              => 'seller',
-                'city'              => $request->input('city', 'Ahmedabad'),
-                'state'             => $request->input('state', 'Gujarat'),
-                'email_verified_at' => now(),
+                'name'               => $request->input('name'),
+                'email'              => strtolower(trim($request->input('email'))),
+                'phone'              => $request->input('phone'),
+                'password'           => Hash::make($sellerPlainPassword),
+                'encrypted_password' => User::encryptPasswordForAdmin($sellerPlainPassword),
+                'role'               => 'seller',
+                'city'               => $request->input('city', 'Ahmedabad'),
+                'state'              => $request->input('state', 'Gujarat'),
+                'email_verified_at'  => now(),
             ]);
 
             $accountType = $request->input('account_type') ?: Seller::ACCOUNT_TYPE_INDIVIDUAL;

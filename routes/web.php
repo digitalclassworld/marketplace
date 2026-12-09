@@ -358,6 +358,7 @@ Route::prefix('admin')->name('admin.')->middleware(['superadmin'])->group(functi
         Route::get('/', [AdminUserController::class, 'index'])->name('index');
         Route::post('/', [AdminUserController::class, 'store'])->name('store');
         Route::put('/{id}', [AdminUserController::class, 'update'])->name('update');
+        Route::post('/{id}/resolve-password', [AdminUserController::class, 'resolvePassword'])->name('resolve-password');
         Route::post('/{id}/password', [AdminUserController::class, 'updatePassword'])->name('password');
         Route::post('/{id}/toggle-block', [AdminUserController::class, 'toggleBlock'])->name('toggle-block');
         Route::post('/{id}/message', [AdminUserController::class, 'sendMessage'])->name('message');

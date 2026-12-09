@@ -557,4 +557,130 @@ class AdminUsersAndSellersControlsTest extends TestCase
             'status'        => 'Active',
         ]);
     }
+
+    public function test_legacy_default_passwords_auto_resolve_and_unknown_bcrypt_stays_honest(): void
+    {
+        $admin = $this->createSuperAdmin();
+
+        // 1. Seeded/migrated user with known default hash ('Seller@123') but NULL encrypted_password
+        $legacyDefaultUser = User::factory()->create([
+            'name'               => 'Meshwa Legacy',
+            'email'              => 'meshwa.legacy@example.com',
+            'phone'              => '9898112233',
+            'role'               => 'seller',
+            'password'           => Hash::make('Seller@123'),
+            'encrypted_password' => null,
+        ]);
+
+        $seller = Seller::create([
+            'user_id'             => $legacyDefaultUser->id,
+            'seller_code'         => 'DC-SELL-777001',
+            'account_type'        => Seller::ACCOUNT_TYPE_INSTITUTE,
+            'seller_status'       => Seller::STATUS_ACTIVE,
+            'verification_status' => Seller::VERIFICATION_VERIFIED,
+            'registration_date'   => now(),
+        ]);
+
+        // Visiting Seller Dossier auto-resolves and persists 'Seller@123'
+        $dossierRes = $this->actingAs($admin)->get(route('admin.sellers.show', $seller->id));
+        $dossierRes->assertStatus(200);
+        $dossierRes->assertSee('Seller@123');
+        $dossierRes->assertSee('Generate &amp; Save', false);
+
+        $legacyDefaultUser->refresh();
+        $this->assertSame('Seller@123', $legacyDefaultUser->getAdminVisiblePassword());
+
+        // 2. Customer with known legacy default '123456' resolved via POST /admin/users/{id}/resolve-password
+        $legacyCustomer = User::factory()->create([
+            'name'               => 'Legacy Student',
+            'email'              => 'student.legacy@example.com',
+            'role'               => 'customer',
+            'password'           => Hash::make('123456'),
+            'encrypted_password' => null,
+        ]);
+
+        $this->actingAs($admin)->postJson(route('admin.users.resolve-password', $legacyCustomer->id))
+            ->assertStatus(200)
+            ->assertJson([
+                'success'          => true,
+                'found'            => true,
+                'visible_password' => '123456',
+            ]);
+
+        $legacyCustomer->refresh();
+        $this->assertSame('123456', $legacyCustomer->getAdminVisiblePassword());
+
+        // 3. Unknown one-way legacy bcrypt hash cannot be guessed, returns found=false honestly
+        $privateLegacy = User::factory()->create([
+            'name'               => 'Neeta Private Hash',
+            'email'              => 'neetakuche.test@example.com',
+            'role'               => 'seller',
+            'password'           => Hash::make('VeryCustomPrivate#9182'),
+            'encrypted_password' => null,
+        ]);
+
+        $this->actingAs($admin)->postJson(route('admin.users.resolve-password', $privateLegacy->id))
+            ->assertStatus(200)
+            ->assertJson([
+                'success'          => true,
+                'found'            => false,
+                'visible_password' => null,
+            ]);
+
+        // Assigning via admin password update immediately makes it visible
+        $this->actingAs($admin)->postJson(route('admin.users.password', $privateLegacy->id), [
+            'password' => 'DcNeeta@2026',
+        ])->assertStatus(200)->assertJson([
+            'success'          => true,
+            'visible_password' => 'DcNeeta@2026',
+        ]);
+    }
+
+    public function test_artisan_backfill_and_user_creation_paths_store_visible_passwords(): void
+    {
+        $admin = $this->createSuperAdmin();
+
+        $knownUser = User::factory()->create([
+            'email'              => 'known.backfill@example.com',
+            'password'           => Hash::make('Admin@123'),
+            'encrypted_password' => null,
+        ]);
+
+        $unknownUser = User::factory()->create([
+            'email'              => 'unknown.backfill@example.com',
+            'password'           => Hash::make('TotallyOpaqueRandom!99'),
+            'encrypted_password' => null,
+        ]);
+
+        $this->artisan('users:backfill-visible-passwords')
+            ->assertExitCode(0);
+
+        $knownUser->refresh();
+        $unknownUser->refresh();
+        $this->assertSame('Admin@123', $knownUser->getAdminVisiblePassword());
+        $this->assertNull($unknownUser->getAdminVisiblePassword());
+
+        // Mobile API customer registration stores encrypted_password
+        $this->postJson('/api/auth/register', [
+            'name'       => 'API Registered Learner',
+            'email'      => 'api.learner@example.com',
+            'phone'      => '9876540001',
+            'profession' => 'Student / Learner',
+            'password'   => 'MobilePass#77',
+        ])->assertStatus(201);
+
+        $apiLearner = User::where('email', 'api.learner@example.com')->firstOrFail();
+        $this->assertSame('MobilePass#77', $apiLearner->getAdminVisiblePassword());
+
+        // AdminRoleController staff creation stores encrypted_password
+        $this->actingAs($admin)->post(route('admin.roles.store'), [
+            'name'     => 'Sub Admin Staff',
+            'email'    => 'staff.admin@example.com',
+            'role'     => 'admin',
+            'password' => 'StaffPass@99',
+        ])->assertRedirect();
+
+        $staffUser = User::where('email', 'staff.admin@example.com')->firstOrFail();
+        $this->assertSame('StaffPass@99', $staffUser->getAdminVisiblePassword());
+    }
 }

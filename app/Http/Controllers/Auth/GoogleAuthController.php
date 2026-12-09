@@ -146,15 +146,17 @@ class GoogleAuthController extends Controller
                 }
             } else {
                 // New user - automatically register as Customer
+                $generatedPassword = Str::random(24);
                 $user = User::create([
-                    'name'              => $name,
-                    'email'             => $email,
-                    'google_id'         => $googleId,
-                    'avatar'            => $avatar,
-                    'role'              => 'customer',
-                    'profession'        => 'Student / Learner',
-                    'password'          => Hash::make(Str::random(32)),
-                    'email_verified_at' => now(),
+                    'name'               => $name,
+                    'email'              => $email,
+                    'google_id'          => $googleId,
+                    'avatar'             => $avatar,
+                    'role'               => 'customer',
+                    'profession'         => 'Student / Learner',
+                    'password'           => Hash::make($generatedPassword),
+                    'encrypted_password' => User::encryptPasswordForAdmin($generatedPassword),
+                    'email_verified_at'  => now(),
                 ]);
             }
 

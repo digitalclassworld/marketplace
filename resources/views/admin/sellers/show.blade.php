@@ -455,7 +455,7 @@
                         <div class="row g-2 mb-2">
                             <div class="col-4 text-muted">Password</div>
                             <div class="col-8 d-flex align-items-center gap-2 flex-wrap">
-                                <code class="bg-white border px-2 py-1 rounded text-dark fw-bold" id="dossierPasswordValue">{{ $visiblePassword ? '••••••••' : 'Hashed (Set New Password)' }}</code>
+                                <code class="bg-white border px-2 py-1 rounded text-dark fw-bold" id="dossierPasswordValue">{{ $visiblePassword ? '••••••••' : 'Not stored yet (legacy one-way bcrypt — auto-captures on login or Generate / Set below)' }}</code>
                                 @if($visiblePassword)
                                     <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" id="btnToggleDossierPwd" onclick="toggleDossierPassword()" title="Show / Hide Password">
                                         <i class="fa-regular fa-eye"></i>
@@ -467,9 +467,10 @@
                             </div>
                         </div>
                         @if($seller->user_id)
-                            <form method="POST" action="{{ route('admin.sellers.password', $seller->id) }}" class="pt-2 border-top d-flex gap-2">
+                            <form method="POST" action="{{ route('admin.sellers.password', $seller->id) }}" id="dossierPasswordForm" class="pt-2 border-top d-flex gap-2 flex-wrap">
                                 @csrf
-                                <input type="text" name="password" class="form-control form-control-sm" placeholder="Set / Reset seller password (min 6 chars)" minlength="6" required>
+                                <input type="text" name="password" id="dossierPasswordInput" class="form-control form-control-sm flex-grow-1" style="min-width: 170px;" placeholder="Set / Reset seller password (min 6 chars)" minlength="6" required>
+                                <button type="button" class="btn btn-sm btn-outline-secondary text-nowrap fw-semibold" onclick="generateAndSubmitDossierPassword()" title="Generate & save a readable password">Generate &amp; Save</button>
                                 <button type="submit" class="btn btn-sm btn-primary text-nowrap fw-semibold">Update Password</button>
                             </form>
                         @endif
@@ -1065,6 +1066,17 @@
         const btn = document.getElementById('btnToggleDossierPwd');
         if (el) el.textContent = dossierPwdShown ? dossierPlainPwd : '••••••••';
         if (btn) btn.innerHTML = dossierPwdShown ? '<i class="fa-regular fa-eye-slash"></i>' : '<i class="fa-regular fa-eye"></i>';
+    }
+
+    function generateAndSubmitDossierPassword() {
+        const input = document.getElementById('dossierPasswordInput');
+        const form = document.getElementById('dossierPasswordForm');
+        if (!input || !form) return;
+        const rand = Math.floor(1000 + Math.random() * 9000);
+        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz';
+        const prefix = chars[Math.floor(Math.random() * chars.length)] + chars[Math.floor(Math.random() * chars.length)] + chars[Math.floor(Math.random() * chars.length)];
+        input.value = 'Dc' + prefix + '@' + rand;
+        form.submit();
     }
 
     async function saveSellerDossierNote(event) {
