@@ -7,6 +7,7 @@ use App\Models\Conversation;
 use App\Models\Message;
 use App\Models\Order;
 use App\Models\Seller;
+use App\Services\SellerLegacyDataService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -17,12 +18,7 @@ class SellerCustomerController extends Controller
 {
     protected function getSeller(): ?Seller
     {
-        /** @var \App\Models\User|null $user */
-        $user = Auth::user();
-        if (!$user) {
-            return null;
-        }
-        return $user->seller ?: ($user->isSuperAdmin() ? Seller::first() : null);
+        return SellerLegacyDataService::resolveSellerForUser(Auth::user());
     }
 
     public function index(Request $request): View
@@ -35,7 +31,10 @@ class SellerCustomerController extends Controller
         $search = trim((string) $request->query('search', ''));
         $sortBy = $request->query('sort', 'recent');
 
-        $orders = Order::where('seller_id', $seller->id)->latest('placed_at')->latest('id')->get();
+        $sellerIds = SellerLegacyDataService::relatedSellerIds($seller);
+        $orders = SellerLegacyDataService::getUnifiedOrders($seller);
+        $enrollments = SellerLegacyDataService::getSellerEnrollments($seller);
+
         $conversations = collect();
         if (Schema::hasTable('conversations')) {
             $demoEmails = [
@@ -44,7 +43,7 @@ class SellerCustomerController extends Controller
                 'rahul.joshi@gmail.com', 'priya.singh@gmail.com', 'karan.mehta@studio.com',
                 'sunita.sharma@gmail.com', 'rohit.verma@techsolutions.in', 'raj.malhotra@gmail.com',
             ];
-            $conversations = Conversation::where('seller_id', $seller->id)
+            $conversations = Conversation::whereIn('seller_id', $sellerIds)
                 ->whereNotIn('customer_email', $demoEmails)
                 ->orderByDesc('last_message_at')
                 ->get();
@@ -123,6 +122,43 @@ class SellerCustomerController extends Controller
             }
             if ($conv->created_at && $conv->created_at->timestamp < $map[$key]['first_seen_ts']) {
                 $map[$key]['first_seen_ts'] = $conv->created_at->timestamp;
+            }
+        }
+
+        foreach ($enrollments as $enr) {
+            $u = $enr->user;
+            if (!$u) {
+                continue;
+            }
+            $email = strtolower(trim((string) ($u->email ?? '')));
+            $key = $email !== '' ? $email : 'name:' . strtolower(trim((string) ($u->name ?? 'learner')));
+            $courseTitle = $enr->resolved_course_title ?? 'Enrolled Course';
+            if (!isset($map[$key])) {
+                $map[$key] = [
+                    'name'            => $u->name ?: 'Learner',
+                    'email'           => $u->email ?: '-',
+                    'phone'           => $u->phone ?: '-',
+                    'city'            => $u->city ?: '-',
+                    'orders_count'    => 1,
+                    'total_spent'     => (float) ($enr->order?->amount ?? 0),
+                    'last_item'       => $courseTitle,
+                    'last_activity_ts'=> 0,
+                    'last_activity'   => '',
+                    'first_seen_ts'   => PHP_INT_MAX,
+                    'conversation_id' => null,
+                    'orders'          => [],
+                ];
+            }
+            $ts = ($enr->enrolled_at ?? $enr->created_at)?->timestamp ?? 0;
+            if ($ts > $map[$key]['last_activity_ts']) {
+                $map[$key]['last_activity_ts'] = $ts;
+                $map[$key]['last_activity'] = ($enr->enrolled_at ?? $enr->created_at)?->format('d M Y') ?? '';
+                if ($map[$key]['last_item'] === '-') {
+                    $map[$key]['last_item'] = $courseTitle;
+                }
+            }
+            if ($ts > 0 && $ts < $map[$key]['first_seen_ts']) {
+                $map[$key]['first_seen_ts'] = $ts;
             }
         }
 

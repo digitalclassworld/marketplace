@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Seller;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SellerProfileUpdateRequest;
+use App\Services\SellerLegacyDataService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -87,15 +88,7 @@ class SellerProfileController extends Controller
      */
     protected function resolveSeller(\App\Models\User $user): \App\Models\Seller
     {
-        $seller = $user->seller?->load(['businessDetail', 'user']);
-
-        if (!$seller) {
-            $seller = \App\Models\Seller::where('user_id', $user->id)->with(['businessDetail', 'user'])->first();
-        }
-
-        if (!$seller && $user->isSuperAdmin()) {
-            $seller = \App\Models\Seller::with(['businessDetail', 'user'])->first();
-        }
+        $seller = SellerLegacyDataService::resolveSellerForUser($user);
 
         if (!$seller) {
             $seller = \App\Models\Seller::create([

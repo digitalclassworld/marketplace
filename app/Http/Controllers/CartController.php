@@ -365,8 +365,43 @@ class CartController extends Controller
                     })->first();
                 }
 
-                $sellerId = $resolvedCatalogCourse?->seller_id
-                    ?: (!empty($item['seller_id']) ? (int) $item['seller_id'] : $defaultSellerId);
+                $sellerId = $resolvedCatalogCourse?->seller_id;
+
+                if (!$sellerId && !empty($item['seller_id'])) {
+                    $sellerId = (int) $item['seller_id'];
+                }
+
+                if (!$sellerId && $itemType === 'course') {
+                    if (\Illuminate\Support\Facades\Schema::hasTable('dc_elearn_course')) {
+                        $eCourse = \App\Models\ElearnCourse::with('tutor')->where(function ($q) use ($itemId, $itemTitle) {
+                            if ($itemId) {
+                                $q->where('id', $itemId);
+                            }
+                            if ($itemTitle !== '') {
+                                $q->orWhereRaw('LOWER(TRIM(course_name)) = ?', [strtolower($itemTitle)]);
+                            }
+                        })->first();
+                        if ($eCourse) {
+                            $sellerId = \App\Services\SellerLegacyDataService::resolveSellerIdForElearnCourse($eCourse);
+                        }
+                    }
+
+                    if (!$sellerId && \Illuminate\Support\Facades\Schema::hasTable('dc_affiliate_institute_course')) {
+                        $iCourse = \App\Models\InstituteCourse::where(function ($q) use ($itemId, $itemTitle) {
+                            if ($itemId) {
+                                $q->where('id', $itemId);
+                            }
+                            if ($itemTitle !== '') {
+                                $q->orWhereRaw('LOWER(TRIM(course_name)) = ?', [strtolower($itemTitle)]);
+                            }
+                        })->first();
+                        if ($iCourse) {
+                            $sellerId = \App\Services\SellerLegacyDataService::resolveSellerIdForInstituteCourse($iCourse);
+                        }
+                    }
+                }
+
+                $sellerId = $sellerId ?: $defaultSellerId;
 
                 // Verify seller exists
                 if (!Seller::where('id', $sellerId)->exists()) {
@@ -381,7 +416,7 @@ class CartController extends Controller
                     'seller_id'       => $sellerId,
                     'order_number'    => $orderNumber,
                     'customer_name'   => $validated['name'],
-                    'customer_city'   => $validated['city'] ?: 'Ahmedabad, GJ',
+                    'customer_city'   => !empty($validated['city']) ? $validated['city'] : 'Ahmedabad, GJ',
                     'customer_email'  => $validated['email'],
                     'customer_phone'  => $validated['phone'],
                     'customer_avatar' => 'https://ui-avatars.com/api/?name=' . urlencode($validated['name']) . '&background=0066ff&color=fff',

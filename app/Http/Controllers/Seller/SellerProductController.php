@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Seller;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\Seller;
+use App\Services\SellerLegacyDataService;
 use App\Traits\HandlesSellerMediaUploads;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,13 +19,14 @@ class SellerProductController extends Controller
 
     private function getSeller(): ?Seller
     {
-        return Auth::user()->seller;
+        return SellerLegacyDataService::resolveSellerForUser(Auth::user());
     }
 
     public function index(): View
     {
         $seller = $this->getSeller();
-        $products = $seller->products()->latest()->paginate(10);
+        $sellerIds = SellerLegacyDataService::relatedSellerIds($seller);
+        $products = Product::whereIn('seller_id', $sellerIds)->latest()->paginate(10);
 
         return view('seller.products.index', compact('seller', 'products'));
     }

@@ -24,18 +24,7 @@ class SellerPromotionController extends Controller
      */
     protected function getEffectiveSeller(): ?Seller
     {
-        /** @var \App\Models\User|null $user */
-        $user = Auth::user();
-        if (!$user) {
-            return null;
-        }
-
-        if ($user->seller) {
-            return $user->seller;
-        }
-
-        // Super Admin viewing seller portal
-        return Seller::first();
+        return \App\Services\SellerLegacyDataService::resolveSellerForUser(Auth::user());
     }
 
     /**

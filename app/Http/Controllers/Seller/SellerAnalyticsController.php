@@ -4,10 +4,9 @@ namespace App\Http\Controllers\Seller;
 
 use App\Http\Controllers\Controller;
 use App\Models\Conversation;
-use App\Models\Order;
 use App\Models\Promotion;
-use App\Models\Review;
 use App\Models\Seller;
+use App\Services\SellerLegacyDataService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
@@ -17,12 +16,7 @@ class SellerAnalyticsController extends Controller
 {
     protected function getSeller(): ?Seller
     {
-        /** @var \App\Models\User|null $user */
-        $user = Auth::user();
-        if (!$user) {
-            return null;
-        }
-        return $user->seller ?: ($user->isSuperAdmin() ? Seller::first() : null);
+        return SellerLegacyDataService::resolveSellerForUser(Auth::user());
     }
 
     public function index(Request $request): View
@@ -40,18 +34,17 @@ class SellerAnalyticsController extends Controller
             default  => null,
         };
 
-        $ordersQuery = Order::where('seller_id', $seller->id)->where('status', '!=', 'cancelled');
+        $sellerIds = SellerLegacyDataService::relatedSellerIds($seller);
+        $orders = SellerLegacyDataService::getUnifiedOrders($seller)->where('status', '!=', 'cancelled');
         if ($cutoff) {
-            $ordersQuery->where(function ($q) use ($cutoff) {
-                $q->where('placed_at', '>=', $cutoff)->orWhere('created_at', '>=', $cutoff);
-            });
+            $orders = $orders->filter(fn ($o) => ($o->placed_at ?? $o->created_at)?->gte($cutoff));
         }
-        $orders = $ordersQuery->latest('placed_at')->get();
+        $orders = $orders->values();
 
-        $promotions = Promotion::where('seller_id', $seller->id)->latest()->get();
-        $reviews = Review::where('seller_id', $seller->id)->get();
+        $promotions = Promotion::whereIn('seller_id', $sellerIds)->latest()->get();
+        $reviews = SellerLegacyDataService::getUnifiedReviews($seller);
         $conversations = Schema::hasTable('conversations')
-            ? Conversation::where('seller_id', $seller->id)->get()
+            ? Conversation::whereIn('seller_id', $sellerIds)->get()
             : collect();
 
         $totalRevenue = (float) $orders->sum('amount');

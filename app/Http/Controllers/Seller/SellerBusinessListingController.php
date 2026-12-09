@@ -11,10 +11,12 @@ use App\Models\Message;
 use App\Models\Order;
 use App\Models\Review;
 use App\Models\Seller;
+use App\Services\SellerLegacyDataService;
 use App\Traits\HandlesSellerMediaUploads;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
@@ -28,16 +30,26 @@ class SellerBusinessListingController extends Controller
     {
         /** @var \App\Models\User|null $user */
         $user = Auth::user();
-        if (!$user) {
-            return null;
-        }
-        return $user->seller ?: ($user->isSuperAdmin() ? Seller::first() : null);
+        return SellerLegacyDataService::resolveSellerForUser($user);
     }
 
-    public function index(): View
+    public function index(Request $request): View
     {
         $seller = $this->getSeller();
-        $listings = $seller->businessListings()->latest()->paginate(10);
+        if (!$seller) {
+            abort(403, 'Seller profile not found.');
+        }
+
+        $allListings = SellerLegacyDataService::getUnifiedBusinessListings($seller);
+        $perPage = 10;
+        $page = max(1, (int) $request->query('page', 1));
+        $listings = new LengthAwarePaginator(
+            $allListings->forPage($page, $perPage)->values(),
+            $allListings->count(),
+            $perPage,
+            $page,
+            ['path' => $request->url(), 'query' => $request->query()]
+        );
 
         return view('seller.listings.index', compact('seller', 'listings'));
     }
@@ -247,13 +259,13 @@ class SellerBusinessListingController extends Controller
         $search = trim((string) $request->query('search', ''));
         $statusFilter = $request->query('status', 'all');
 
-        $listings = $seller->businessListings()->get();
+        $listings = SellerLegacyDataService::getUnifiedBusinessListings($seller);
         $listingTitles = $listings->pluck('business_name')->filter()->values();
+        $sellerIds = SellerLegacyDataService::relatedSellerIds($seller);
 
-        $businessOrders = Order::where('seller_id', $seller->id)
+        $businessOrders = SellerLegacyDataService::getUnifiedOrders($seller)
             ->where('order_type', 'Business')
-            ->latest('placed_at')
-            ->get();
+            ->values();
 
         $conversations = collect();
         if (Schema::hasTable('conversations')) {
@@ -264,7 +276,7 @@ class SellerBusinessListingController extends Controller
                 'sunita.sharma@gmail.com', 'rohit.verma@techsolutions.in', 'raj.malhotra@gmail.com',
             ];
             $conversations = Conversation::with('messages')
-                ->where('seller_id', $seller->id)
+                ->whereIn('seller_id', $sellerIds)
                 ->whereNotIn('customer_email', $demoEmails)
                 ->where(function ($q) use ($listingTitles) {
                     $q->whereIn('category', ['business', 'listing', 'inquiries', 'inquiry'])
@@ -474,17 +486,18 @@ class SellerBusinessListingController extends Controller
             }
         }
 
-        $listings = $seller->businessListings()->get();
+        $listings = SellerLegacyDataService::getUnifiedBusinessListings($seller);
         $listingIds = $listings->pluck('id')->all();
         $listingTitles = $listings->pluck('business_name')->filter()->values()->all();
+        $sellerIds = SellerLegacyDataService::relatedSellerIds($seller);
 
         $ratingFilter = $request->query('rating', 'all');
         $search = trim((string) $request->query('search', ''));
 
         $baseReviews = Review::query()
-            ->where(function ($q) use ($seller, $listingIds, $listingTitles) {
-                $q->where(function ($sub) use ($seller) {
-                    $sub->where('seller_id', $seller->id)
+            ->where(function ($q) use ($sellerIds, $listingIds, $listingTitles) {
+                $q->where(function ($sub) use ($sellerIds) {
+                    $sub->whereIn('seller_id', $sellerIds)
                         ->whereIn('review_type', ['listing', 'business', 'Business Listing', 'Business']);
                 });
                 if (!empty($listingIds)) {

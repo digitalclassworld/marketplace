@@ -3,10 +3,13 @@
 namespace App\Http\Controllers\Seller;
 
 use App\Http\Controllers\Controller;
+use App\Models\Product;
+use App\Models\Promotion;
 use App\Models\Seller;
-use App\Models\SellerBusinessDetail;
-use Illuminate\Http\Request;
+use App\Models\Service;
+use App\Services\SellerLegacyDataService;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
 class SellerDashboardController extends Controller
@@ -18,33 +21,74 @@ class SellerDashboardController extends Controller
     {
         /** @var \App\Models\User $user */
         $user = Auth::user();
-        $seller = $user->seller?->load(['businessDetail', 'user']);
+        $seller = SellerLegacyDataService::resolveSellerForUser($user);
+        $sellerIds = $seller ? SellerLegacyDataService::relatedSellerIds($seller) : [];
 
-        // Fallback for Super Admin viewing the seller dashboard
-        if (!$seller && $user->isSuperAdmin()) {
-            $seller = Seller::with(['businessDetail', 'user'])->first();
+        $unifiedCourses = $seller ? SellerLegacyDataService::getUnifiedCourses($seller) : collect();
+        $unifiedListings = $seller ? SellerLegacyDataService::getUnifiedBusinessListings($seller) : collect();
+        $unifiedOrders = $seller ? SellerLegacyDataService::getUnifiedOrders($seller) : collect();
+        $unifiedEnrollments = $seller ? SellerLegacyDataService::getSellerEnrollments($seller) : collect();
+        $unifiedReviews = $seller ? SellerLegacyDataService::getUnifiedReviews($seller) : collect();
+
+        $services = !empty($sellerIds) && Schema::hasTable('services')
+            ? Service::whereIn('seller_id', $sellerIds)->get()
+            : collect();
+        $products = !empty($sellerIds) && Schema::hasTable('products')
+            ? Product::whereIn('seller_id', $sellerIds)->get()
+            : collect();
+
+        // Real Database Metric Aggregations across modern + legacy seller records
+        $ordersCount = $unifiedOrders->count();
+        $activeOrders = $unifiedOrders->where('status', '!=', 'cancelled');
+        $totalEarnings = (float) $activeOrders->sum('amount');
+
+        $monthStart = now()->startOfMonth();
+        $thisMonthOrdersList = $unifiedOrders->filter(fn ($o) => ($o->placed_at ?? $o->created_at)?->gte($monthStart));
+        $thisMonthOrders = $thisMonthOrdersList->count();
+        $thisMonthEarnings = (float) $thisMonthOrdersList->where('status', '!=', 'cancelled')->sum('amount');
+
+        $customerKeys = collect();
+        $thisMonthCustomerKeys = collect();
+        foreach ($unifiedOrders as $o) {
+            $key = strtolower(trim((string) ($o->customer_email ?: ($o->customer_name ?? ''))));
+            if ($key !== '') {
+                $customerKeys->push($key);
+                if (($o->placed_at ?? $o->created_at)?->gte($monthStart)) {
+                    $thisMonthCustomerKeys->push($key);
+                }
+            }
         }
+        foreach ($unifiedEnrollments as $enr) {
+            $key = strtolower(trim((string) ($enr->user?->email ?: ($enr->user?->name ?? ''))));
+            if ($key !== '') {
+                $customerKeys->push($key);
+                if (($enr->enrolled_at ?? $enr->created_at)?->gte($monthStart)) {
+                    $thisMonthCustomerKeys->push($key);
+                }
+            }
+        }
+        $totalCustomers = $customerKeys->unique()->count();
+        $thisMonthCustomers = $thisMonthCustomerKeys->unique()->count();
 
-        // Real Database Metric Aggregations (defaults to 0 for new sellers)
-        $ordersCount = $seller ? $seller->orders()->count() : 0;
-        $totalEarnings = $seller ? (float) $seller->orders()->where('status', '!=', 'cancelled')->sum('amount') : 0.0;
+        $coursesCount = $unifiedCourses->count();
+        $coursesPendingCount = $unifiedCourses->where('status', 'pending')->count();
+        $servicesCount = $services->count();
+        $servicesPendingCount = $services->where('status', 'pending')->count();
+        $productsCount = $products->count();
+        $productsPendingCount = $products->where('status', 'pending')->count();
+        $listingsCount = $unifiedListings->count();
+        $listingsPendingCount = $unifiedListings->where('status', 'pending')->count();
 
-        $thisMonthOrders = $seller ? $seller->orders()->where('placed_at', '>=', now()->startOfMonth())->count() : 0;
-        $thisMonthEarnings = $seller ? (float) $seller->orders()->where('placed_at', '>=', now()->startOfMonth())->where('status', '!=', 'cancelled')->sum('amount') : 0.0;
-
-        $totalCustomers = $seller ? $seller->orders()->distinct('customer_email')->count('customer_email') : 0;
-        $thisMonthCustomers = $seller ? $seller->orders()->where('placed_at', '>=', now()->startOfMonth())->distinct('customer_email')->count('customer_email') : 0;
-
-        $coursesCount = $seller ? $seller->courses()->count() : 0;
-        $servicesCount = $seller ? $seller->services()->count() : 0;
-        $productsCount = $seller ? $seller->products()->count() : 0;
-        $listingsCount = $seller ? $seller->businessListings()->count() : 0;
+        $promoViews = !empty($sellerIds) && Schema::hasTable('promotions')
+            ? (int) Promotion::whereIn('seller_id', $sellerIds)->sum('views_count')
+            : 0;
+        $totalViews = $promoViews + (int) $unifiedCourses->sum('views');
 
         // Real Category Earnings
-        $courseRevenue = $seller ? (float) $seller->orders()->where('order_type', 'Course')->where('status', '!=', 'cancelled')->sum('amount') : 0.0;
-        $serviceRevenue = $seller ? (float) $seller->orders()->where('order_type', 'Service')->where('status', '!=', 'cancelled')->sum('amount') : 0.0;
-        $productRevenue = $seller ? (float) $seller->orders()->where('order_type', 'Product')->where('status', '!=', 'cancelled')->sum('amount') : 0.0;
-        $listingRevenue = $seller ? (float) $seller->orders()->where('order_type', 'Business')->where('status', '!=', 'cancelled')->sum('amount') : 0.0;
+        $courseRevenue = (float) $activeOrders->where('order_type', 'Course')->sum('amount');
+        $serviceRevenue = (float) $activeOrders->where('order_type', 'Service')->sum('amount');
+        $productRevenue = (float) $activeOrders->where('order_type', 'Product')->sum('amount');
+        $listingRevenue = (float) $activeOrders->where('order_type', 'Business')->sum('amount');
 
         $categoryStats = [
             'courses' => [
@@ -73,14 +117,15 @@ class SellerDashboardController extends Controller
         $chartListings = [];
 
         for ($i = 6; $i >= 0; $i--) {
-            $day = now()->subDays($i);
-            $chartLabels[] = $day->format('M d');
+            $dayStr = now()->subDays($i)->toDateString();
+            $chartLabels[] = now()->subDays($i)->format('M d');
 
-            if ($seller && $ordersCount > 0) {
-                $chartCourses[]  = (float) $seller->orders()->where('order_type', 'Course')->whereDate('placed_at', $day->toDateString())->where('status', '!=', 'cancelled')->sum('amount');
-                $chartServices[] = (float) $seller->orders()->where('order_type', 'Service')->whereDate('placed_at', $day->toDateString())->where('status', '!=', 'cancelled')->sum('amount');
-                $chartProducts[] = (float) $seller->orders()->where('order_type', 'Product')->whereDate('placed_at', $day->toDateString())->where('status', '!=', 'cancelled')->sum('amount');
-                $chartListings[] = (float) $seller->orders()->where('order_type', 'Business')->whereDate('placed_at', $day->toDateString())->where('status', '!=', 'cancelled')->sum('amount');
+            if ($ordersCount > 0) {
+                $dayOrders = $activeOrders->filter(fn ($o) => ($o->placed_at ?? $o->created_at)?->toDateString() === $dayStr);
+                $chartCourses[]  = (float) $dayOrders->where('order_type', 'Course')->sum('amount');
+                $chartServices[] = (float) $dayOrders->where('order_type', 'Service')->sum('amount');
+                $chartProducts[] = (float) $dayOrders->where('order_type', 'Product')->sum('amount');
+                $chartListings[] = (float) $dayOrders->where('order_type', 'Business')->sum('amount');
             } else {
                 $chartCourses[]  = 0;
                 $chartServices[] = 0;
@@ -97,35 +142,49 @@ class SellerDashboardController extends Controller
             'listings' => $chartListings,
         ];
 
+        $avgRating = $unifiedReviews->count() > 0 ? round((float) $unifiedReviews->avg('rating'), 1) : 0.0;
+
         $stats = [
-            'total_orders'     => $ordersCount,
-            'orders_growth'    => $ordersCount > 0 ? '+0%' : '0%',
-            'orders_sub'       => $thisMonthOrders . ' this month',
-            'total_earnings'   => $totalEarnings,
-            'earnings_growth'  => $totalEarnings > 0 ? '+0%' : '0%',
-            'earnings_sub'     => '₹' . number_format($thisMonthEarnings) . ' this month',
-            'total_views'      => 0,
-            'views_growth'     => '0%',
-            'views_sub'        => '0 this month',
-            'total_customers'  => $totalCustomers,
-            'customers_growth' => $totalCustomers > 0 ? '+0%' : '0%',
-            'customers_sub'    => $thisMonthCustomers . ' this month',
-            'courses_count'    => $coursesCount,
-            'courses_pending'  => $seller ? $seller->courses()->where('status', 'pending')->count() : 0,
-            'services_count'   => $servicesCount,
-            'services_pending' => $seller ? $seller->services()->where('status', 'pending')->count() : 0,
-            'products_count'   => $productsCount,
-            'products_pending' => $seller ? $seller->products()->where('status', 'pending')->count() : 0,
-            'listings_count'   => $listingsCount,
-            'listings_pending' => $seller ? $seller->businessListings()->where('status', 'pending')->count() : 0,
+            'total_orders'      => $ordersCount,
+            'orders_growth'     => $ordersCount > 0 ? '+0%' : '0%',
+            'orders_sub'        => $thisMonthOrders . ' this month',
+            'total_earnings'    => $totalEarnings,
+            'earnings_growth'   => $totalEarnings > 0 ? '+0%' : '0%',
+            'earnings_sub'      => '₹' . number_format($thisMonthEarnings) . ' this month',
+            'total_views'       => $totalViews,
+            'views_growth'      => $totalViews > 0 ? 'Live' : '0%',
+            'views_sub'         => number_format($unifiedEnrollments->count()) . ' enrolled learners',
+            'total_customers'   => $totalCustomers,
+            'customers_growth'  => $totalCustomers > 0 ? '+0%' : '0%',
+            'customers_sub'     => $thisMonthCustomers . ' this month',
+            'courses_count'     => $coursesCount,
+            'courses_pending'   => $coursesPendingCount,
+            'services_count'    => $servicesCount,
+            'services_pending'  => $servicesPendingCount,
+            'products_count'    => $productsCount,
+            'products_pending'  => $productsPendingCount,
+            'listings_count'    => $listingsCount,
+            'listings_pending'  => $listingsPendingCount,
+            'avg_rating'        => $avgRating,
+            'reviews_count'     => $unifiedReviews->count(),
+            'enrollments_count' => $unifiedEnrollments->count(),
         ];
 
+        $recentOrders = $unifiedOrders->take(5)->values();
+        $recentReviews = $unifiedReviews->take(4)->values();
+        $recentCourses = $unifiedCourses->take(5)->values();
+        $storePublicUrl = $seller ? SellerLegacyDataService::getSellerPublicUrl($seller) : route('home');
+
         return view('seller.dashboard', [
-            'seller'        => $seller,
-            'user'          => $user,
-            'stats'         => $stats,
-            'categoryStats' => $categoryStats,
-            'chartData'     => $chartData,
+            'seller'         => $seller,
+            'user'           => $user,
+            'stats'          => $stats,
+            'categoryStats'  => $categoryStats,
+            'chartData'      => $chartData,
+            'recentOrders'   => $recentOrders,
+            'recentReviews'  => $recentReviews,
+            'recentCourses'  => $recentCourses,
+            'storePublicUrl' => $storePublicUrl,
         ]);
     }
 

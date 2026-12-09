@@ -33,22 +33,26 @@
     <!-- Top Filter Bar -->
     <div class="card border-0 shadow-sm rounded-4 mb-4">
         <div class="card-body p-3">
-            <div class="row g-2 align-items-center justify-content-between">
+            <form method="GET" action="{{ route('seller.courses.index') }}" class="row g-2 align-items-center justify-content-between">
                 <div class="col-md-5">
                     <div class="input-group">
                         <span class="input-group-text bg-light border-0"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
-                        <input type="text" class="form-control bg-light border-0" placeholder="Search courses by title or category..." id="courseSearch">
+                        <input type="text" name="search" value="{{ $search ?? '' }}" class="form-control bg-light border-0" placeholder="Search courses by title or category..." id="courseSearch">
+                        <button type="submit" class="btn btn-light border text-secondary px-3">Search</button>
                     </div>
                 </div>
-                <div class="col-md-7 d-flex justify-content-md-end gap-2">
-                    <span class="badge bg-light text-muted border d-flex align-items-center px-3 py-2">
-                        Status: All ({{ $courses->total() }})
-                    </span>
+                <div class="col-md-7 d-flex justify-content-md-end align-items-center gap-2 flex-wrap">
+                    <select name="status" class="form-select form-select-sm w-auto" onchange="this.form.submit()">
+                        <option value="all" {{ ($statusFilter ?? 'all') === 'all' ? 'selected' : '' }}>Status: All ({{ $courses->total() }})</option>
+                        <option value="approved" {{ ($statusFilter ?? '') === 'approved' ? 'selected' : '' }}>Published</option>
+                        <option value="pending" {{ ($statusFilter ?? '') === 'pending' ? 'selected' : '' }}>Pending</option>
+                        <option value="rejected" {{ ($statusFilter ?? '') === 'rejected' ? 'selected' : '' }}>Rejected</option>
+                    </select>
                     <a href="{{ route('seller.courses.create') }}" class="btn btn-primary btn-sm px-3" style="background-color: #0066ff;">
                         <i class="fa-solid fa-plus me-1"></i> Add New Course
                     </a>
                 </div>
-            </div>
+            </form>
         </div>
     </div>
 
@@ -62,7 +66,7 @@
                             <th class="ps-4 py-3">Course Info</th>
                             <th class="py-3">Category & Level</th>
                             <th class="py-3">Price</th>
-                            <th class="py-3">Lectures</th>
+                            <th class="py-3">Lectures / Sessions</th>
                             <th class="py-3">Status</th>
                             <th class="pe-4 py-3 text-end">Action</th>
                         </tr>
@@ -72,12 +76,24 @@
                             <tr>
                                 <td class="ps-4 py-3">
                                     <div class="d-flex align-items-center gap-3">
-                                        <div class="rounded-3 bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center flex-shrink-0" style="width: 54px; height: 54px;">
-                                            <i class="fa-solid fa-graduation-cap fs-4"></i>
-                                        </div>
+                                        @if(!empty($course->thumbnail))
+                                            <img src="{{ $course->thumbnail }}" alt="{{ $course->title }}" class="rounded-3 border object-fit-cover flex-shrink-0" style="width: 54px; height: 54px;" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('d-none');">
+                                            <div class="d-none rounded-3 bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center flex-shrink-0" style="width: 54px; height: 54px;">
+                                                <i class="fa-solid fa-graduation-cap fs-4"></i>
+                                            </div>
+                                        @else
+                                            <div class="rounded-3 bg-primary bg-opacity-10 text-primary d-flex align-items-center justify-content-center flex-shrink-0" style="width: 54px; height: 54px;">
+                                                <i class="fa-solid fa-graduation-cap fs-4"></i>
+                                            </div>
+                                        @endif
                                         <div>
-                                            <div class="fw-bold text-dark mb-0">{{ $course->title }}</div>
-                                            <small class="text-muted">{{ Str::limit($course->short_description ?? 'No description provided', 55) }}</small>
+                                            <div class="fw-bold text-dark mb-0">
+                                                {{ $course->title }}
+                                                @if(!empty($course->source_label))
+                                                    <span class="badge bg-info-subtle text-info-emphasis border border-info-subtle ms-1" style="font-size: 0.65rem;">{{ $course->source_label }}</span>
+                                                @endif
+                                            </div>
+                                            <small class="text-muted">{{ Str::limit($course->short_description ?? 'No description provided', 65) }}</small>
                                         </div>
                                     </div>
                                 </td>
@@ -88,16 +104,19 @@
                                 <td>
                                     @if($course->is_free)
                                         <span class="badge bg-success-subtle text-success fw-bold">FREE</span>
+                                    @elseif($course->discount_price && $course->discount_price < $course->price)
+                                        <div class="fw-bold text-dark">₹{{ number_format($course->discount_price, 2) }}</div>
+                                        <small class="text-muted text-decoration-line-through">₹{{ number_format($course->price, 2) }}</small>
+                                    @elseif($course->discount_price && $course->discount_price > $course->price)
+                                        <div class="fw-bold text-dark">₹{{ number_format($course->price, 2) }}</div>
+                                        <small class="text-muted text-decoration-line-through">₹{{ number_format($course->discount_price, 2) }}</small>
                                     @else
                                         <div class="fw-bold text-dark">₹{{ number_format($course->price, 2) }}</div>
-                                        @if($course->discount_price)
-                                            <small class="text-muted text-decoration-line-through">₹{{ number_format($course->discount_price, 2) }}</small>
-                                        @endif
                                     @endif
                                 </td>
                                 <td>
                                     <span class="badge bg-light text-secondary border">
-                                        <i class="fa-solid fa-film me-1"></i> {{ $course->contents_count }} Lectures
+                                        <i class="fa-solid fa-film me-1"></i> {{ $course->contents_count }} {{ ($course->source ?? '') === 'institute' ? 'Sessions' : 'Lectures' }}
                                     </span>
                                 </td>
                                 <td>
@@ -116,9 +135,16 @@
                                     @endif
                                 </td>
                                 <td class="pe-4 text-end">
-                                    <span class="text-muted small">
-                                        {{ $course->created_at->format('M d, Y') }}
-                                    </span>
+                                    <div class="d-flex flex-column align-items-end gap-1">
+                                        @if(!empty($course->public_url))
+                                            <a href="{{ $course->public_url }}" target="_blank" class="btn btn-sm btn-outline-primary py-0 px-2" style="font-size: 0.75rem;">
+                                                View Live <i class="fa-solid fa-arrow-up-right-from-square ms-1"></i>
+                                            </a>
+                                        @endif
+                                        <span class="text-muted small">
+                                            {{ $course->created_at ? $course->created_at->format('M d, Y') : '' }}
+                                        </span>
+                                    </div>
                                 </td>
                             </tr>
                         @endforeach

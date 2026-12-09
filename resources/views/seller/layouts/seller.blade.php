@@ -510,9 +510,13 @@
             @php
                 $sellerOrdersCount = 0;
                 $sellerUnreadMsgCount = 0;
-                if (Auth::check() && Auth::user()->seller) {
-                    $sellerOrdersCount = \App\Models\Order::where('seller_id', Auth::user()->seller->id)->count();
-                    $sellerUnreadMsgCount = (int) \App\Models\Conversation::where('seller_id', Auth::user()->seller->id)->sum('unread_count');
+                $layoutSeller = \App\Services\SellerLegacyDataService::resolveSellerForUser(Auth::user());
+                if ($layoutSeller) {
+                    $layoutSellerIds = \App\Services\SellerLegacyDataService::relatedSellerIds($layoutSeller);
+                    $sellerOrdersCount = \App\Services\SellerLegacyDataService::getUnifiedOrders($layoutSeller)->count();
+                    $sellerUnreadMsgCount = \Illuminate\Support\Facades\Schema::hasTable('conversations')
+                        ? (int) \App\Models\Conversation::whereIn('seller_id', $layoutSellerIds)->sum('unread_count')
+                        : 0;
                 }
             @endphp
             <li class="dc-menu-item">
@@ -730,7 +734,7 @@
                                 {{ Auth::user()->name }}
                             </div>
                             <small class="text-primary fw-semibold font-monospace" style="font-size: 0.675rem;">
-                                {{ Auth::user()->seller?->seller_code }}
+                                {{ $layoutSeller?->seller_code ?? Auth::user()->seller?->seller_code }}
                             </small>
                         </div>
                         <i class="fa-solid fa-chevron-down text-muted" style="font-size: 0.75rem;"></i>
@@ -739,9 +743,9 @@
                     <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 rounded-3 p-2 mt-2">
                         <li class="p-2 border-bottom mb-2">
                             <div class="fw-bold small">{{ Auth::user()->name }}</div>
-                            <div class="text-muted small font-monospace">{{ Auth::user()->seller?->seller_code }}</div>
+                            <div class="text-muted small font-monospace">{{ $layoutSeller?->seller_code ?? Auth::user()->seller?->seller_code }}</div>
                             <span class="badge bg-success-subtle text-success border border-success-subtle mt-1">
-                                {{ Auth::user()->seller?->seller_status ?? 'Active' }}
+                                {{ $layoutSeller?->seller_status ?? (Auth::user()->seller?->seller_status ?? 'Active') }}
                             </span>
                         </li>
                         <li>

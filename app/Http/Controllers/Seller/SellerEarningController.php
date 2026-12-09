@@ -3,8 +3,8 @@
 namespace App\Http\Controllers\Seller;
 
 use App\Http\Controllers\Controller;
-use App\Models\Order;
 use App\Models\Seller;
+use App\Services\SellerLegacyDataService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,12 +19,7 @@ class SellerEarningController extends Controller
 {
     protected function getSeller(): ?Seller
     {
-        /** @var \App\Models\User|null $user */
-        $user = Auth::user();
-        if (!$user) {
-            return null;
-        }
-        return $user->seller ?: ($user->isSuperAdmin() ? Seller::first() : null);
+        return SellerLegacyDataService::resolveSellerForUser(Auth::user());
     }
 
     protected function ensurePayoutTableExists(): void
@@ -103,15 +98,14 @@ class SellerEarningController extends Controller
 
         $this->ensurePayoutTableExists();
         $settings = $this->getPayoutSettings($seller);
+        $sellerIds = SellerLegacyDataService::relatedSellerIds($seller);
 
-        $orders = Order::where('seller_id', $seller->id)
+        $orders = SellerLegacyDataService::getUnifiedOrders($seller)
             ->where('status', '!=', 'cancelled')
-            ->latest('placed_at')
-            ->latest('id')
-            ->get();
+            ->values();
 
         $payoutRequests = DB::table('seller_payout_requests')
-            ->where('seller_id', $seller->id)
+            ->whereIn('seller_id', $sellerIds)
             ->orderByDesc('id')
             ->get();
 
@@ -193,7 +187,7 @@ class SellerEarningController extends Controller
             'notes'           => ['nullable', 'string', 'max:500'],
         ]);
 
-        $grossRevenue = (float) Order::where('seller_id', $seller->id)->where('status', '!=', 'cancelled')->sum('amount');
+        $grossRevenue = (float) SellerLegacyDataService::getUnifiedOrders($seller)->where('status', '!=', 'cancelled')->sum('amount');
         $netEarnings = round($grossRevenue * 0.85, 2);
         $alreadyRequested = (float) DB::table('seller_payout_requests')
             ->where('seller_id', $seller->id)
@@ -265,10 +259,9 @@ class SellerEarningController extends Controller
             abort(403);
         }
 
-        $orders = Order::where('seller_id', $seller->id)
+        $orders = SellerLegacyDataService::getUnifiedOrders($seller)
             ->where('status', '!=', 'cancelled')
-            ->latest('placed_at')
-            ->get();
+            ->values();
 
         return response()->stream(function () use ($orders) {
             $out = fopen('php://output', 'w');

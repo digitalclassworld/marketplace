@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\CourseContent;
 use App\Models\Seller;
+use App\Services\SellerLegacyDataService;
 use App\Traits\HandlesSellerMediaUploads;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -19,15 +21,43 @@ class SellerCourseController extends Controller
 
     private function getSeller(): ?Seller
     {
-        return Auth::user()->seller;
+        /** @var \App\Models\User|null $user */
+        $user = Auth::user();
+        return SellerLegacyDataService::resolveSellerForUser($user);
     }
 
-    public function index(): View
+    public function index(Request $request): View
     {
         $seller = $this->getSeller();
-        $courses = $seller->courses()->withCount('contents')->latest()->paginate(10);
+        if (!$seller) {
+            abort(403, 'Seller profile not found.');
+        }
 
-        return view('seller.courses.index', compact('seller', 'courses'));
+        $search = trim((string) $request->query('search', ''));
+        $statusFilter = strtolower(trim((string) $request->query('status', 'all')));
+
+        $allCourses = SellerLegacyDataService::getUnifiedCourses($seller);
+        if ($search !== '') {
+            $needle = mb_strtolower($search);
+            $allCourses = $allCourses->filter(function ($c) use ($needle) {
+                return str_contains(mb_strtolower(($c->title ?? '') . ' ' . ($c->category ?? '') . ' ' . ($c->short_description ?? '')), $needle);
+            })->values();
+        }
+        if ($statusFilter !== '' && $statusFilter !== 'all') {
+            $allCourses = $allCourses->filter(fn ($c) => strtolower((string) ($c->status ?? '')) === $statusFilter)->values();
+        }
+
+        $perPage = 10;
+        $page = max(1, (int) $request->query('page', 1));
+        $courses = new LengthAwarePaginator(
+            $allCourses->forPage($page, $perPage)->values(),
+            $allCourses->count(),
+            $perPage,
+            $page,
+            ['path' => $request->url(), 'query' => $request->query()]
+        );
+
+        return view('seller.courses.index', compact('seller', 'courses', 'search', 'statusFilter'));
     }
 
     public function create(): View

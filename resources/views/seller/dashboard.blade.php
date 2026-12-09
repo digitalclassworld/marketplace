@@ -658,7 +658,7 @@
                 <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <h5 class="display-heading fw-bold text-dark mb-0" style="font-size: 1.15rem;">Your Store Preview</h5>
-                        <a href="{{ route('home') }}" target="_blank" class="text-primary text-decoration-none small fw-semibold">
+                        <a href="{{ $storePublicUrl ?? route('home') }}" target="_blank" class="text-primary text-decoration-none small fw-semibold">
                             View Store <i class="fa-solid fa-arrow-up-right-from-square ms-1"></i>
                         </a>
                     </div>
@@ -674,17 +674,23 @@
                                 </h6>
                                 <div class="d-flex align-items-center gap-1 small mb-1">
                                     <i class="fa-solid fa-star text-warning" style="font-size: 0.8rem;"></i>
-                                    <strong class="text-dark" style="font-size: 0.85rem;">5.0</strong>
-                                    <span class="text-muted" style="font-size: 0.775rem;">(New Store)</span>
+                                    <strong class="text-dark" style="font-size: 0.85rem;">{{ ($stats['reviews_count'] ?? 0) > 0 ? number_format($stats['avg_rating'], 1) : 'New' }}</strong>
+                                    <span class="text-muted" style="font-size: 0.775rem;">
+                                        @if(($stats['reviews_count'] ?? 0) > 0)
+                                            ({{ $stats['reviews_count'] }} {{ $stats['reviews_count'] === 1 ? 'review' : 'reviews' }})
+                                        @else
+                                            ({{ $stats['courses_count'] ?? 0 }} Courses)
+                                        @endif
+                                    </span>
                                 </div>
                                 <div class="text-muted small text-truncate" style="font-size: 0.775rem;">
                                     <i class="fa-solid fa-location-dot text-danger me-1"></i>
-                                    {{ $seller?->businessDetail?->city ?? 'Location not set' }}
+                                    {{ $seller?->businessDetail?->city ?: ($user->city ?: 'Location not set') }}
                                 </div>
                             </div>
                         </div>
                         <div class="pt-2 mt-2 border-top text-muted small" style="font-size: 0.75rem;">
-                            Courses | Services | Digital Products
+                            {{ $stats['courses_count'] ?? 0 }} Courses &bull; {{ $stats['listings_count'] ?? 0 }} Listings &bull; {{ $stats['total_customers'] ?? 0 }} Learners
                         </div>
                     </div>
 
@@ -694,6 +700,68 @@
                 </div>
             </div>
         </div>
+
+        @if(isset($recentCourses) && $recentCourses->count() > 0)
+        <!-- ================= MY ACTIVE COURSES SNAPSHOT (MODERN + LEGACY) ================= -->
+        <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h5 class="display-heading fw-bold text-dark mb-0" style="font-size: 1.1rem;">Your Courses ({{ $stats['courses_count'] }})</h5>
+                    <small class="text-muted">All courses linked to your seller / tutor account</small>
+                </div>
+                <a href="{{ route('seller.courses.index') }}" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold">
+                    Manage All Courses &rarr;
+                </a>
+            </div>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0 small">
+                    <thead class="bg-light text-muted">
+                        <tr>
+                            <th>Course Title</th>
+                            <th>Category</th>
+                            <th>Source</th>
+                            <th>Price</th>
+                            <th>Status</th>
+                            <th class="text-end">Public Page</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($recentCourses as $rc)
+                            <tr>
+                                <td class="fw-bold text-dark">{{ $rc->title }}</td>
+                                <td><span class="badge bg-light text-dark border">{{ $rc->category }}</span></td>
+                                <td><span class="badge bg-info-subtle text-info-emphasis border border-info-subtle">{{ $rc->source_label }}</span></td>
+                                <td>
+                                    @if($rc->is_free)
+                                        <span class="badge bg-success-subtle text-success">Free</span>
+                                    @elseif($rc->discount_price)
+                                        <span class="fw-bold text-dark">₹{{ number_format($rc->discount_price) }}</span>
+                                        <small class="text-muted text-decoration-line-through">₹{{ number_format($rc->price) }}</small>
+                                    @else
+                                        <span class="fw-bold text-dark">₹{{ number_format($rc->price) }}</span>
+                                    @endif
+                                </td>
+                                <td>
+                                    @if($rc->status === 'approved')
+                                        <span class="badge bg-success-subtle text-success">Published</span>
+                                    @elseif($rc->status === 'rejected')
+                                        <span class="badge bg-danger-subtle text-danger">Rejected</span>
+                                    @else
+                                        <span class="badge bg-warning-subtle text-warning-emphasis">Pending</span>
+                                    @endif
+                                </td>
+                                <td class="text-end">
+                                    <a href="{{ $rc->public_url }}" target="_blank" class="text-primary text-decoration-none fw-semibold">
+                                        View <i class="fa-solid fa-arrow-up-right-from-square ms-1"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        @endif
 
         <!-- ================= ROW 3: SALES OVERVIEW + CATEGORY PERFORMANCE + RECENT ORDERS ================= -->
         <div class="row g-4 mb-4">
@@ -796,9 +864,9 @@
                         <a href="{{ route('seller.orders.index') }}" class="text-primary text-decoration-none small fw-semibold">View All</a>
                     </div>
 
-                    @if($seller && $seller->orders()->count() > 0)
+                    @if(isset($recentOrders) && $recentOrders->count() > 0)
                         <div class="d-flex flex-column gap-3">
-                            @foreach($seller->orders()->latest('placed_at')->take(5)->get() as $recentOrder)
+                            @foreach($recentOrders as $recentOrder)
                                 <div class="d-flex align-items-center justify-content-between gap-2 pb-2 border-bottom">
                                     <div class="d-flex align-items-center gap-2 overflow-hidden">
                                         <div class="d-flex align-items-center justify-content-center rounded-3 flex-shrink-0" style="width: 36px; height: 36px; background: #0f172a; color: #38bdf8; font-size: 0.85rem;">
@@ -806,7 +874,7 @@
                                         </div>
                                         <div class="overflow-hidden">
                                             <div class="text-dark fw-bold text-truncate" style="font-size: 0.825rem;">{{ $recentOrder->item_title }}</div>
-                                            <small class="text-muted" style="font-size: 0.7rem;">{{ $recentOrder->order_type }}</small>
+                                            <small class="text-muted" style="font-size: 0.7rem;">{{ $recentOrder->order_type }} &bull; {{ $recentOrder->customer_name }}</small>
                                         </div>
                                     </div>
                                     <div class="text-end flex-shrink-0">
@@ -836,18 +904,31 @@
                 <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <h5 class="display-heading fw-bold text-dark mb-0" style="font-size: 1.1rem;">Recent Reviews</h5>
-                        <a href="#" class="text-primary text-decoration-none small fw-semibold" onclick="notifyComingSoon('Customer Reviews'); return false;">View All</a>
+                        <a href="{{ route('seller.reviews.index') }}" class="text-primary text-decoration-none small fw-semibold">View All</a>
                     </div>
 
-                    <div class="text-center py-5 my-auto text-muted">
-                        <div class="rounded-circle bg-light d-flex align-items-center justify-content-center mx-auto mb-2" style="width: 50px; height: 50px;">
-                            <i class="fa-regular fa-star fs-5 text-secondary opacity-50"></i>
+                    @if(isset($recentReviews) && $recentReviews->count() > 0)
+                        <div class="d-flex flex-column gap-3">
+                            @foreach($recentReviews as $rev)
+                                <div class="pb-2 border-bottom">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <strong class="text-dark small">{{ $rev->user_name ?: 'Customer' }}</strong>
+                                        <span class="badge bg-warning-subtle text-warning-emphasis">{{ number_format((float) $rev->rating, 1) }} ★</span>
+                                    </div>
+                                    <div class="text-muted small text-truncate">{{ $rev->item_title }}</div>
+                                    <div class="text-secondary small text-truncate">{{ $rev->review_text }}</div>
+                                </div>
+                            @endforeach
                         </div>
-                        <h6 class="text-dark small fw-bold mb-1">No Reviews Yet</h6>
-                        <p class="text-muted small mb-0">Customer feedback and ratings will appear here.</p>
-                    </div>
+                    @else
+                        <div class="text-center py-5 my-auto text-muted">
+                            <div class="rounded-circle bg-light d-flex align-items-center justify-content-center mx-auto mb-2" style="width: 50px; height: 50px;">
+                                <i class="fa-regular fa-star fs-5 text-secondary opacity-50"></i>
+                            </div>
+                            <h6 class="text-dark small fw-bold mb-1">No Reviews Yet</h6>
+                            <p class="text-muted small mb-0">Customer feedback and ratings will appear here.</p>
                         </div>
-                    </div>
+                    @endif
                 </div>
             </div>
 
@@ -909,7 +990,7 @@
 
                         <!-- Action 6: Coupons -->
                         <div class="col-3">
-                            <a href="#" class="dc-quick-action-btn" onclick="notifyComingSoon('Coupons & Discounts'); return false;">
+                            <a href="{{ route('seller.promotions.index', ['tab' => 'coupons']) }}" class="dc-quick-action-btn">
                                 <div class="dc-quick-action-icon" style="background: #ffedd5; color: #ea580c;">
                                     <i class="fa-solid fa-tag"></i>
                                 </div>
@@ -919,7 +1000,7 @@
 
                         <!-- Action 7: Promotions -->
                         <div class="col-3">
-                            <a href="#" class="dc-quick-action-btn" onclick="notifyComingSoon('Promotions'); return false;">
+                            <a href="{{ route('seller.promotions.index') }}" class="dc-quick-action-btn">
                                 <div class="dc-quick-action-icon" style="background: #e0e7ff; color: #4f46e5;">
                                     <i class="fa-solid fa-bullhorn"></i>
                                 </div>
@@ -929,7 +1010,7 @@
 
                         <!-- Action 8: Reports -->
                         <div class="col-3">
-                            <a href="#" class="dc-quick-action-btn" onclick="notifyComingSoon('Reports & Analytics'); return false;">
+                            <a href="{{ route('seller.analytics.index') }}" class="dc-quick-action-btn">
                                 <div class="dc-quick-action-icon" style="background: #f1f5f9; color: #475569;">
                                     <i class="fa-solid fa-chart-column"></i>
                                 </div>

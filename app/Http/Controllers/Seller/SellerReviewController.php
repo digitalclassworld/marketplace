@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Seller;
 use App\Http\Controllers\Controller;
 use App\Models\Review;
 use App\Models\Seller;
+use App\Services\SellerLegacyDataService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,12 +17,7 @@ class SellerReviewController extends Controller
 {
     protected function getSeller(): ?Seller
     {
-        /** @var \App\Models\User|null $user */
-        $user = Auth::user();
-        if (!$user) {
-            return null;
-        }
-        return $user->seller ?: ($user->isSuperAdmin() ? Seller::first() : null);
+        return SellerLegacyDataService::resolveSellerForUser(Auth::user());
     }
 
     protected function ensureReplyColumnsExist(): void
@@ -50,29 +46,7 @@ class SellerReviewController extends Controller
         $ratingFilter = $request->query('rating', 'all');
         $search = trim((string) $request->query('search', ''));
 
-        $courseIds = $seller->courses()->pluck('id')->all();
-        $serviceIds = $seller->services()->pluck('id')->all();
-        $productIds = $seller->products()->pluck('id')->all();
-        $listingIds = $seller->businessListings()->pluck('id')->all();
-
-        $allReviews = Review::query()
-            ->where(function ($q) use ($seller, $courseIds, $serviceIds, $productIds, $listingIds) {
-                $q->where('seller_id', $seller->id);
-                if (!empty($courseIds)) {
-                    $q->orWhere(fn($sub) => $sub->whereIn('review_type', ['course', 'Course'])->whereIn('item_id', $courseIds));
-                }
-                if (!empty($serviceIds)) {
-                    $q->orWhere(fn($sub) => $sub->whereIn('review_type', ['service', 'Service'])->whereIn('item_id', $serviceIds));
-                }
-                if (!empty($productIds)) {
-                    $q->orWhere(fn($sub) => $sub->whereIn('review_type', ['product', 'Product'])->whereIn('item_id', $productIds));
-                }
-                if (!empty($listingIds)) {
-                    $q->orWhere(fn($sub) => $sub->whereIn('review_type', ['listing', 'business', 'Business Listing', 'Business'])->whereIn('item_id', $listingIds));
-                }
-            })
-            ->latest('id')
-            ->get();
+        $allReviews = SellerLegacyDataService::getUnifiedReviews($seller);
 
         $reviews = $allReviews;
         if ($typeFilter !== 'all') {

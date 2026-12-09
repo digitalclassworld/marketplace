@@ -44,7 +44,9 @@ class SellerAuthController extends Controller
         $remember = $request->boolean('remember', true);
 
         // 1. Locate user case-insensitively by email, by seller_code, or by phone
-        $user = User::whereRaw('LOWER(email) = ?', [$lowerInput])->first();
+        $user = User::whereRaw('LOWER(email) = ?', [$lowerInput])
+            ->orderByRaw("CASE WHEN role = 'seller' THEN 0 ELSE 1 END")
+            ->first();
 
         if (!$user) {
             $sellerRecord = Seller::whereRaw('LOWER(seller_code) = ?', [$lowerInput])

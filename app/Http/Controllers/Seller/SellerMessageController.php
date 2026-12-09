@@ -27,18 +27,7 @@ class SellerMessageController extends Controller
      */
     protected function getEffectiveSeller(): ?Seller
     {
-        /** @var \App\Models\User|null $user */
-        $user = Auth::user();
-        if (!$user) {
-            return null;
-        }
-
-        if ($user->seller) {
-            return $user->seller;
-        }
-
-        // Fallback for Super Admin viewing seller area
-        return Seller::first();
+        return \App\Services\SellerLegacyDataService::resolveSellerForUser(Auth::user());
     }
 
     /**

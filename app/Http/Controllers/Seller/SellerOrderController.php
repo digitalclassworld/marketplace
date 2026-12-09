@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Seller;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Seller;
+use App\Services\SellerLegacyDataService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -20,47 +22,56 @@ class SellerOrderController extends Controller
     {
         /** @var \App\Models\User $user */
         $user = Auth::user();
-        $seller = $user->seller;
+        $seller = SellerLegacyDataService::resolveSellerForUser($user);
 
-        $query = $seller ? $seller->orders()->latest('placed_at') : Order::query()->latest('placed_at');
+        $allOrdersForKpi = $seller
+            ? SellerLegacyDataService::getUnifiedOrders($seller)
+            : Order::query()->latest('placed_at')->latest('id')->get();
+
+        $filteredOrders = $allOrdersForKpi;
 
         // Filter by Tab / Category
         $currentTab = $request->query('tab', 'all');
         if ($currentTab === 'courses') {
-            $query->where('order_type', 'Course');
+            $filteredOrders = $filteredOrders->filter(fn ($o) => $o->order_type === 'Course');
         } elseif ($currentTab === 'services') {
-            $query->where('order_type', 'Service');
+            $filteredOrders = $filteredOrders->filter(fn ($o) => $o->order_type === 'Service');
         } elseif ($currentTab === 'products') {
-            $query->where('order_type', 'Product');
+            $filteredOrders = $filteredOrders->filter(fn ($o) => $o->order_type === 'Product');
         } elseif ($currentTab === 'business') {
-            $query->where('order_type', 'Business');
+            $filteredOrders = $filteredOrders->filter(fn ($o) => $o->order_type === 'Business');
         }
 
         // Filter by specific dropdown Order Type
         if ($request->filled('type') && $request->type !== 'all') {
-            $query->where('order_type', $request->type);
+            $filteredOrders = $filteredOrders->filter(fn ($o) => $o->order_type === $request->type);
         }
 
         // Filter by Status dropdown
         if ($request->filled('status') && $request->status !== 'all') {
-            $query->where('status', $request->status);
+            $filteredOrders = $filteredOrders->filter(fn ($o) => $o->status === $request->status);
         }
 
         // Search by Order ID or Customer Name
         if ($request->filled('search')) {
-            $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('order_number', 'like', "%{$search}%")
-                  ->orWhere('customer_name', 'like', "%{$search}%")
-                  ->orWhere('item_title', 'like', "%{$search}%");
+            $needle = mb_strtolower(trim((string) $request->search));
+            $filteredOrders = $filteredOrders->filter(function ($o) use ($needle) {
+                return str_contains(mb_strtolower(($o->order_number ?? '') . ' ' . ($o->customer_name ?? '') . ' ' . ($o->item_title ?? '')), $needle);
             });
         }
 
-        $orders = $query->paginate(10)->withQueryString();
+        $filteredOrders = $filteredOrders->values();
+        $perPage = 10;
+        $page = max(1, (int) $request->query('page', 1));
+        $orders = new LengthAwarePaginator(
+            $filteredOrders->forPage($page, $perPage)->values(),
+            $filteredOrders->count(),
+            $perPage,
+            $page,
+            ['path' => $request->url(), 'query' => $request->query()]
+        );
 
         // Calculate real summary statistics from database
-        $baseQuery = $seller ? $seller->orders() : Order::query();
-        $allOrdersForKpi = (clone $baseQuery)->latest('placed_at')->latest('id')->get();
         $dbCount = $allOrdersForKpi->count();
         $realRevenue = $allOrdersForKpi->where('status', '!=', 'cancelled')->sum('amount');
         $pendingCollection = $allOrdersForKpi->whereIn('status', ['in_progress', 'processing'])->values();
@@ -195,8 +206,8 @@ class SellerOrderController extends Controller
     {
         /** @var \App\Models\User $user */
         $user = Auth::user();
-        $seller = $user->seller;
-        $orders = $seller ? $seller->orders()->get() : Order::all();
+        $seller = SellerLegacyDataService::resolveSellerForUser($user);
+        $orders = $seller ? SellerLegacyDataService::getUnifiedOrders($seller) : Order::all();
 
         $headers = [
             'Content-Type'        => 'text/csv',
