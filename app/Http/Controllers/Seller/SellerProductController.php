@@ -22,13 +22,24 @@ class SellerProductController extends Controller
         return SellerLegacyDataService::resolveSellerForUser(Auth::user());
     }
 
-    public function index(): View
+    public function index(\Illuminate\Http\Request $request): View
     {
         $seller = $this->getSeller();
         $sellerIds = SellerLegacyDataService::relatedSellerIds($seller);
-        $products = Product::whereIn('seller_id', $sellerIds)->latest()->paginate(10);
+        $search = trim((string) $request->query('search', ''));
 
-        return view('seller.products.index', compact('seller', 'products'));
+        $query = Product::whereIn('seller_id', $sellerIds);
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('title', 'like', "%{$search}%")
+                  ->orWhere('sku', 'like', "%{$search}%")
+                  ->orWhere('category', 'like', "%{$search}%");
+            });
+        }
+
+        $products = $query->latest()->paginate(10)->withQueryString();
+
+        return view('seller.products.index', compact('seller', 'products', 'search'));
     }
 
     public function create(): View

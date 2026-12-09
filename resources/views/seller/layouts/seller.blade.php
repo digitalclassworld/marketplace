@@ -696,10 +696,29 @@
                     <i class="fa-solid fa-bars"></i>
                 </button>
 
-                <div class="dc-header-search">
+                @php
+                    $sellerGlobalSearchAction = match (true) {
+                        request()->routeIs('seller.courses.*')             => route('seller.courses.index'),
+                        request()->routeIs('seller.services.*')            => route('seller.services.index'),
+                        request()->routeIs('seller.products.*')            => route('seller.products.index'),
+                        request()->routeIs('seller.listings.inquiries*')   => route('seller.listings.inquiries'),
+                        request()->routeIs('seller.listings.reviews*')     => route('seller.listings.reviews'),
+                        request()->routeIs('seller.listings.*')            => route('seller.listings.index'),
+                        request()->routeIs('seller.customers.*')           => route('seller.customers.index'),
+                        request()->routeIs('seller.reviews.*')             => route('seller.reviews.index'),
+                        request()->routeIs('seller.messages.*')            => route('seller.messages.index'),
+                        default                                            => route('seller.orders.index'),
+                    };
+                @endphp
+                <form method="GET" action="{{ $sellerGlobalSearchAction }}" class="dc-header-search m-0">
+                    @foreach(request()->except(['search', 'q', 'page']) as $pKey => $pVal)
+                        @if(is_scalar($pVal) && $pVal !== '')
+                            <input type="hidden" name="{{ $pKey }}" value="{{ $pVal }}">
+                        @endif
+                    @endforeach
                     <i class="fa-solid fa-magnifying-glass"></i>
-                    <input type="text" placeholder="Search orders, courses, services, products...">
-                </div>
+                    <input type="text" name="search" value="{{ request('search') ?: request('q') }}" placeholder="Search orders, courses, services, products...">
+                </form>
             </div>
 
             <div class="d-flex align-items-center gap-2 gap-md-3">
@@ -875,6 +894,7 @@
         alert(moduleName + " module is scheduled for Phase 2 development. Today's phase implements the Temporary Homepage, Seller Registration, Unique Seller ID Generation, Authentication, Seller Profile, and Initial Dashboard.");
     }
 </script>
+@include('partials.auto-search-script')
 @yield('scripts')
 </body>
 </html>

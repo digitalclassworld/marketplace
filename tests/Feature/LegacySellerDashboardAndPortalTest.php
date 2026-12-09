@@ -303,4 +303,88 @@ class LegacySellerDashboardAndPortalTest extends TestCase
             'item_title' => 'Effective Communication Mastery',
         ]);
     }
+
+    public function test_auto_search_script_and_seller_catalog_search_work_in_admin_and_seller_portals(): void
+    {
+        $admin = User::factory()->create(['role' => 'superadmin']);
+        $sellerUser = User::factory()->create(['role' => 'seller', 'email' => 'autosearch.seller@example.com']);
+        $seller = Seller::create([
+            'user_id'             => $sellerUser->id,
+            'seller_code'         => 'DC-SELL-889900',
+            'account_type'        => Seller::ACCOUNT_TYPE_INDIVIDUAL,
+            'seller_status'       => Seller::STATUS_ACTIVE,
+            'verification_status' => Seller::VERIFICATION_VERIFIED,
+            'registration_date'   => now(),
+        ]);
+
+        \App\Models\Service::create([
+            'seller_id'         => $seller->id,
+            'title'             => 'Laravel Backend Audit',
+            'slug'              => 'laravel-backend-audit-1',
+            'category'          => 'Development',
+            'short_description' => 'Deep backend code review',
+            'delivery_days'     => 3,
+            'package_name'      => 'Standard',
+            'price'             => 2500,
+            'status'            => 'approved',
+        ]);
+        \App\Models\Service::create([
+            'seller_id'         => $seller->id,
+            'title'             => 'Logo Design Package',
+            'slug'              => 'logo-design-package-2',
+            'category'          => 'Design',
+            'short_description' => 'Brand identity',
+            'delivery_days'     => 2,
+            'package_name'      => 'Starter',
+            'price'             => 1200,
+            'status'            => 'approved',
+        ]);
+
+        \App\Models\Product::create([
+            'seller_id'      => $seller->id,
+            'title'          => 'Python Cheat Sheet Book',
+            'slug'           => 'python-cheat-sheet-book-1',
+            'category'       => 'Books',
+            'product_type'   => 'Digital',
+            'sku'            => 'PY-101',
+            'price'          => 299,
+            'stock_quantity' => 50,
+            'status'         => 'approved',
+        ]);
+
+        BusinessListing::create([
+            'seller_id'     => $seller->id,
+            'business_name' => 'Alpha Coding Academy',
+            'slug'          => 'alpha-coding-academy-1',
+            'category'      => 'IT Training',
+            'city'          => 'Pune',
+            'status'        => 'approved',
+        ]);
+
+        // Admin views include automatic search handler
+        $this->actingAs($admin)->get(route('admin.users.index'))
+            ->assertStatus(200)
+            ->assertSee('submitAutoSearchForm', false);
+
+        $this->actingAs($admin)->get(route('admin.sellers.index'))
+            ->assertStatus(200)
+            ->assertSee('submitAutoSearchForm', false);
+
+        // Seller views include header search form, auto-search handler, and working ?search= filtering
+        $this->actingAs($sellerUser, 'seller')->get(route('seller.services.index', ['search' => 'Laravel']))
+            ->assertStatus(200)
+            ->assertSee('submitAutoSearchForm', false)
+            ->assertSee('Laravel Backend Audit')
+            ->assertDontSee('Logo Design Package');
+
+        $this->actingAs($sellerUser, 'seller')->get(route('seller.products.index', ['search' => 'PY-101']))
+            ->assertStatus(200)
+            ->assertSee('submitAutoSearchForm', false)
+            ->assertSee('Python Cheat Sheet Book');
+
+        $this->actingAs($sellerUser, 'seller')->get(route('seller.listings.index', ['search' => 'Pune']))
+            ->assertStatus(200)
+            ->assertSee('submitAutoSearchForm', false)
+            ->assertSee('Alpha Coding Academy');
+    }
 }

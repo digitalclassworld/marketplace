@@ -40,7 +40,14 @@ class SellerBusinessListingController extends Controller
             abort(403, 'Seller profile not found.');
         }
 
+        $search = trim((string) $request->query('search', ''));
         $allListings = SellerLegacyDataService::getUnifiedBusinessListings($seller);
+        if ($search !== '') {
+            $needle = mb_strtolower($search);
+            $allListings = $allListings->filter(function ($l) use ($needle) {
+                return str_contains(mb_strtolower(($l->business_name ?? '') . ' ' . ($l->category ?? '') . ' ' . ($l->city ?? '') . ' ' . ($l->tagline ?? '')), $needle);
+            })->values();
+        }
         $perPage = 10;
         $page = max(1, (int) $request->query('page', 1));
         $listings = new LengthAwarePaginator(
@@ -51,7 +58,7 @@ class SellerBusinessListingController extends Controller
             ['path' => $request->url(), 'query' => $request->query()]
         );
 
-        return view('seller.listings.index', compact('seller', 'listings'));
+        return view('seller.listings.index', compact('seller', 'listings', 'search'));
     }
 
     public function create(): View

@@ -33,11 +33,11 @@
     <!-- Top Filter Bar -->
     <div class="card border-0 shadow-sm rounded-4 mb-4">
         <div class="card-body p-3">
-            <div class="row g-2 align-items-center justify-content-between">
+            <form method="GET" action="{{ route('seller.products.index') }}" class="row g-2 align-items-center justify-content-between">
                 <div class="col-md-5">
                     <div class="input-group">
                         <span class="input-group-text bg-light border-0"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
-                        <input type="text" class="form-control bg-light border-0" placeholder="Search products by title, SKU, or category..." id="productSearch">
+                        <input type="text" name="search" value="{{ $search ?? '' }}" class="form-control bg-light border-0" placeholder="Search products by title, SKU, or category..." id="productSearch">
                     </div>
                 </div>
                 <div class="col-md-7 d-flex justify-content-md-end gap-2">
@@ -48,7 +48,7 @@
                         <i class="fa-solid fa-plus me-1"></i> Add New Product
                     </a>
                 </div>
-            </div>
+            </form>
         </div>
     </div>
 

@@ -895,6 +895,7 @@ function previewAdminAvatar(input) {
     }
 </script>
 
+@include('partials.auto-search-script')
 @yield('scripts')
 @stack('scripts')
 </body>
