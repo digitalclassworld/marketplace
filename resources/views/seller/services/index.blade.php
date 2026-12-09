@@ -78,10 +78,15 @@
                                         <div>
                                             <div class="fw-bold text-dark mb-0">{{ $service->title }}</div>
                                             <small class="text-muted">{{ Str::limit($service->short_description ?? 'Freelance service package', 55) }}</small>
-                                            @if($service->tags)
+                                            @php
+                                                $serviceTags = is_array($service->tags)
+                                                    ? $service->tags
+                                                    : array_filter(array_map('trim', explode(',', (string) $service->tags)));
+                                            @endphp
+                                            @if(!empty($serviceTags))
                                                 <div class="mt-1">
-                                                    @foreach(explode(',', $service->tags) as $tag)
-                                                        <span class="badge bg-light text-muted border me-1" style="font-size: 0.7rem;">{{ trim($tag) }}</span>
+                                                    @foreach($serviceTags as $tag)
+                                                        <span class="badge bg-light text-muted border me-1" style="font-size: 0.7rem;">{{ trim((string) $tag) }}</span>
                                                     @endforeach
                                                 </div>
                                             @endif

@@ -427,5 +427,12 @@ class LegacySellerDashboardAndPortalTest extends TestCase
         $this->get(route('products'))
             ->assertStatus(200)
             ->assertSee('Figma UI Design System &amp; Academy Wireframes Kit', false);
+
+        // Krisha Patel's Seller Services page must render array-cast tags cleanly without TypeError
+        $krishaUser = $krisha->user;
+        $this->actingAs($krishaUser, 'seller')->get(route('seller.services.index'))
+            ->assertStatus(200)
+            ->assertSee('Custom Business Website &amp; Landing Page', false)
+            ->assertSee('Website Design');
     }
 }
