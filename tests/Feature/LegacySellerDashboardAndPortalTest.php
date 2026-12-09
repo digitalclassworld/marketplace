@@ -361,30 +361,32 @@ class LegacySellerDashboardAndPortalTest extends TestCase
             'status'        => 'approved',
         ]);
 
-        // Admin views include automatic search handler
+        // Admin views include zero-reload live search handler & payload containers
         $this->actingAs($admin)->get(route('admin.users.index'))
             ->assertStatus(200)
-            ->assertSee('submitAutoSearchForm', false);
+            ->assertSee('executeLiveSearch', false)
+            ->assertSee('usersDataMapJson', false);
 
         $this->actingAs($admin)->get(route('admin.sellers.index'))
             ->assertStatus(200)
-            ->assertSee('submitAutoSearchForm', false);
+            ->assertSee('executeLiveSearch', false)
+            ->assertSee('sellersDataMapJson', false);
 
-        // Seller views include header search form, auto-search handler, and working ?search= filtering
+        // Seller views include header search form, live fetch handler, and working ?search= filtering
         $this->actingAs($sellerUser, 'seller')->get(route('seller.services.index', ['search' => 'Laravel']))
             ->assertStatus(200)
-            ->assertSee('submitAutoSearchForm', false)
+            ->assertSee('executeLiveSearch', false)
             ->assertSee('Laravel Backend Audit')
             ->assertDontSee('Logo Design Package');
 
         $this->actingAs($sellerUser, 'seller')->get(route('seller.products.index', ['search' => 'PY-101']))
             ->assertStatus(200)
-            ->assertSee('submitAutoSearchForm', false)
+            ->assertSee('executeLiveSearch', false)
             ->assertSee('Python Cheat Sheet Book');
 
         $this->actingAs($sellerUser, 'seller')->get(route('seller.listings.index', ['search' => 'Pune']))
             ->assertStatus(200)
-            ->assertSee('submitAutoSearchForm', false)
+            ->assertSee('executeLiveSearch', false)
             ->assertSee('Alpha Coding Academy');
     }
 }

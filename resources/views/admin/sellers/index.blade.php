@@ -264,7 +264,7 @@
     </div>
 
     <!-- Navigation Tabs matching Screenshot 2 -->
-    <div class="mb-3">
+    <div class="mb-3" data-live-sync="sellers-tabs">
         <nav class="nav nav-tabs-sellers">
             <a href="{{ route('admin.sellers.index') }}" class="nav-link {{ (!request('status') || request('status') === 'all') && !request('tab') ? 'active' : '' }}">
                 All Sellers ({{ number_format($counts['all'] ?? 0) }})
@@ -370,7 +370,7 @@
     </div>
 
     <!-- Main Content Area: Table + Right Inspector Panel -->
-    <div class="row g-3">
+    <div class="row g-3" id="liveSearchResults">
         <!-- Left: Sellers Table -->
         <div class="col-12 col-xl-8">
             <div class="bg-white border rounded-3 shadow-sm overflow-hidden">
@@ -828,6 +828,7 @@
                 </div>
             </div>
         </div>
+        <script type="application/json" id="sellersDataMapJson">@json($sellersPayloadMap ?? [])</script>
     </div>
 </div>
 @endsection
@@ -1083,7 +1084,20 @@
         }
     }
 
-    // Auto-inspect first seller on load
+    // Auto-inspect first seller on load and after live search
+    window.dcOnLiveSearchUpdated = function () {
+        try {
+            const jsonNode = document.getElementById('sellersDataMapJson');
+            if (jsonNode && jsonNode.textContent) {
+                window.sellersDataMap = JSON.parse(jsonNode.textContent) || {};
+            }
+        } catch (e) {}
+        const firstRow = document.querySelector('#liveSearchResults .seller-row') || document.querySelector('.seller-row');
+        if (firstRow) {
+            firstRow.click();
+        }
+    };
+
     document.addEventListener('DOMContentLoaded', function () {
         const firstRow = document.querySelector('.seller-row');
         if (firstRow) {

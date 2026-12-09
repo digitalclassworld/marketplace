@@ -605,7 +605,7 @@
 <!-- ============================================== -->
 <!-- FILTER TABS                                    -->
 <!-- ============================================== -->
-<div class="user-filter-tabs-bar">
+<div class="user-filter-tabs-bar" data-live-sync="users-tabs">
     <a href="{{ route('admin.users.index', ['tab' => 'all']) }}" class="user-tab-btn {{ $currentTab === 'all' ? 'active' : '' }}">
         All Users ({{ $stats['total_users'] }})
     </a>
@@ -685,7 +685,7 @@
 <!-- ============================================== -->
 <!-- WORKSPACE: TABLE & USER INSPECTOR PANEL        -->
 <!-- ============================================== -->
-<div class="users-workspace-grid">
+<div class="users-workspace-grid" id="liveSearchResults">
 
     <!-- LEFT: USERS DATA TABLE -->
     <div class="users-table-container">
@@ -1193,6 +1193,8 @@
         </div>
     </div>
 
+    <script type="application/json" id="usersDataMapJson">@json($usersById ?? [])</script>
+    <script type="application/json" id="firstUserJson">@json($firstUser)</script>
 </div>
 
 <!-- ============================================== -->
@@ -1471,6 +1473,23 @@
     window.currentInspectedUser = @json($firstUser);
     window.inspPasswordRevealed = false;
     window.vdPasswordRevealed = false;
+
+    window.dcOnLiveSearchUpdated = function () {
+        try {
+            const mapNode = document.getElementById('usersDataMapJson');
+            if (mapNode && mapNode.textContent) {
+                window.usersDataMap = JSON.parse(mapNode.textContent) || {};
+            }
+            const firstNode = document.getElementById('firstUserJson');
+            if (firstNode && firstNode.textContent) {
+                window.currentInspectedUser = JSON.parse(firstNode.textContent) || null;
+            }
+            const firstRow = document.querySelector('#liveSearchResults .user-table-row');
+            if (firstRow) {
+                firstRow.click();
+            }
+        } catch (e) {}
+    };
 
     function getUserById(userId) {
         if (!userId) return null;
