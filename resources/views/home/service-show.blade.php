@@ -1,6 +1,8 @@
 @extends('layouts.app')
 
-@section('title', $title . ' - Digital Class Services')
+@section('title', $title . ' — Packages, Pricing & Verified Agency | Digital Class Services')
+@section('meta_description', \Illuminate\Support\Str::limit(strip_tags(($service->description ?? '') ?: ('Book ' . $title . ' by verified service experts on Digital Class India. Transparent package pricing, fast delivery, milestone protection & custom project quotes.')), 160))
+@section('meta_keywords', $title . ', ' . ($service->category ?? 'Professional Services') . ', hire freelancer India, digital agency service, ' . $title . ' cost price, Digital Class services')
 
 @section('styles')
 <style>

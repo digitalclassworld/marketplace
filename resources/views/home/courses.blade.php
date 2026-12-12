@@ -1,8 +1,8 @@
 @extends('layouts.app')
 
-@section('title', 'All Online Courses - Learn In-Demand Tech, Business & Creative Skills | Digital Class')
-@section('meta_description', 'Explore 1,084 authentic online courses on Digital Class. Learn Web Development, Python, Digital Marketing, Shopify, Graphic Design, Spoken English, and Competitive Exam prep with verified certifications.')
-@section('meta_keywords', 'online courses India, learn coding online, digital marketing course, shopify sales machine, python programming, certification courses, edtech marketplace')
+@section('title', 'Best Online Courses in India — Python, Web Development, Digital Marketing, Tally & Coding | Digital Class')
+@section('meta_description', 'Enroll in 1,000+ job-ready online courses on Digital Class India. Master Python, Data Science, Full Stack Web Development, Digital Marketing, SEO, Tally Prime with GST, Graphic Design, Spoken English, and competitive exams with expert instructors.')
+@section('meta_keywords', 'best online courses India, certified online courses, learn Python online, data science full course, digital marketing course with placement, web development course, tally prime gst course, spoken english online classes, graphic design course, coding courses for beginners, digital class courses')
 
 @section('styles')
 <style>
@@ -525,8 +525,8 @@
         <div class="row align-items-center">
             <div class="col-lg-7 col-xl-8 mb-3 mb-lg-0">
                 <h1 class="courses-hero-title mb-2">Courses for you</h1>
-                <p class="text-muted small mb-3" style="max-width: 620px;">
-                    Explore 1,084 authentic courses taught by expert educators with verified certificates and hands-on projects.
+                <p class="text-muted small mb-3" style="max-width: 660px;">
+                    Explore 1,084+ authentic online and instructor-led courses in Python, Data Science, Digital Marketing, Full Stack Web Development, Tally, Graphic Design, and Spoken English &mdash; complete with structured curriculum and hands-on projects.
                 </p>
 
                 <!-- Dual Search Box -->

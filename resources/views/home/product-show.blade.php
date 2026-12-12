@@ -1,11 +1,13 @@
 @extends('layouts.app')
 
-@section('title', ($product->title ?? 'Product Details') . ' - Digital Class')
+@section('title', ($product->title ?? 'Product Details') . ' — Best Price, Specs & Verified Seller | Digital Class')
+@section('meta_description', Str::limit(strip_tags(($product->description ?? '') ?: ($product->title . ' by ' . ($brand ?? 'Digital Class') . ' on Digital Class India. Best price ₹' . number_format((float)$product->price) . ', GST invoice & verified seller.')), 160))
+@section('meta_keywords', $product->title . ', ' . ($product->category ?? 'Educational Products') . ', ' . ($brand ?? 'Digital Class') . ', buy ' . $product->title . ' online India, best price, GST invoice, Digital Class marketplace')
 
 @section('styles')
 <!-- SEO Meta Tags -->
-<meta name="description" content="{{ Str::limit(strip_tags($product->description ?? ($product->title . ' available on Digital Class Marketplace with verified seller assurance.')), 160) }}">
-<meta name="keywords" content="{{ $product->category ?? 'Laptops' }}, {{ $product->title }}, online shopping, digital class, laptop for students, best price">
+<meta name="description" content="{{ Str::limit(strip_tags(($product->description ?? '') ?: ($product->title . ' by ' . ($brand ?? 'Digital Class') . ' available online on Digital Class India. Best price ₹' . number_format((float)$product->price) . ', verified seller, GST invoice & fast shipping.')), 160) }}">
+<meta name="keywords" content="{{ $product->title }}, {{ $product->category ?? 'Educational Products' }}, {{ $brand ?? 'Digital Class' }}, buy {{ $product->title }} online India, best price, GST invoice, Digital Class marketplace">
 <link rel="canonical" href="{{ url()->current() }}">
 
 <!-- Open Graph SEO -->

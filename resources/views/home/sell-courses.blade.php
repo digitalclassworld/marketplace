@@ -1,11 +1,11 @@
 @extends('layouts.app')
 
-@section('title', 'Online Course Selling Platform — Sell Courses Online in India | Digital Class')
-@section('meta_description', 'India\'s premier online course selling platform for tutors, educators, and institutes. Sell video courses, notes, and test series with 0% upfront fees, automated certificates, and instant UPI payouts.')
-@section('meta_keywords', 'online course selling platform, sell courses online India, best course selling website, platform to sell courses, sell video courses online, teach online India, edtech seller marketplace')
+@section('title', 'Online Course Selling Platform — Sell Courses Online in India with 0% Fees | Digital Class')
+@section('meta_description', 'Launch and sell online courses in India on Digital Class. Host video classes, mock test series, PDF notes, and digital products with 0% listing fee, automated student leads, and instant UPI/bank payouts.')
+@section('meta_keywords', 'online course selling platform India, sell courses online, best course selling website India, platform for teachers and coaching institutes, sell video lectures notes online, edtech creator marketplace, Digital Class seller')
 @section('canonical_url', url('/online-course-selling-platform'))
-@section('og_title', 'Online Course Selling Platform — Sell Courses Online with Digital Class')
-@section('og_description', 'Launch your online teaching academy in 5 minutes. 0% listing fee, DRM-protected video hosting, student inquiries & direct bank payouts.')
+@section('og_title', 'Online Course Selling Platform — Teach & Sell Courses Online in India | Digital Class')
+@section('og_description', 'Launch your online teaching academy in 5 minutes with 0% upfront fee, secure video course hosting, automated student inquiries & direct UPI payouts.')
 
 @push('schema')
 <script type="application/ld+json">

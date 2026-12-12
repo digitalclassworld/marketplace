@@ -1,8 +1,9 @@
 @extends('layouts.app')
 
-@section('title', ($tutor->name ?: 'Instructor') . ' - Courses & Profile | Digital Class')
+@section('title', ($tutor->name ?: 'Instructor') . ' — Expert Trainer, Courses & Reviews | Digital Class')
 
-@section('meta_description', Str::limit(strip_tags($tutor->about_self ?: ($tutor->name . ' online courses and professional training on Digital Class.')), 160))
+@section('meta_description', Str::limit(strip_tags($tutor->about_self ?: ('Learn with ' . ($tutor->name ?: 'Expert Educator') . ' on Digital Class. Explore online courses, live batch schedules, expertise in ' . ($tutor->expert_in ?? 'skill development') . ', student reviews & direct mentorship.')), 160))
+@section('meta_keywords', ($tutor->name ?: 'Instructor') . ', ' . ($tutor->expert_in ?? 'Online Trainer') . ', online courses, educator profile, mentorship, Digital Class tutor')
 
 @section('styles')
 <style>

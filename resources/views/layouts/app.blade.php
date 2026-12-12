@@ -4,9 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Digital Class - India\'s Leading Educational Marketplace & Coaching Directory')</title>
-    <meta name="description" content="@yield('meta_description', 'Digital Class is India\'s premier educational marketplace. Explore 11,000+ verified coaching institutes, enroll in certified online courses, hire freelance experts, and access premium study materials.')">
-    <meta name="keywords" content="@yield('meta_keywords', 'online courses India, coaching institutes directory, computer classes, spoken english institute, freelance services, educational products, learn online, digital class marketplace')">
+    <title>@yield('title', 'Digital Class — India\'s #1 Educational Marketplace, Courses, Coaching Institutes & Services')</title>
+    <meta name="description" content="@yield('meta_description', 'Digital Class (Digital Class Educational World) is India\'s #1 educational marketplace & local directory. Join 1,000+ certified online courses, compare 50,000+ coaching institutes & computer classes near you, hire verified agencies, and shop study tech.')">
+    <meta name="keywords" content="@yield('meta_keywords', 'Digital Class, Digital Class Educational World, online courses India, best coaching institutes near me, computer classes, digital marketing course, python course, web development, tally prime, spoken english, freelance services India, educational laptops, local business directory India')">
     <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
     <meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet">
     <meta name="bingbot" content="noindex, nofollow, noarchive, nosnippet">
@@ -15,8 +15,8 @@
     <!-- Open Graph / Facebook / WhatsApp -->
     <meta property="og:site_name" content="Digital Class">
     <meta property="og:type" content="@yield('og_type', 'website')">
-    <meta property="og:title" content="@yield('og_title', View::yieldContent('title', 'Digital Class - Educational Marketplace & Coaching Directory'))">
-    <meta property="og:description" content="@yield('og_description', View::yieldContent('meta_description', 'Explore 11,000+ verified coaching institutes, online courses, and freelance services on Digital Class.'))">
+    <meta property="og:title" content="@yield('og_title', View::yieldContent('title', 'Digital Class — India\'s #1 Educational Marketplace & Coaching Directory'))">
+    <meta property="og:description" content="@yield('og_description', View::yieldContent('meta_description', 'Learn certified online courses, discover verified coaching institutes near you, hire top service agencies, and shop study laptops on Digital Class India.'))">
     <meta property="og:url" content="@yield('canonical_url', url()->current())">
     <meta property="og:image" content="@yield('og_image', asset('images/digital-class-banner.jpg'))">
     <meta property="og:locale" content="en_IN">
@@ -24,8 +24,8 @@
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:site" content="@DigitalClassWorld">
-    <meta name="twitter:title" content="@yield('og_title', View::yieldContent('title', 'Digital Class - Educational Marketplace'))">
-    <meta name="twitter:description" content="@yield('og_description', View::yieldContent('meta_description', 'Explore verified coaching institutes, courses, and services on Digital Class.'))">
+    <meta name="twitter:title" content="@yield('og_title', View::yieldContent('title', 'Digital Class — India\'s #1 Educational Marketplace'))">
+    <meta name="twitter:description" content="@yield('og_description', View::yieldContent('meta_description', 'Explore verified coaching institutes, certified online courses, freelance services, and educational products on Digital Class India.'))">
     <meta name="twitter:image" content="@yield('og_image', asset('images/digital-class-banner.jpg'))">
 
     <!-- Geo Metadata for India -->
@@ -1175,7 +1175,7 @@
                         <h4 class="visually-hidden">Digital Class</h4>
                     </div>
                     <p class="small text-secondary mb-3" style="line-height: 1.6;">
-                        Digital Class Marketplace &mdash; <strong>Learn. Hire. Buy. Discover.</strong> India's leading multi-vendor educational and local business ecosystem connecting students, clients, shoppers, and verified businesses in one trusted platform.
+                        Digital Class Marketplace &mdash; <strong>Learn. Hire. Buy. Discover.</strong> India's #1 educational marketplace and verified local business directory connecting learners, coaching institutes, skilled freelancers, software agencies, and educational sellers in one trusted ecosystem.
                     </p>
                     
                     <!-- Social Media Links -->

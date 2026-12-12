@@ -1,6 +1,8 @@
 @extends('layouts.app')
 
-@section('title', 'Products - Digital Class Educational World')
+@section('title', 'Shop Laptops, Educational Software, Study Materials & Institute Tech | Digital Class Products')
+@section('meta_description', 'Buy genuine student & business laptops, educational software licenses, study books, smart classroom projectors, printers & institute equipment at best prices in India with GST invoice on Digital Class.')
+@section('meta_keywords', 'student laptops India, educational software licenses, study materials books, classroom projector printer, coding books, coaching institute hardware, bulk order school supplies, buy electronics online India, Digital Class products')
 
 @section('styles')
 <style>
@@ -523,7 +525,7 @@
                 <div class="hero-tag-badge">EDUCATION &amp; BUSINESS PRODUCTS</div>
                 <h1 class="hero-title-main">Everything You Need<br>to Learn, Teach &amp; Grow</h1>
                 <p class="hero-subtitle-text">
-                    Laptops, accessories, software, books, classroom equipment, office essentials and more &mdash; from trusted sellers.
+                    Shop genuine laptops for students &amp; creators, educational software licenses, study bundles, books, smart classroom projectors, printers, and coaching institute essentials with GST billing &amp; fast shipping across India.
                 </p>
 
                 <!-- 4 Trust Badges Pills -->

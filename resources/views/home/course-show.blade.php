@@ -1,20 +1,20 @@
 @extends('layouts.app')
 
-@section('title', ($course->title ?? 'Digital Marketing Complete Course 2026') . ' - Digital Class')
-@section('meta_description', \Illuminate\Support\Str::limit(strip_tags($course->meta_description ?? ($course->short_description ?: 'Learn ' . $course->title . ' with step by step practical training, live projects and industry certification.')), 160))
-@section('meta_keywords', $course->meta_keywords ?? ($course->category . ', ' . $course->title . ', online courses, certification, digital class'))
+@section('title', ($course->title ?? 'Digital Marketing Complete Course 2026') . ' — Fees, Syllabus & Online Training | Digital Class')
+@section('meta_description', \Illuminate\Support\Str::limit(strip_tags($course->meta_description ?? ($course->short_description ?: 'Join ' . $course->title . ' on Digital Class. Practical step-by-step curriculum, live projects, expert mentorship, batch details & instant enrollment in India.')), 160))
+@section('meta_keywords', $course->meta_keywords ?? ($course->title . ', ' . ($course->category ?? 'Online Course') . ', ' . ($course->title . ' fees syllabus') . ', best online training India, practical classes, Digital Class'))
 @section('og_image', $course->thumbnail)
 @section('og_type', 'article')
 
 @section('styles')
 <!-- SEO Meta Tags -->
-<meta name="description" content="{{ $course->meta_description ?? ($course->short_description ?: 'Learn ' . $course->title . ' with step by step practical training, live projects and industry certification.') }}">
-<meta name="keywords" content="{{ $course->meta_keywords ?? ($course->category . ', ' . $course->title . ', online courses, certification, digital class') }}">
+<meta name="description" content="{{ \Illuminate\Support\Str::limit(strip_tags($course->meta_description ?? ($course->short_description ?: 'Join ' . $course->title . ' on Digital Class. Practical curriculum, real projects, expert mentorship & instant access.')), 160) }}">
+<meta name="keywords" content="{{ $course->meta_keywords ?? ($course->title . ', ' . ($course->category ?? 'Course') . ', syllabus, online course India, practical training, Digital Class') }}">
 <link rel="canonical" href="{{ url()->current() }}">
 
 <!-- Open Graph SEO -->
-<meta property="og:title" content="{{ $course->title }} - Digital Class">
-<meta property="og:description" content="{{ $course->short_description ?: 'Master in-demand skills with practical training and certified credentials.' }}">
+<meta property="og:title" content="{{ $course->title }} — Online Course & Syllabus | Digital Class">
+<meta property="og:description" content="{{ \Illuminate\Support\Str::limit(strip_tags($course->short_description ?: 'Master ' . $course->title . ' with step-by-step practical training, projects, and expert instructor guidance on Digital Class.'), 160) }}">
 <meta property="og:image" content="{{ $course->thumbnail }}">
 <meta property="og:url" content="{{ url()->current() }}">
 <meta property="og:type" content="article">

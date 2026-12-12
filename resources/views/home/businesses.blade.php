@@ -1,6 +1,8 @@
 @extends('layouts.app')
 
-@section('title', 'Discover Trusted Businesses & Institutes Near You - Digital Class')
+@section('title', (!empty($selectedCategory) && $selectedCategory !== 'All Businesses' ? $selectedCategory : 'Trusted Coaching Institutes, Training Centers & Local Businesses') . (!empty($selectedCity) && !in_array($selectedCity, ['All Locations', 'all']) ? ' in ' . $selectedCity : ' Near You') . ' - Digital Class')
+@section('meta_description', 'Discover verified ' . (!empty($selectedCategory) && $selectedCategory !== 'All Businesses' ? strtolower($selectedCategory) . ', ' : '') . 'coaching institutes, computer classes, schools, gyms, repair centers & local businesses' . (!empty($selectedCity) && !in_array($selectedCity, ['All Locations', 'all']) ? ' in ' . $selectedCity : ' across India') . '. Compare fees, courses, reviews & direct contact on Digital Class.')
+@section('meta_keywords', 'local business directory India, coaching institutes near me, computer classes, training institutes, schools, fitness centers, verified businesses' . (!empty($selectedCity) && !in_array($selectedCity, ['All Locations', 'all']) ? ', businesses in ' . $selectedCity . ', coaching in ' . $selectedCity : '') . (!empty($selectedCategory) && $selectedCategory !== 'All Businesses' ? ', ' . $selectedCategory : '') . ', Digital Class directory')
 
 @section('styles')
 <style>
@@ -597,7 +599,7 @@
                 </h1>
                 
                 <p class="hero-subtitle">
-                    Find schools, coaching institutes, training centers, shops, service centers and verified businesses &mdash; all in one place.
+                    Find top-rated schools, coaching institutes, computer training centers, spoken English academies, tuition classes, service shops, and verified local businesses across India &mdash; compare fees, reviews, and connect directly.
                 </p>
 
                 <!-- Search Box -->

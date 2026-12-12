@@ -1,6 +1,8 @@
 @extends('layouts.app')
 
-@section('title', 'Services - Hire Verified Experts & Agencies | Digital Class Marketplace')
+@section('title', 'Hire Verified IT, Web Design, Marketing & Business Services in India | Digital Class')
+@section('meta_description', 'Hire verified freelancers and digital agencies on Digital Class India. Website development, mobile apps, SEO, social media marketing, graphic & logo design, video editing, GST accounting & ERP services with milestone protection.')
+@section('meta_keywords', 'hire freelance experts India, website development agency, mobile app development India, digital marketing agency, seo services, logo graphic design, social media marketing, institute website design, accounting gst services, Digital Class services')
 
 @section('styles')
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1256,7 +1258,7 @@
                 <span class="hero-eyebrow"><i class="fa-solid fa-sparkles text-info"></i> Professional Services</span>
                 <h1 class="hero-heading">Get Expert Services<br><span class="gradient-text">For Your Growth</span></h1>
                 <p class="hero-subheading">
-                    Hire verified professionals, freelancers and agencies for websites, marketing, design, software, content, accounting and more.
+                    Hire verified IT professionals, freelancers, and digital agencies for website development, mobile apps, SEO, social media marketing, logo &amp; graphic design, ERP software, content writing, and GST accounting across India.
                 </p>
 
                 <!-- Search Box -->

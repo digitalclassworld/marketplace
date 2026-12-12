@@ -1,6 +1,10 @@
 @extends('layouts.app')
 
 @section('title', 'Digital Class Marketplace - Learn. Hire. Buy. Discover. All in One Place.')
+@section('meta_description', 'Digital Class Marketplace: India\'s #1 platform to learn certified online courses (Python, Web Development, Digital Marketing, Tally), find top coaching institutes near you, hire verified IT & marketing agencies, and shop student laptops & study gear.')
+@section('meta_keywords', 'Digital Class, Digital Class Marketplace, online courses India, coaching institutes near me, computer training center, digital marketing course, python course, full stack web development, tally gst course, hire website developer, student laptops India')
+@section('og_title', 'Digital Class Marketplace — Online Courses, Coaching Institutes, Services & Products in India')
+@section('og_description', 'Learn job-ready skills with verified courses, compare 50,000+ local coaching institutes, hire top freelancers, and buy genuine study tech on Digital Class.')
 
 @section('styles')
 <style>
@@ -1246,7 +1250,7 @@
                 </h1>
 
                 <p class="hero-main-sub">
-                    Courses, professional services, products and trusted businesses &mdash; everything you need to grow your skills, business and career.
+                    Explore top-rated online courses, local coaching institutes, verified IT &amp; marketing services, laptops, software, and educational products &mdash; everything you need to learn, hire, buy, and grow on Digital Class India.
                 </p>
 
                 <!-- Unified Search Box -->

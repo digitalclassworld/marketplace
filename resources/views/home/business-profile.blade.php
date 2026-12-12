@@ -1,8 +1,9 @@
 @extends('layouts.app')
 
-@section('title', ($business->business_name ?? 'Institute') . ' - Courses, Fees & Admission')
+@section('title', ($business->business_name ?? 'Institute') . (!empty($business->city) ? ' in ' . $business->city : '') . ' - Courses, Fees, Reviews & Admission | Digital Class')
 
-@section('meta_description', Str::limit(strip_tags($business->description ?? ($business->business_name . ' coaching institute')), 160))
+@section('meta_description', Str::limit(strip_tags($business->description ?: ($business->business_name . ' — verified ' . ($business->category ?? 'coaching institute') . (!empty($business->city) ? ' in ' . $business->city : '') . '. Check courses offered, fee structure, student reviews, address, and direct admission inquiry on Digital Class.')), 160))
+@section('meta_keywords', ($business->business_name ?? 'Institute') . ', ' . ($business->category ?? 'Coaching Institute') . (!empty($business->city) ? ', coaching in ' . $business->city . ', ' . ($business->business_name ?? '') . ' ' . $business->city : '') . ', fees, courses, contact number, reviews, Digital Class')
 
 @section('styles')
 <style>

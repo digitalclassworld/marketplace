@@ -1,6 +1,8 @@
 @extends('layouts.app')
 
-@section('title', 'Blog & Knowledge Hub - Digital Class Educational World')
+@section('title', 'Blog & Knowledge Hub — Courses, Career Guides, EdTech & Business Insights | Digital Class')
+@section('meta_description', 'Read expert guides on AI tools, online courses, coaching institute ERP, digital marketing careers, computer classes, and business growth strategies at the Digital Class Knowledge Hub.')
+@section('meta_keywords', 'Digital Class Knowledge Hub, education blog India, online learning guides, digital marketing career guide, coaching institute growth tips, top AI tools for students, edtech blog India')
 
 @section('content')
 <div class="bg-light py-4 border-bottom">
@@ -14,7 +16,7 @@
                     </ol>
                 </nav>
                 <h1 class="h3 fw-bold text-dark mb-1">Digital Class Knowledge Hub</h1>
-                <p class="text-muted mb-0 small">Latest trends, guides, career insights, and digital strategies for students, educators & entrepreneurs.</p>
+                <p class="text-muted mb-0 small">Expert guides, career roadmaps, AI productivity tools, coaching institute strategies, and digital business insights for learners, teachers &amp; entrepreneurs in India.</p>
             </div>
             <div class="col-lg-4 mt-3 mt-lg-0 text-lg-end">
                 <form action="{{ route('blog.index') }}" method="GET" class="d-flex gap-2">

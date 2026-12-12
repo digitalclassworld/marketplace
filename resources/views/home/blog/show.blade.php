@@ -1,6 +1,8 @@
 @extends('layouts.app')
 
-@section('title', $post->meta_title ?: $post->title . ' - Digital Class')
+@section('title', ($post->meta_title ?: $post->title) . ' - Digital Class')
+@section('meta_description', \Illuminate\Support\Str::limit(strip_tags($post->meta_description ?: ($post->excerpt ?: $post->content)), 160))
+@section('meta_keywords', $post->meta_keywords ?: ($post->title . ', ' . ($post->category ?? 'Education') . ', Digital Class Knowledge Hub, learning guide India'))
 
 @section('content')
 <div class="bg-light py-3 border-bottom">
