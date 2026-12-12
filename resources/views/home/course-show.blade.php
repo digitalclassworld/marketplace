@@ -1098,15 +1098,9 @@
                                     <span><i class="fa-regular fa-clock text-primary me-2" style="width: 16px;"></i>Duration</span>
                                     <span class="fw-semibold text-secondary">{{ $courseMonthTime }}</span>
                                 </div>
-                                <div class="d-flex align-items-center justify-content-between mb-1.5 text-dark" style="font-size: 0.76rem;">
+                                <div class="d-flex align-items-center justify-content-between text-dark" style="font-size: 0.76rem;">
                                     <span><i class="fa-solid fa-mobile-screen-button text-primary me-2" style="width: 16px;"></i>Access</span>
                                     <span class="fw-semibold text-secondary">Full Lifetime</span>
-                                </div>
-                                <div class="d-flex align-items-center justify-content-between text-dark" style="font-size: 0.76rem;">
-                                    <span><i class="fa-solid fa-award text-warning me-2" style="width: 16px;"></i>Certificate ({{ $incCertificate }})</span>
-                                    <a href="{{ route('course.certificate', $course->slug ?? 'digital-marketing-complete-course-2026') }}" target="_blank" class="text-primary text-decoration-none fw-semibold" style="font-size: 0.72rem;">
-                                        View PDF &rarr;
-                                    </a>
                                 </div>
                             </div>
                         </div>

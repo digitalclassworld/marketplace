@@ -127,6 +127,8 @@ class CoursesDirectoryTest extends TestCase
         $response->assertSee('Student Reviews');
         $response->assertSee('schema.org', false);
         $response->assertSee('og:title', false);
+        $response->assertDontSee('View PDF');
+        $response->assertDontSee(route('course.certificate', 'digital-marketing-complete-course-2026'));
     }
 
     public function test_course_detail_page_returns_404_for_non_existent_course(): void
@@ -293,7 +295,7 @@ class CoursesDirectoryTest extends TestCase
         $urls = ['/', '/courses', '/products', '/services', '/checkout'];
 
         foreach ($urls as $url) {
-            $res = $this->get($url);
+            $res = $this->followingRedirects()->get($url);
             $res->assertHeader('X-Robots-Tag', 'noindex, nofollow');
             $res->assertSee('meta name="robots" content="noindex, nofollow, noarchive, nosnippet"', false);
             $res->assertSee('meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet"', false);
