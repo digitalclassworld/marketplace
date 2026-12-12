@@ -107,7 +107,13 @@
         margin-top: 2px;
     }
 
-    /* 2-Column Form Card (Left: Steps Sidebar, Right: Active Pane) */
+    /* 2-Column Wizard + Live Preview Layout */
+    .course-wizard-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 370px;
+        gap: 1.5rem;
+        align-items: start;
+    }
     .course-form-card {
         background: #ffffff;
         border: 1px solid #e2e8f0;
@@ -115,77 +121,46 @@
         overflow: hidden;
         box-shadow: 0 4px 16px rgba(0, 0, 0, 0.03);
     }
-    .course-form-grid {
-        display: grid;
-        grid-template-columns: 270px 1fr;
-        min-height: 600px;
-    }
-    .course-steps-sidebar {
-        background: #f8fafc;
-        border-right: 1px solid #e2e8f0;
-        padding: 1.5rem 1.25rem;
-    }
-    .steps-sidebar-heading {
-        font-size: 0.95rem;
-        font-weight: 800;
-        color: #0f172a;
-        margin-bottom: 1.25rem;
-        padding-bottom: 0.75rem;
-        border-bottom: 1px solid #e2e8f0;
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-    }
-    .sidebar-step-btn {
-        width: 100%;
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
-        padding: 0.75rem 0.9rem;
-        border-radius: 10px;
-        border: 1px solid transparent;
-        background: transparent;
-        color: #475569;
-        font-weight: 600;
-        font-size: 0.85rem;
-        text-align: left;
-        margin-bottom: 0.5rem;
+    .milestone-step-card[onclick] {
         cursor: pointer;
-        transition: all 0.2s ease;
     }
-    .sidebar-step-btn:hover {
-        background: #f1f5f9;
-        color: #0f172a;
+    .milestone-step-card[onclick]:hover {
+        border-color: #93c5fd;
+        transform: translateY(-1px);
     }
-    .sidebar-step-btn.active {
-        background: #eff6ff;
-        border-color: #bfdbfe;
-        color: #0066ff;
-        font-weight: 700;
+    .course-preview-sticky {
+        position: sticky;
+        top: 86px;
     }
-    .sidebar-step-btn.completed {
-        color: #059669;
+    .live-preview-shell {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        padding: 1.15rem;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.03);
     }
-    .sidebar-step-num {
-        width: 26px;
-        height: 26px;
-        border-radius: 50%;
-        background: #e2e8f0;
-        color: #475569;
+    .live-preview-header {
         display: flex;
         align-items: center;
-        justify-content: center;
-        font-size: 0.78rem;
+        justify-content: space-between;
+        margin-bottom: 0.9rem;
+    }
+    .live-preview-heading {
+        font-size: 0.86rem;
         font-weight: 800;
-        flex-shrink: 0;
+        color: #0f172a;
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
     }
-    .sidebar-step-btn.active .sidebar-step-num {
-        background: #0066ff;
-        color: #ffffff;
-    }
-    .sidebar-step-btn.completed .sidebar-step-num {
-        background: #10b981;
-        color: #ffffff;
+    .live-preview-badge {
+        font-size: 0.65rem;
+        font-weight: 800;
+        letter-spacing: 0.4px;
+        background: #dcfce7;
+        color: #15803d;
+        padding: 0.2rem 0.5rem;
+        border-radius: 999px;
     }
 
     /* Right Form Content Pane */
@@ -484,12 +459,11 @@
         .milestone-steps-row {
             grid-template-columns: 1fr;
         }
-        .course-form-grid {
+        .course-wizard-layout {
             grid-template-columns: 1fr;
         }
-        .course-steps-sidebar {
-            border-right: none;
-            border-bottom: 1px solid #e2e8f0;
+        .course-preview-sticky {
+            position: static;
         }
     }
 </style>
@@ -655,7 +629,7 @@
         </div>
 
         <!-- 2. Basic Information -->
-        <div class="milestone-step-card active" id="milestone-step-1">
+        <div class="milestone-step-card active" id="milestone-step-1" onclick="goToStep(1)">
             <div class="milestone-badge">2</div>
             <div>
                 <div class="milestone-title">2. Basic Information</div>
@@ -664,7 +638,7 @@
         </div>
 
         <!-- 3. Upload Content -->
-        <div class="milestone-step-card" id="milestone-step-2">
+        <div class="milestone-step-card" id="milestone-step-2" onclick="goToStep(2)">
             <div class="milestone-badge">3</div>
             <div>
                 <div class="milestone-title">3. Upload Content</div>
@@ -673,7 +647,7 @@
         </div>
 
         <!-- 4. Pricing & Publish -->
-        <div class="milestone-step-card" id="milestone-step-3">
+        <div class="milestone-step-card" id="milestone-step-3" onclick="goToStep(3)">
             <div class="milestone-badge">4</div>
             <div>
                 <div class="milestone-title">4. Pricing & Publish</div>
@@ -682,7 +656,7 @@
         </div>
 
         <!-- 5. Preview & Publish -->
-        <div class="milestone-step-card" id="milestone-step-4">
+        <div class="milestone-step-card" id="milestone-step-4" onclick="goToStep(4)">
             <div class="milestone-badge">5</div>
             <div>
                 <div class="milestone-title">5. Preview & Publish</div>
@@ -708,38 +682,9 @@
         @csrf
         <input type="hidden" name="listing_mode" id="inputListingMode" value="{{ $initialMode }}">
 
-        <div class="course-form-card">
-            <div class="course-form-grid">
-
-                <!-- Left Sidebar: 4 Form Steps -->
-                <div class="course-steps-sidebar">
-                    <div class="steps-sidebar-heading">
-                        <i class="fa-solid fa-layer-group text-primary"></i>
-                        <span>Add New Course</span>
-                    </div>
-
-                    <button type="button" class="sidebar-step-btn active" id="step-nav-1" onclick="goToStep(1)">
-                        <span class="sidebar-step-num">1</span>
-                        <span>Basic Information</span>
-                    </button>
-
-                    <button type="button" class="sidebar-step-btn" id="step-nav-2" onclick="goToStep(2)">
-                        <span class="sidebar-step-num">2</span>
-                        <span>Course Content</span>
-                    </button>
-
-                    <button type="button" class="sidebar-step-btn" id="step-nav-3" onclick="goToStep(3)">
-                        <span class="sidebar-step-num">3</span>
-                        <span>Pricing & Access</span>
-                    </button>
-
-                    <button type="button" class="sidebar-step-btn" id="step-nav-4" onclick="goToStep(4)">
-                        <span class="sidebar-step-num">4</span>
-                        <span>Preview & Publish</span>
-                    </button>
-                </div>
-
-                <!-- Right Form Content Area -->
+        <div class="course-wizard-layout">
+            <!-- Left Column: Active Step Form -->
+            <div class="course-form-card">
                 <div class="course-form-content">
 
                     <!-- ========================================== -->
@@ -1082,76 +1027,35 @@
                     <!-- ========================================== -->
                     <div class="step-pane d-none" id="step-pane-4">
                         <h2 class="pane-header-title">Preview & Publish</h2>
-                        <p class="pane-header-sub">Final review karke publish kare</p>
+                        <p class="pane-header-sub">Verify your course details in the live marketplace preview on the right before publishing</p>
 
-                        <div class="row g-4 align-items-start">
-                            <!-- Left: Live Udemy-style Course Card -->
-                            <div class="col-lg-5 col-md-6">
-                                <div class="course-preview-box">
-                                    <div class="preview-thumb-wrap">
-                                        <img src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=500&auto=format&fit=crop&q=80" id="previewImg" alt="Course Thumbnail">
-                                        <button type="button" class="preview-heart-btn" title="Wishlist">
-                                            <i class="fa-solid fa-heart"></i>
-                                        </button>
-                                    </div>
-                                    <div class="preview-body">
-                                        <div class="preview-title" id="previewTitle">Complete Digital Marketing Course</div>
-                                        <div class="preview-desc" id="previewDesc">Learn digital marketing from basics to advanced with practical examples.</div>
-                                        <div class="preview-rating-row">
-                                            <i class="fa-solid fa-star"></i>
-                                            <span class="fw-bold text-dark">4.8</span>
-                                            <span class="text-muted">(124 reviews) &bull; 1,240 students</span>
-                                        </div>
-                                        <div class="preview-price-row">
-                                            <span class="preview-curr-price" id="previewPrice">₹1,999</span>
-                                            <span class="preview-orig-price" id="previewOrigPrice">₹2,999</span>
-                                            <span class="preview-off-badge" id="previewOffBadge">33% OFF</span>
-                                        </div>
-                                    </div>
+                        <div class="border rounded-3 p-4 bg-light bg-opacity-50 mb-3">
+                            <h6 class="fw-bold text-dark mb-3">
+                                <i class="fa-solid fa-circle-check text-success me-1"></i> Final Submission Checklist
+                            </h6>
+                            <div class="d-flex flex-column gap-2 small">
+                                <div class="d-flex align-items-center justify-content-between py-1 border-bottom">
+                                    <span class="text-muted">Course Title</span>
+                                    <span class="fw-bold text-dark" id="confirmTitle">Complete Digital Marketing Course</span>
+                                </div>
+                                <div class="d-flex align-items-center justify-content-between py-1 border-bottom">
+                                    <span class="text-muted">Course Mode</span>
+                                    <span class="fw-bold text-primary" id="confirmMode">{{ $initialMode === 'list_and_sell' ? 'List & Sell' : 'Build & Sell' }}</span>
+                                </div>
+                                <div class="d-flex align-items-center justify-content-between py-1 border-bottom">
+                                    <span class="text-muted">Curriculum Content</span>
+                                    <span class="fw-bold text-dark" id="confirmCurriculum">3 Sections &bull; 8 Lectures</span>
+                                </div>
+                                <div class="d-flex align-items-center justify-content-between py-1">
+                                    <span class="text-muted">Final Selling Price</span>
+                                    <span class="fw-bold text-success" id="confirmPrice">₹1,999</span>
                                 </div>
                             </div>
+                        </div>
 
-                            <!-- Right: Course Specifications Summary Checklist -->
-                            <div class="col-lg-7 col-md-6">
-                                <div class="border rounded-3 p-3 bg-light bg-opacity-25">
-                                    <h6 class="fw-bold text-dark mb-3">
-                                        <i class="fa-solid fa-circle-check text-success me-1"></i> Course Specification Checklist
-                                    </h6>
-                                    <table class="table table-sm table-borderless small mb-0">
-                                        <tbody>
-                                            <tr>
-                                                <td class="text-muted" style="width: 140px;">Category:</td>
-                                                <td class="fw-bold text-dark" id="summaryCategory">Digital Marketing</td>
-                                            </tr>
-                                            <tr>
-                                                <td class="text-muted">Language:</td>
-                                                <td class="fw-bold text-dark" id="summaryLanguage">Hindi</td>
-                                            </tr>
-                                            <tr>
-                                                <td class="text-muted">Level:</td>
-                                                <td class="fw-bold text-dark" id="summaryLevel">Beginner</td>
-                                            </tr>
-                                            <tr>
-                                                <td class="text-muted">Access:</td>
-                                                <td class="fw-bold text-dark" id="summaryAccess">Lifetime Access</td>
-                                            </tr>
-                                            <tr>
-                                                <td class="text-muted">Certificate:</td>
-                                                <td class="fw-bold text-success" id="summaryCert">Included</td>
-                                            </tr>
-                                            <tr>
-                                                <td class="text-muted">Discussion/Q&A:</td>
-                                                <td class="fw-bold text-primary" id="summaryQa">Enabled</td>
-                                            </tr>
-                                        </tbody>
-                                    </table>
-                                </div>
-
-                                <div class="alert alert-info py-2 px-3 small rounded-3 mt-3 mb-0">
-                                    <i class="fa-solid fa-info-circle me-1"></i>
-                                    Your course will be immediately published and visible in your seller catalog.
-                                </div>
-                            </div>
+                        <div class="alert alert-info py-2.5 px-3 small rounded-3 mb-0">
+                            <i class="fa-solid fa-info-circle me-1"></i>
+                            Review your live marketplace card and specifications on the right panel. When ready, click <strong>Publish Course</strong> below.
                         </div>
 
                         <div class="wizard-actions-bar">
@@ -1164,6 +1068,91 @@
                         </div>
                     </div>
 
+                </div>
+            </div>
+
+            <!-- Right Column: Persistent Sticky Live Preview -->
+            <div class="course-preview-sticky">
+                <div class="live-preview-shell">
+                    <div class="live-preview-header">
+                        <div class="live-preview-heading">
+                            <i class="fa-solid fa-eye text-primary"></i>
+                            <span>Live Course Preview</span>
+                        </div>
+                        <span class="live-preview-badge">REAL-TIME</span>
+                    </div>
+
+                    <div class="course-preview-box mb-3" style="max-width: 100%;">
+                        <div class="preview-thumb-wrap">
+                            <img src="https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=500&auto=format&fit=crop&q=80" id="previewImg" alt="Course Thumbnail">
+                            <span class="badge position-absolute top-0 start-0 m-2 px-2 py-1 fw-bold" id="previewModePill" style="background: rgba(15, 23, 42, 0.85); color: #ffffff; font-size: 0.68rem;">
+                                {{ $initialMode === 'list_and_sell' ? 'List & Sell' : 'Build & Sell' }}
+                            </span>
+                            <button type="button" class="preview-heart-btn" title="Wishlist">
+                                <i class="fa-solid fa-heart"></i>
+                            </button>
+                        </div>
+                        <div class="preview-body">
+                            <div class="d-flex flex-wrap align-items-center gap-1 mb-2">
+                                <span class="badge bg-primary-subtle text-primary rounded-pill px-2 py-1" style="font-size: 0.68rem;" id="previewCategoryBadge">Digital Marketing</span>
+                                <span class="badge bg-light text-dark border rounded-pill px-2 py-1" style="font-size: 0.68rem;" id="previewLevelBadge">Beginner</span>
+                            </div>
+                            <div class="preview-title" id="previewTitle">Complete Digital Marketing Course</div>
+                            <div class="preview-desc" id="previewDesc">Learn digital marketing from basics to advanced with practical examples.</div>
+                            <div class="small text-muted mb-2 d-flex align-items-center justify-content-between" style="font-size: 0.72rem;">
+                                <span><i class="fa-solid fa-layer-group me-1 text-primary"></i><span id="previewCurriculumCount">3 Sections &bull; 8 Lectures</span></span>
+                                <span><i class="fa-solid fa-globe me-1"></i><span id="previewLanguageBadge">Hindi</span></span>
+                            </div>
+                            <div class="preview-rating-row">
+                                <i class="fa-solid fa-star"></i>
+                                <span class="fw-bold text-dark">4.8</span>
+                                <span class="text-muted">(New Listing Preview)</span>
+                            </div>
+                            <div class="preview-price-row">
+                                <span class="preview-curr-price" id="previewPrice">₹1,999</span>
+                                <span class="preview-orig-price" id="previewOrigPrice">₹2,999</span>
+                                <span class="preview-off-badge" id="previewOffBadge">33% OFF</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="border rounded-3 p-3 bg-light bg-opacity-50">
+                        <h6 class="fw-bold text-dark mb-2 small">
+                            <i class="fa-solid fa-circle-check text-success me-1"></i> Course Specification Checklist
+                        </h6>
+                        <table class="table table-sm table-borderless small mb-0">
+                            <tbody>
+                                <tr>
+                                    <td class="text-muted" style="width: 118px;">Category:</td>
+                                    <td class="fw-bold text-dark text-end" id="summaryCategory">Digital Marketing</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Language:</td>
+                                    <td class="fw-bold text-dark text-end" id="summaryLanguage">Hindi</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Level:</td>
+                                    <td class="fw-bold text-dark text-end" id="summaryLevel">Beginner</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Access:</td>
+                                    <td class="fw-bold text-dark text-end" id="summaryAccess">Lifetime Access</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Curriculum:</td>
+                                    <td class="fw-bold text-dark text-end" id="summaryCurriculum">3 Sections, 8 Lectures</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Certificate:</td>
+                                    <td class="fw-bold text-success text-end" id="summaryCert">Included</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Discussion/Q&A:</td>
+                                    <td class="fw-bold text-primary text-end" id="summaryQa">Enabled</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>
@@ -1208,6 +1197,7 @@
         if (selectorStage) selectorStage.classList.add('d-none');
         if (wizardStage) wizardStage.classList.remove('d-none');
         goToStep(1);
+        updateLivePreview();
     }
 
     function backToCourseTypeSelector() {
@@ -1294,22 +1284,33 @@
     }
 
     function updateLivePreview() {
-        const title = document.getElementById('inputTitle')?.value || 'Complete Digital Marketing Course';
-        const desc = document.getElementById('inputShortDesc')?.value || 'Learn digital marketing from basics to advanced with practical examples.';
+        const title = document.getElementById('inputTitle')?.value?.trim() || 'Complete Digital Marketing Course';
+        const desc = document.getElementById('inputShortDesc')?.value?.trim() || 'Learn digital marketing from basics to advanced with practical examples.';
         const cat = document.getElementById('inputCategory')?.value || 'Digital Marketing';
         const lang = document.getElementById('inputLanguage')?.value || 'Hindi';
         const level = document.getElementById('inputLevel')?.value || 'Beginner';
         const access = document.getElementById('inputAccessType')?.value || 'Lifetime Access';
-        const thumbUrl = document.getElementById('inputThumbnailUrl')?.value;
+        const modeVal = document.getElementById('inputListingMode')?.value || 'build_and_sell';
+        const modeLabel = modeVal === 'list_and_sell' ? 'List & Sell' : 'Build & Sell';
+        const thumbUrl = document.getElementById('inputThumbnailUrl')?.value?.trim();
         const isFree = document.getElementById('priceRadioFree')?.checked;
         const price = parseFloat(document.getElementById('inputPrice')?.value) || 0;
         const discountPrice = parseFloat(document.getElementById('inputDiscountPrice')?.value) || 0;
         const cert = document.getElementById('checkCertificate')?.checked;
         const qa = document.getElementById('checkQa')?.checked;
 
+        const sections = document.querySelectorAll('#sectionsContainer .section-block').length;
+        const lectures = document.querySelectorAll('#sectionsContainer .lecture-item').length;
+        const curriculumText = sections + ' Section' + (sections === 1 ? '' : 's') + ' • ' + lectures + ' Lecture' + (lectures === 1 ? '' : 's');
+
         // Card update
         if (document.getElementById('previewTitle')) document.getElementById('previewTitle').textContent = title;
         if (document.getElementById('previewDesc')) document.getElementById('previewDesc').textContent = desc;
+        if (document.getElementById('previewModePill')) document.getElementById('previewModePill').textContent = isFree ? modeLabel + ' • FREE' : modeLabel;
+        if (document.getElementById('previewCategoryBadge')) document.getElementById('previewCategoryBadge').textContent = cat;
+        if (document.getElementById('previewLevelBadge')) document.getElementById('previewLevelBadge').textContent = level;
+        if (document.getElementById('previewLanguageBadge')) document.getElementById('previewLanguageBadge').textContent = lang;
+        if (document.getElementById('previewCurriculumCount')) document.getElementById('previewCurriculumCount').textContent = curriculumText;
         if (thumbUrl && document.getElementById('previewImg') && !document.getElementById('inputThumbnailFile')?.files?.length) {
             document.getElementById('previewImg').src = thumbUrl;
         }
@@ -1318,20 +1319,23 @@
         const origPriceEl = document.getElementById('previewOrigPrice');
         const offBadge = document.getElementById('previewOffBadge');
 
+        let displayFinalPrice = '₹' + price.toLocaleString('en-IN');
         if (isFree) {
             priceEl.textContent = 'FREE';
             origPriceEl.style.display = 'none';
             offBadge.style.display = 'none';
+            displayFinalPrice = 'FREE';
         } else {
             origPriceEl.style.display = 'inline';
             if (discountPrice > 0 && discountPrice < price) {
-                priceEl.textContent = '₹' + discountPrice.toLocaleString('en-IN');
+                displayFinalPrice = '₹' + discountPrice.toLocaleString('en-IN');
+                priceEl.textContent = displayFinalPrice;
                 origPriceEl.textContent = '₹' + price.toLocaleString('en-IN');
                 const offPercent = Math.round(((price - discountPrice) / price) * 100);
                 offBadge.textContent = offPercent + '% OFF';
                 offBadge.style.display = 'inline';
             } else {
-                priceEl.textContent = '₹' + price.toLocaleString('en-IN');
+                priceEl.textContent = displayFinalPrice;
                 origPriceEl.style.display = 'none';
                 offBadge.style.display = 'none';
             }
@@ -1342,8 +1346,15 @@
         if (document.getElementById('summaryLanguage')) document.getElementById('summaryLanguage').textContent = lang;
         if (document.getElementById('summaryLevel')) document.getElementById('summaryLevel').textContent = level;
         if (document.getElementById('summaryAccess')) document.getElementById('summaryAccess').textContent = access;
+        if (document.getElementById('summaryCurriculum')) document.getElementById('summaryCurriculum').textContent = sections + ' Sections, ' + lectures + ' Lectures';
         if (document.getElementById('summaryCert')) document.getElementById('summaryCert').textContent = cert ? 'Included' : 'None';
         if (document.getElementById('summaryQa')) document.getElementById('summaryQa').textContent = qa ? 'Enabled' : 'Disabled';
+
+        // Step 4 confirmation mirrors
+        if (document.getElementById('confirmTitle')) document.getElementById('confirmTitle').textContent = title;
+        if (document.getElementById('confirmMode')) document.getElementById('confirmMode').textContent = modeLabel;
+        if (document.getElementById('confirmCurriculum')) document.getElementById('confirmCurriculum').textContent = curriculumText;
+        if (document.getElementById('confirmPrice')) document.getElementById('confirmPrice').textContent = displayFinalPrice;
     }
 
     let sectionCount = 3;
@@ -1372,7 +1383,7 @@
                         </div>
                         <div class="d-flex align-items-center gap-3">
                             <span class="lecture-duration" contenteditable="true">10:00</span>
-                            <button type="button" class="btn btn-link text-muted p-0" onclick="this.closest('.lecture-item').remove()">
+                            <button type="button" class="btn btn-link text-muted p-0" onclick="this.closest('.lecture-item').remove(); updateLivePreview();">
                                 <i class="fa-solid fa-xmark"></i>
                             </button>
                         </div>
@@ -1386,11 +1397,13 @@
             </div>
         `;
         container.insertAdjacentHTML('beforeend', html);
+        updateLivePreview();
     }
 
     function removeSection(sectionId) {
         const el = document.getElementById(sectionId);
         if (el) el.remove();
+        updateLivePreview();
     }
 
     function addLectureToSection(lecturesId) {
@@ -1406,13 +1419,23 @@
                 </div>
                 <div class="d-flex align-items-center gap-3">
                     <span class="lecture-duration" contenteditable="true">10:00</span>
-                    <button type="button" class="btn btn-link text-muted p-0" onclick="this.closest('.lecture-item').remove()">
+                    <button type="button" class="btn btn-link text-muted p-0" onclick="this.closest('.lecture-item').remove(); updateLivePreview();">
                         <i class="fa-solid fa-xmark"></i>
                     </button>
                 </div>
             </div>
         `;
         list.insertAdjacentHTML('beforeend', html);
+        updateLivePreview();
     }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const form = document.getElementById('courseAddForm');
+        if (form) {
+            form.addEventListener('input', updateLivePreview);
+            form.addEventListener('change', updateLivePreview);
+        }
+        updateLivePreview();
+    });
 </script>
 @endsection

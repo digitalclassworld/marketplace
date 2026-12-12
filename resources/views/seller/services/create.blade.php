@@ -107,7 +107,13 @@
         margin-top: 2px;
     }
 
-    /* 2-Column Form Card */
+    /* 2-Column Wizard + Live Preview Layout */
+    .service-wizard-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 370px;
+        gap: 1.5rem;
+        align-items: start;
+    }
     .service-form-card {
         background: #ffffff;
         border: 1px solid #e2e8f0;
@@ -115,77 +121,46 @@
         overflow: hidden;
         box-shadow: 0 4px 16px rgba(0, 0, 0, 0.03);
     }
-    .service-form-grid {
-        display: grid;
-        grid-template-columns: 270px 1fr;
-        min-height: 600px;
-    }
-    .service-steps-sidebar {
-        background: #f8fafc;
-        border-right: 1px solid #e2e8f0;
-        padding: 1.5rem 1.25rem;
-    }
-    .steps-sidebar-heading {
-        font-size: 0.95rem;
-        font-weight: 800;
-        color: #0f172a;
-        margin-bottom: 1.25rem;
-        padding-bottom: 0.75rem;
-        border-bottom: 1px solid #e2e8f0;
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-    }
-    .sidebar-step-btn {
-        width: 100%;
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
-        padding: 0.75rem 0.9rem;
-        border-radius: 10px;
-        border: 1px solid transparent;
-        background: transparent;
-        color: #475569;
-        font-weight: 600;
-        font-size: 0.85rem;
-        text-align: left;
-        margin-bottom: 0.5rem;
+    .milestone-step-card[onclick] {
         cursor: pointer;
-        transition: all 0.2s ease;
     }
-    .sidebar-step-btn:hover {
-        background: #f1f5f9;
-        color: #0f172a;
+    .milestone-step-card[onclick]:hover {
+        border-color: #7dd3fc;
+        transform: translateY(-1px);
     }
-    .sidebar-step-btn.active {
-        background: #f0f9ff;
-        border-color: #bae6fd;
-        color: #0284c7;
-        font-weight: 700;
+    .service-preview-sticky {
+        position: sticky;
+        top: 86px;
     }
-    .sidebar-step-btn.completed {
-        color: #059669;
+    .live-preview-shell {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        padding: 1.15rem;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.03);
     }
-    .sidebar-step-num {
-        width: 26px;
-        height: 26px;
-        border-radius: 50%;
-        background: #e2e8f0;
-        color: #475569;
+    .live-preview-header {
         display: flex;
         align-items: center;
-        justify-content: center;
-        font-size: 0.78rem;
+        justify-content: space-between;
+        margin-bottom: 0.9rem;
+    }
+    .live-preview-heading {
+        font-size: 0.86rem;
         font-weight: 800;
-        flex-shrink: 0;
+        color: #0f172a;
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
     }
-    .sidebar-step-btn.active .sidebar-step-num {
-        background: #0284c7;
-        color: #ffffff;
-    }
-    .sidebar-step-btn.completed .sidebar-step-num {
-        background: #10b981;
-        color: #ffffff;
+    .live-preview-badge {
+        font-size: 0.65rem;
+        font-weight: 800;
+        letter-spacing: 0.4px;
+        background: #dcfce7;
+        color: #15803d;
+        padding: 0.2rem 0.5rem;
+        border-radius: 999px;
     }
 
     /* Right Form Content Pane */
@@ -357,12 +332,11 @@
         .milestone-steps-row {
             grid-template-columns: 1fr;
         }
-        .service-form-grid {
+        .service-wizard-layout {
             grid-template-columns: 1fr;
         }
-        .service-steps-sidebar {
-            border-right: none;
-            border-bottom: 1px solid #e2e8f0;
+        .service-preview-sticky {
+            position: static;
         }
     }
 </style>
@@ -372,14 +346,19 @@
 <div class="container-fluid px-0">
 
     <!-- Top Process Hero Banner -->
-    <div class="process-hero-banner">
-        <div class="process-hero-icon">
-            <i class="fa-solid fa-briefcase"></i>
+    <div class="process-hero-banner justify-content-between flex-wrap">
+        <div class="d-flex align-items-center gap-3">
+            <div class="process-hero-icon">
+                <i class="fa-solid fa-briefcase"></i>
+            </div>
+            <div>
+                <h1 class="process-hero-title">Service Add Process</h1>
+                <p class="process-hero-sub">Sell freelance, educational & institutional services</p>
+            </div>
         </div>
-        <div>
-            <h1 class="process-hero-title">Service Add Process</h1>
-            <p class="process-hero-sub">Sell freelance, educational & institutional services</p>
-        </div>
+        <a href="{{ route('seller.services.index') }}" class="btn btn-sm btn-light fw-semibold rounded-pill px-3">
+            <i class="fa-solid fa-arrow-left me-1"></i> Back to Services
+        </a>
     </div>
 
     <!-- 5-Stage Milestone Flow Bar -->
@@ -394,7 +373,7 @@
         </div>
 
         <!-- 2. Basic Information -->
-        <div class="milestone-step-card active" id="milestone-step-1">
+        <div class="milestone-step-card active" id="milestone-step-1" onclick="goToStep(1)">
             <div class="milestone-badge">2</div>
             <div>
                 <div class="milestone-title">2. Basic Information</div>
@@ -403,7 +382,7 @@
         </div>
 
         <!-- 3. Service Deliverables -->
-        <div class="milestone-step-card" id="milestone-step-2">
+        <div class="milestone-step-card" id="milestone-step-2" onclick="goToStep(2)">
             <div class="milestone-badge">3</div>
             <div>
                 <div class="milestone-title">3. Service Deliverables</div>
@@ -412,7 +391,7 @@
         </div>
 
         <!-- 4. Pricing & Packages -->
-        <div class="milestone-step-card" id="milestone-step-3">
+        <div class="milestone-step-card" id="milestone-step-3" onclick="goToStep(3)">
             <div class="milestone-badge">4</div>
             <div>
                 <div class="milestone-title">4. Pricing & Packages</div>
@@ -421,7 +400,7 @@
         </div>
 
         <!-- 5. Preview & Publish -->
-        <div class="milestone-step-card" id="milestone-step-4">
+        <div class="milestone-step-card" id="milestone-step-4" onclick="goToStep(4)">
             <div class="milestone-badge">5</div>
             <div>
                 <div class="milestone-title">5. Preview & Publish</div>
@@ -446,38 +425,9 @@
     <form action="{{ route('seller.services.store') }}" method="POST" id="serviceAddForm" enctype="multipart/form-data">
         @csrf
 
-        <div class="service-form-card">
-            <div class="service-form-grid">
-
-                <!-- Left Sidebar: 4 Form Steps -->
-                <div class="service-steps-sidebar">
-                    <div class="steps-sidebar-heading">
-                        <i class="fa-solid fa-layer-group text-primary"></i>
-                        <span>Add New Service</span>
-                    </div>
-
-                    <button type="button" class="sidebar-step-btn active" id="step-nav-1" onclick="goToStep(1)">
-                        <span class="sidebar-step-num">1</span>
-                        <span>Basic Information</span>
-                    </button>
-
-                    <button type="button" class="sidebar-step-btn" id="step-nav-2" onclick="goToStep(2)">
-                        <span class="sidebar-step-num">2</span>
-                        <span>Service Deliverables</span>
-                    </button>
-
-                    <button type="button" class="sidebar-step-btn" id="step-nav-3" onclick="goToStep(3)">
-                        <span class="sidebar-step-num">3</span>
-                        <span>Pricing & Packages</span>
-                    </button>
-
-                    <button type="button" class="sidebar-step-btn" id="step-nav-4" onclick="goToStep(4)">
-                        <span class="sidebar-step-num">4</span>
-                        <span>Preview & Publish</span>
-                    </button>
-                </div>
-
-                <!-- Right Form Content Area -->
+        <div class="service-wizard-layout">
+            <!-- Left Column: Active Step Form -->
+            <div class="service-form-card">
                 <div class="service-form-content">
 
                     <!-- ========================================== -->
@@ -659,67 +609,35 @@
                     <!-- ========================================== -->
                     <div class="step-pane d-none" id="step-pane-4">
                         <h2 class="pane-header-title">Preview & Publish</h2>
-                        <p class="pane-header-sub">Final review karke publish kare</p>
+                        <p class="pane-header-sub">Check your live service preview card and package details on the right before publishing</p>
 
-                        <div class="row g-4 align-items-start">
-                            <!-- Left: Live Service Card -->
-                            <div class="col-lg-5 col-md-6">
-                                <div class="service-preview-box">
-                                    <div class="preview-thumb-wrap">
-                                        <img src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=500&auto=format&fit=crop&q=80" id="previewImg" alt="Service Thumbnail">
-                                    </div>
-                                    <div class="preview-body">
-                                        <div class="preview-title" id="previewTitle">Website Development for Institute</div>
-                                        <div class="preview-desc" id="previewDesc">Professional institute website with student admission forms and live payment support.</div>
-                                        <div class="preview-rating-row">
-                                            <i class="fa-solid fa-star"></i>
-                                            <span class="fw-bold text-dark">5.0</span>
-                                            <span class="text-muted">(48 reviews) &bull; <span id="previewDays">7 Days Delivery</span></span>
-                                        </div>
-                                        <div class="preview-price-row">
-                                            <div>
-                                                <span class="text-muted small d-block" style="font-size: 0.7rem;">Starting At</span>
-                                                <span class="preview-curr-price" id="previewPrice">₹4,999</span>
-                                            </div>
-                                            <span class="badge bg-primary bg-opacity-10 text-primary small px-2 py-1" id="previewPkg">Complete Website</span>
-                                        </div>
-                                    </div>
+                        <div class="border rounded-3 p-4 bg-light bg-opacity-50 mb-3">
+                            <h6 class="fw-bold text-dark mb-3">
+                                <i class="fa-solid fa-circle-check text-success me-1"></i> Final Submission Summary
+                            </h6>
+                            <div class="d-flex flex-column gap-2 small">
+                                <div class="d-flex align-items-center justify-content-between py-1 border-bottom">
+                                    <span class="text-muted">Service Title</span>
+                                    <span class="fw-bold text-dark" id="confirmTitle">Website Development for Institute</span>
+                                </div>
+                                <div class="d-flex align-items-center justify-content-between py-1 border-bottom">
+                                    <span class="text-muted">Package Name</span>
+                                    <span class="fw-bold text-dark" id="confirmPackage">Complete Website Package</span>
+                                </div>
+                                <div class="d-flex align-items-center justify-content-between py-1 border-bottom">
+                                    <span class="text-muted">Delivery Timeline</span>
+                                    <span class="fw-bold text-dark" id="confirmDelivery">7 Days</span>
+                                </div>
+                                <div class="d-flex align-items-center justify-content-between py-1">
+                                    <span class="text-muted">Starting Price</span>
+                                    <span class="fw-bold text-success" id="confirmPrice">₹4,999</span>
                                 </div>
                             </div>
+                        </div>
 
-                            <!-- Right: Service Summary Checklist -->
-                            <div class="col-lg-7 col-md-6">
-                                <div class="border rounded-3 p-3 bg-light bg-opacity-25">
-                                    <h6 class="fw-bold text-dark mb-3">
-                                        <i class="fa-solid fa-circle-check text-success me-1"></i> Service Deliverables Summary
-                                    </h6>
-                                    <table class="table table-sm table-borderless small mb-0">
-                                        <tbody>
-                                            <tr>
-                                                <td class="text-muted" style="width: 140px;">Category:</td>
-                                                <td class="fw-bold text-dark" id="summaryCategory">Web Development</td>
-                                            </tr>
-                                            <tr>
-                                                <td class="text-muted">Package:</td>
-                                                <td class="fw-bold text-dark" id="summaryPackage">Complete Website Package</td>
-                                            </tr>
-                                            <tr>
-                                                <td class="text-muted">Delivery:</td>
-                                                <td class="fw-bold text-dark" id="summaryDelivery">7 Days</td>
-                                            </tr>
-                                            <tr>
-                                                <td class="text-muted">Price:</td>
-                                                <td class="fw-bold text-success" id="summaryPrice">₹4,999</td>
-                                            </tr>
-                                        </tbody>
-                                    </table>
-                                </div>
-
-                                <div class="alert alert-info py-2 px-3 small rounded-3 mt-3 mb-0">
-                                    <i class="fa-solid fa-info-circle me-1"></i>
-                                    Your service will be immediately published in your store and open for client orders.
-                                </div>
-                            </div>
+                        <div class="alert alert-info py-2.5 px-3 small rounded-3 mb-0">
+                            <i class="fa-solid fa-info-circle me-1"></i>
+                            Your service will be immediately published in your store and open for client orders.
                         </div>
 
                         <div class="wizard-actions-bar">
@@ -732,6 +650,79 @@
                         </div>
                     </div>
 
+                </div>
+            </div>
+
+            <!-- Right Column: Persistent Sticky Live Preview -->
+            <div class="service-preview-sticky">
+                <div class="live-preview-shell">
+                    <div class="live-preview-header">
+                        <div class="live-preview-heading">
+                            <i class="fa-solid fa-eye text-info"></i>
+                            <span>Live Service Preview</span>
+                        </div>
+                        <span class="live-preview-badge">REAL-TIME</span>
+                    </div>
+
+                    <div class="service-preview-box mb-3" style="max-width: 100%;">
+                        <div class="preview-thumb-wrap position-relative">
+                            <img src="https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=500&auto=format&fit=crop&q=80" id="previewImg" alt="Service Thumbnail">
+                            <span class="badge position-absolute top-0 start-0 m-2 px-2 py-1 fw-bold" id="previewDeliveryBadge" style="background: rgba(15, 23, 42, 0.85); color: #ffffff; font-size: 0.68rem;">7 Days Delivery</span>
+                        </div>
+                        <div class="preview-body">
+                            <div class="mb-2">
+                                <span class="badge bg-info-subtle text-info rounded-pill px-2 py-1" style="font-size: 0.68rem;" id="previewCategoryBadge">Web Development</span>
+                            </div>
+                            <div class="preview-title" id="previewTitle">Website Development for Institute</div>
+                            <div class="preview-desc" id="previewDesc">Professional institute website with student admission forms and live payment support.</div>
+                            <div class="preview-rating-row">
+                                <i class="fa-solid fa-star"></i>
+                                <span class="fw-bold text-dark">5.0</span>
+                                <span class="text-muted">(New Service) &bull; <span id="previewDays">7 Days Delivery</span></span>
+                            </div>
+                            <div id="previewTagsRow" class="d-flex flex-wrap gap-1 mb-2"></div>
+                            <div class="preview-price-row">
+                                <div>
+                                    <span class="text-muted small d-block" style="font-size: 0.7rem;">Starting At</span>
+                                    <span class="preview-curr-price" id="previewPrice">₹4,999</span>
+                                </div>
+                                <span class="badge bg-primary bg-opacity-10 text-primary small px-2 py-1" id="previewPkg">Complete Website Package</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="border rounded-3 p-3 bg-light bg-opacity-50 mb-3">
+                        <h6 class="fw-bold text-dark mb-2 small">
+                            <i class="fa-solid fa-list-check text-primary me-1"></i> Package Inclusions
+                        </h6>
+                        <ul id="previewFeaturesList" class="list-unstyled small text-muted mb-0 d-flex flex-column gap-1"></ul>
+                    </div>
+
+                    <div class="border rounded-3 p-3 bg-light bg-opacity-50">
+                        <h6 class="fw-bold text-dark mb-2 small">
+                            <i class="fa-solid fa-circle-check text-success me-1"></i> Service Deliverables Summary
+                        </h6>
+                        <table class="table table-sm table-borderless small mb-0">
+                            <tbody>
+                                <tr>
+                                    <td class="text-muted" style="width: 110px;">Category:</td>
+                                    <td class="fw-bold text-dark text-end" id="summaryCategory">Web Development</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Package:</td>
+                                    <td class="fw-bold text-dark text-end" id="summaryPackage">Complete Website Package</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Delivery:</td>
+                                    <td class="fw-bold text-dark text-end" id="summaryDelivery">7 Days</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Price:</td>
+                                    <td class="fw-bold text-success text-end" id="summaryPrice">₹4,999</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>
@@ -792,17 +783,27 @@
         }
     }
 
+    function escapeHtmlText(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
     function updateLivePreview() {
-        const title = document.getElementById('inputTitle')?.value || 'Website Development for Institute';
-        const desc = document.getElementById('inputShortDesc')?.value || 'Professional institute website with student admission forms.';
+        const title = document.getElementById('inputTitle')?.value?.trim() || 'Website Development for Institute';
+        const desc = document.getElementById('inputShortDesc')?.value?.trim() || 'Professional institute website with student admission forms and live payment support.';
         const cat = document.getElementById('inputCategory')?.value || 'Web Development';
-        const pkg = document.getElementById('inputPackageName')?.value || 'Complete Website Package';
+        const pkg = document.getElementById('inputPackageName')?.value?.trim() || 'Complete Website Package';
         const days = document.getElementById('inputDeliveryDays')?.value || 7;
         const price = parseFloat(document.getElementById('inputPrice')?.value) || 0;
-        const thumbUrl = document.getElementById('inputThumbnailUrl')?.value;
+        const thumbUrl = document.getElementById('inputThumbnailUrl')?.value?.trim();
+        const tagsRaw = document.getElementById('inputTags')?.value || '';
+        const featuresRaw = document.getElementById('inputFeatures')?.value || '';
 
         if (document.getElementById('previewTitle')) document.getElementById('previewTitle').textContent = title;
         if (document.getElementById('previewDesc')) document.getElementById('previewDesc').textContent = desc;
+        if (document.getElementById('previewCategoryBadge')) document.getElementById('previewCategoryBadge').textContent = cat;
+        if (document.getElementById('previewDeliveryBadge')) document.getElementById('previewDeliveryBadge').textContent = days + ' Days Delivery';
         if (document.getElementById('previewDays')) document.getElementById('previewDays').textContent = days + ' Days Delivery';
         if (document.getElementById('previewPrice')) document.getElementById('previewPrice').textContent = '₹' + price.toLocaleString('en-IN');
         if (document.getElementById('previewPkg')) document.getElementById('previewPkg').textContent = pkg;
@@ -810,10 +811,40 @@
             document.getElementById('previewImg').src = thumbUrl;
         }
 
+        const tagsRow = document.getElementById('previewTagsRow');
+        if (tagsRow) {
+            const tags = tagsRaw.split(',').map(t => t.trim()).filter(Boolean).slice(0, 4);
+            tagsRow.innerHTML = tags.map(t => `<span class="badge bg-light text-secondary border rounded-pill px-2 py-1" style="font-size: 0.65rem;">#${escapeHtmlText(t)}</span>`).join('');
+        }
+
+        const featuresList = document.getElementById('previewFeaturesList');
+        if (featuresList) {
+            const lines = featuresRaw.split(/\r?\n/).map(l => l.replace(/^[✔•\-*\s]+/, '').trim()).filter(Boolean).slice(0, 5);
+            if (lines.length) {
+                featuresList.innerHTML = lines.map(l => `<li><i class="fa-solid fa-check text-success me-1"></i>${escapeHtmlText(l)}</li>`).join('');
+            } else {
+                featuresList.innerHTML = '<li class="text-muted">Add package features to preview inclusions here.</li>';
+            }
+        }
+
         if (document.getElementById('summaryCategory')) document.getElementById('summaryCategory').textContent = cat;
         if (document.getElementById('summaryPackage')) document.getElementById('summaryPackage').textContent = pkg;
         if (document.getElementById('summaryDelivery')) document.getElementById('summaryDelivery').textContent = days + ' Days';
         if (document.getElementById('summaryPrice')) document.getElementById('summaryPrice').textContent = '₹' + price.toLocaleString('en-IN');
+
+        if (document.getElementById('confirmTitle')) document.getElementById('confirmTitle').textContent = title;
+        if (document.getElementById('confirmPackage')) document.getElementById('confirmPackage').textContent = pkg;
+        if (document.getElementById('confirmDelivery')) document.getElementById('confirmDelivery').textContent = days + ' Days';
+        if (document.getElementById('confirmPrice')) document.getElementById('confirmPrice').textContent = '₹' + price.toLocaleString('en-IN');
     }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const form = document.getElementById('serviceAddForm');
+        if (form) {
+            form.addEventListener('input', updateLivePreview);
+            form.addEventListener('change', updateLivePreview);
+        }
+        updateLivePreview();
+    });
 </script>
 @endsection

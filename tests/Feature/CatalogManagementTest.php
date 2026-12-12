@@ -460,4 +460,30 @@ class CatalogManagementTest extends TestCase
         $this->assertSame('rejected', $service->status);
         $this->assertSame('Service terms need revision.', $service->rejection_reason);
     }
+
+    public function test_seller_create_wizards_render_right_live_preview_without_steps_sidebar(): void
+    {
+        [$user] = $this->createApprovedSeller();
+
+        $this->actingAs($user)->get(route('seller.courses.create', ['type' => 'build']))
+            ->assertStatus(200)
+            ->assertSee('course-wizard-layout', false)
+            ->assertSee('course-preview-sticky', false)
+            ->assertSee('Live Course Preview')
+            ->assertDontSee('course-steps-sidebar', false);
+
+        $this->actingAs($user)->get(route('seller.products.create'))
+            ->assertStatus(200)
+            ->assertSee('product-wizard-layout', false)
+            ->assertSee('product-preview-sticky', false)
+            ->assertSee('Live Product Preview')
+            ->assertDontSee('product-steps-sidebar', false);
+
+        $this->actingAs($user)->get(route('seller.services.create'))
+            ->assertStatus(200)
+            ->assertSee('service-wizard-layout', false)
+            ->assertSee('service-preview-sticky', false)
+            ->assertSee('Live Service Preview')
+            ->assertDontSee('service-steps-sidebar', false);
+    }
 }

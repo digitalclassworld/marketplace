@@ -107,7 +107,13 @@
         margin-top: 2px;
     }
 
-    /* 2-Column Form Card (Left: Steps Sidebar, Right: Active Pane) */
+    /* 2-Column Wizard + Live Preview Layout */
+    .product-wizard-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 370px;
+        gap: 1.5rem;
+        align-items: start;
+    }
     .product-form-card {
         background: #ffffff;
         border: 1px solid #e2e8f0;
@@ -115,79 +121,46 @@
         overflow: hidden;
         box-shadow: 0 4px 16px rgba(0, 0, 0, 0.03);
     }
-    .product-form-grid {
-        display: grid;
-        grid-template-columns: 270px 1fr;
-        min-height: 600px;
-    }
-    .product-steps-sidebar {
-        background: #f8fafc;
-        border-right: 1px solid #e2e8f0;
-        padding: 1.5rem 1.25rem;
-    }
-    .steps-sidebar-heading {
-        font-size: 0.95rem;
-        font-weight: 800;
-        color: #0f172a;
-        margin-bottom: 1.25rem;
-        padding-bottom: 0.75rem;
-        border-bottom: 1px solid #e2e8f0;
-        display: flex;
-        align-items: center;
-        gap: 0.5rem;
-    }
-    .sidebar-step-btn {
-        width: 100%;
-        display: flex;
-        align-items: center;
-        gap: 0.75rem;
-        padding: 0.75rem 0.85rem;
-        border-radius: 10px;
-        border: none;
-        background: transparent;
-        color: #64748b;
-        text-align: left;
-        margin-bottom: 0.5rem;
-        transition: all 0.2s ease;
+    .milestone-step-card[onclick] {
         cursor: pointer;
     }
-    .sidebar-step-btn:hover {
-        background: #f1f5f9;
-        color: #0f172a;
+    .milestone-step-card[onclick]:hover {
+        border-color: #6ee7b7;
+        transform: translateY(-1px);
     }
-    .sidebar-step-btn.active {
+    .product-preview-sticky {
+        position: sticky;
+        top: 86px;
+    }
+    .live-preview-shell {
         background: #ffffff;
-        color: #059669;
-        font-weight: 700;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
         border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        padding: 1.15rem;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.03);
     }
-    .sidebar-step-btn.completed {
-        color: #059669;
+    .live-preview-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 0.9rem;
     }
-    .step-num-pill {
-        width: 24px;
-        height: 24px;
-        border-radius: 50%;
-        background: #e2e8f0;
+    .live-preview-heading {
+        font-size: 0.86rem;
+        font-weight: 800;
         color: #0f172a;
         display: flex;
         align-items: center;
-        justify-content: center;
-        font-size: 0.75rem;
+        gap: 0.45rem;
+    }
+    .live-preview-badge {
+        font-size: 0.65rem;
         font-weight: 800;
-        flex-shrink: 0;
-    }
-    .sidebar-step-btn.active .step-num-pill {
-        background: #10b981;
-        color: #ffffff;
-    }
-    .sidebar-step-btn.completed .step-num-pill {
-        background: #10b981;
-        color: #ffffff;
-    }
-    .sidebar-step-label {
-        font-size: 0.88rem;
+        letter-spacing: 0.4px;
+        background: #dcfce7;
+        color: #15803d;
+        padding: 0.2rem 0.5rem;
+        border-radius: 999px;
     }
 
     /* Form Content Area */
@@ -409,12 +382,11 @@
         .milestone-steps-row {
             grid-template-columns: 1fr;
         }
-        .product-form-grid {
+        .product-wizard-layout {
             grid-template-columns: 1fr;
         }
-        .product-steps-sidebar {
-            border-right: none;
-            border-bottom: 1px solid #e2e8f0;
+        .product-preview-sticky {
+            position: static;
         }
     }
 </style>
@@ -424,14 +396,19 @@
 <div class="container-fluid px-3 px-md-4 py-4">
 
     <!-- Hero Process Banner -->
-    <div class="process-hero-banner">
-        <div class="process-hero-icon">
-            <i class="fa-solid fa-box-archive"></i>
+    <div class="process-hero-banner justify-content-between flex-wrap">
+        <div class="d-flex align-items-center gap-3">
+            <div class="process-hero-icon">
+                <i class="fa-solid fa-box-archive"></i>
+            </div>
+            <div>
+                <h1 class="process-hero-title">Product Add Process</h1>
+                <p class="process-hero-sub">Sell educational books, notes, software & study materials with instant buyer checkout</p>
+            </div>
         </div>
-        <div>
-            <h1 class="process-hero-title">Product Add Process</h1>
-            <p class="process-hero-sub">Sell educational books, notes, software & study materials with instant buyer checkout</p>
-        </div>
+        <a href="{{ route('seller.products.index') }}" class="btn btn-sm btn-light fw-semibold rounded-pill px-3">
+            <i class="fa-solid fa-arrow-left me-1"></i> Back to Products
+        </a>
     </div>
 
     <!-- 5-Step Process Milestone Bar -->
@@ -448,7 +425,7 @@
         </div>
 
         <!-- Milestone 2 -->
-        <div class="milestone-step-card active" id="milestone-step-1">
+        <div class="milestone-step-card active" id="milestone-step-1" onclick="goToStep(1)">
             <div class="milestone-badge">2</div>
             <div>
                 <div class="milestone-title">2. Basic Information</div>
@@ -457,7 +434,7 @@
         </div>
 
         <!-- Milestone 3 -->
-        <div class="milestone-step-card" id="milestone-step-2">
+        <div class="milestone-step-card" id="milestone-step-2" onclick="goToStep(2)">
             <div class="milestone-badge">3</div>
             <div>
                 <div class="milestone-title">3. Inventory & Specs</div>
@@ -466,7 +443,7 @@
         </div>
 
         <!-- Milestone 4 -->
-        <div class="milestone-step-card" id="milestone-step-3">
+        <div class="milestone-step-card" id="milestone-step-3" onclick="goToStep(3)">
             <div class="milestone-badge">4</div>
             <div>
                 <div class="milestone-title">4. Pricing & Shipping</div>
@@ -475,7 +452,7 @@
         </div>
 
         <!-- Milestone 5 -->
-        <div class="milestone-step-card" id="milestone-step-4">
+        <div class="milestone-step-card" id="milestone-step-4" onclick="goToStep(4)">
             <div class="milestone-badge">5</div>
             <div>
                 <div class="milestone-title">5. Preview & Publish</div>
@@ -499,45 +476,9 @@
     <form action="{{ route('seller.products.store') }}" method="POST" enctype="multipart/form-data" id="productWizardForm">
         @csrf
 
-        <div class="product-form-card">
-            <div class="product-form-grid">
-
-                <!-- Left Sidebar: 4 Interactive Step Buttons -->
-                <div class="product-steps-sidebar">
-                    <div class="steps-sidebar-heading">
-                        <i class="fa-solid fa-boxes-stacked text-success"></i>
-                        <span>Add New Product</span>
-                    </div>
-
-                    <button type="button" class="sidebar-step-btn active" id="step-nav-1" onclick="goToStep(1)">
-                        <span class="step-num-pill">1</span>
-                        <span class="sidebar-step-label">Basic Information</span>
-                    </button>
-
-                    <button type="button" class="sidebar-step-btn" id="step-nav-2" onclick="goToStep(2)">
-                        <span class="step-num-pill">2</span>
-                        <span class="sidebar-step-label">Inventory & Specs</span>
-                    </button>
-
-                    <button type="button" class="sidebar-step-btn" id="step-nav-3" onclick="goToStep(3)">
-                        <span class="step-num-pill">3</span>
-                        <span class="sidebar-step-label">Pricing & Shipping</span>
-                    </button>
-
-                    <button type="button" class="sidebar-step-btn" id="step-nav-4" onclick="goToStep(4)">
-                        <span class="step-num-pill">4</span>
-                        <span class="sidebar-step-label">Preview & Publish</span>
-                    </button>
-
-                    <div class="mt-4 pt-4 border-top">
-                        <div class="small text-muted mb-2">Need quick assistance?</div>
-                        <a href="{{ route('seller.products.index') }}" class="btn btn-sm btn-outline-secondary w-100 rounded-3">
-                            <i class="fa-solid fa-arrow-left me-1"></i> Back to Products
-                        </a>
-                    </div>
-                </div>
-
-                <!-- Right Form Content Pane -->
+        <div class="product-wizard-layout">
+            <!-- Left Column: Active Step Form -->
+            <div class="product-form-card">
                 <div class="product-form-content">
 
                     <!-- ========================================== -->
@@ -767,74 +708,35 @@
                     <!-- ========================================== -->
                     <div class="step-pane d-none" id="step-pane-4">
                         <h2 class="pane-header-title">Preview & Publish</h2>
-                        <p class="pane-header-sub">Final review karke publish kare</p>
+                        <p class="pane-header-sub">Review your live product card and checklist on the right before submitting</p>
 
-                        <div class="row g-4 align-items-start">
-                            <!-- Left: Interactive Product Card -->
-                            <div class="col-lg-5 col-md-6">
-                                <div class="product-preview-box">
-                                    <div class="preview-thumb-wrap">
-                                        <img src="https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=500&auto=format&fit=crop&q=80" id="previewImg" alt="Product Thumbnail">
-                                        <div class="preview-type-badge" id="previewTypeBadge">Digital Product</div>
-                                    </div>
-                                    <div class="preview-body">
-                                        <div class="preview-title" id="previewTitle">Complete Mathematics Hand-Written Notes (IIT-JEE & NEET)</div>
-                                        <div class="preview-desc" id="previewDesc">Comprehensive chapter-wise hand-written study material designed by top faculties.</div>
-                                        <div class="preview-rating-row">
-                                            <i class="fa-solid fa-star"></i>
-                                            <span class="fw-bold text-dark">5.0</span>
-                                            <span class="text-muted">(120 reviews) &bull; <span id="previewStockStatus" class="text-success fw-bold">In Stock</span></span>
-                                        </div>
-                                        <div class="preview-price-row">
-                                            <span class="preview-curr-price" id="previewPrice">₹499</span>
-                                            <span class="preview-old-price" id="previewMrp">₹999</span>
-                                            <span class="preview-discount-badge" id="previewDiscountBadge">50% OFF</span>
-                                        </div>
-                                    </div>
+                        <div class="border rounded-3 p-4 bg-light bg-opacity-50 mb-3">
+                            <h6 class="fw-bold text-dark mb-3">
+                                <i class="fa-solid fa-circle-check text-success me-1"></i> Final Submission Summary
+                            </h6>
+                            <div class="d-flex flex-column gap-2 small">
+                                <div class="d-flex align-items-center justify-content-between py-1 border-bottom">
+                                    <span class="text-muted">Product Title</span>
+                                    <span class="fw-bold text-dark" id="confirmTitle">Complete Mathematics Hand-Written Notes (IIT-JEE & NEET)</span>
+                                </div>
+                                <div class="d-flex align-items-center justify-content-between py-1 border-bottom">
+                                    <span class="text-muted">Format / Type</span>
+                                    <span class="fw-bold text-dark" id="confirmType">Digital Download</span>
+                                </div>
+                                <div class="d-flex align-items-center justify-content-between py-1 border-bottom">
+                                    <span class="text-muted">Available Stock</span>
+                                    <span class="fw-bold text-dark" id="confirmStock">150 units</span>
+                                </div>
+                                <div class="d-flex align-items-center justify-content-between py-1">
+                                    <span class="text-muted">Selling Price</span>
+                                    <span class="fw-bold text-success" id="confirmPrice">₹499</span>
                                 </div>
                             </div>
+                        </div>
 
-                            <!-- Right: Product Summary Checklist -->
-                            <div class="col-lg-7 col-md-6">
-                                <div class="border rounded-3 p-3 bg-light bg-opacity-25">
-                                    <h6 class="fw-bold text-dark mb-3">
-                                        <i class="fa-solid fa-circle-check text-success me-1"></i> Product Overview Checklist
-                                    </h6>
-                                    <table class="table table-sm table-borderless small mb-0">
-                                        <tbody>
-                                            <tr>
-                                                <td class="text-muted" style="width: 140px;">Category:</td>
-                                                <td class="fw-bold text-dark" id="summaryCategory">Study Notes & PDFs</td>
-                                            </tr>
-                                            <tr>
-                                                <td class="text-muted">Type:</td>
-                                                <td class="fw-bold text-dark" id="summaryType">Digital Download</td>
-                                            </tr>
-                                            <tr>
-                                                <td class="text-muted">SKU:</td>
-                                                <td class="fw-bold text-dark" id="summarySku">BK-MATH-2026</td>
-                                            </tr>
-                                            <tr>
-                                                <td class="text-muted">Stock Quantity:</td>
-                                                <td class="fw-bold text-dark" id="summaryStock">150 units</td>
-                                            </tr>
-                                            <tr>
-                                                <td class="text-muted">Final Price:</td>
-                                                <td class="fw-bold text-success" id="summaryPrice">₹499</td>
-                                            </tr>
-                                            <tr>
-                                                <td class="text-muted">Shipping Terms:</td>
-                                                <td class="fw-bold text-dark" id="summaryShipping">Free delivery across India</td>
-                                            </tr>
-                                        </tbody>
-                                    </table>
-                                </div>
-
-                                <div class="alert alert-info py-2 px-3 small rounded-3 mt-3 mb-0">
-                                    <i class="fa-solid fa-info-circle me-1"></i>
-                                    Your product will be submitted for verification and will go live on the Digital Class marketplace catalog upon review.
-                                </div>
-                            </div>
+                        <div class="alert alert-info py-2.5 px-3 small rounded-3 mb-0">
+                            <i class="fa-solid fa-info-circle me-1"></i>
+                            Your product will be submitted for verification and will go live on the Digital Class marketplace catalog upon review.
                         </div>
 
                         <div class="wizard-actions-bar">
@@ -847,6 +749,81 @@
                         </div>
                     </div>
 
+                </div>
+            </div>
+
+            <!-- Right Column: Persistent Sticky Live Preview -->
+            <div class="product-preview-sticky">
+                <div class="live-preview-shell">
+                    <div class="live-preview-header">
+                        <div class="live-preview-heading">
+                            <i class="fa-solid fa-eye text-success"></i>
+                            <span>Live Product Preview</span>
+                        </div>
+                        <span class="live-preview-badge">REAL-TIME</span>
+                    </div>
+
+                    <div class="product-preview-box mb-3" style="max-width: 100%;">
+                        <div class="preview-thumb-wrap">
+                            <img src="https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=500&auto=format&fit=crop&q=80" id="previewImg" alt="Product Thumbnail">
+                            <div class="preview-type-badge" id="previewTypeBadge">Digital Product</div>
+                        </div>
+                        <div class="preview-body">
+                            <div class="mb-2">
+                                <span class="badge bg-success-subtle text-success rounded-pill px-2 py-1" style="font-size: 0.68rem;" id="previewCategoryBadge">Study Notes &amp; PDFs</span>
+                            </div>
+                            <div class="preview-title" id="previewTitle">Complete Mathematics Hand-Written Notes (IIT-JEE & NEET)</div>
+                            <div class="preview-desc" id="previewDesc">Comprehensive chapter-wise hand-written study material designed by top faculties.</div>
+                            <div class="preview-rating-row">
+                                <i class="fa-solid fa-star"></i>
+                                <span class="fw-bold text-dark">5.0</span>
+                                <span class="text-muted">(New Listing) &bull; <span id="previewStockStatus" class="text-success fw-bold">In Stock (150)</span></span>
+                            </div>
+                            <div class="preview-price-row">
+                                <span class="preview-curr-price" id="previewPrice">₹499</span>
+                                <span class="preview-old-price" id="previewMrp">₹999</span>
+                                <span class="preview-discount-badge" id="previewDiscountBadge">50% OFF</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="border rounded-3 p-3 bg-light bg-opacity-50">
+                        <h6 class="fw-bold text-dark mb-2 small">
+                            <i class="fa-solid fa-circle-check text-success me-1"></i> Product Overview Checklist
+                        </h6>
+                        <table class="table table-sm table-borderless small mb-0">
+                            <tbody>
+                                <tr>
+                                    <td class="text-muted" style="width: 120px;">Category:</td>
+                                    <td class="fw-bold text-dark text-end" id="summaryCategory">Study Notes & PDFs</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Type:</td>
+                                    <td class="fw-bold text-dark text-end" id="summaryType">Digital Download</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">SKU:</td>
+                                    <td class="fw-bold text-dark text-end" id="summarySku">BK-MATH-2026</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Stock Quantity:</td>
+                                    <td class="fw-bold text-dark text-end" id="summaryStock">150 units</td>
+                                </tr>
+                                <tr id="summaryWeightRow" class="d-none">
+                                    <td class="text-muted">Weight:</td>
+                                    <td class="fw-bold text-dark text-end" id="summaryWeight">350 g</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Final Price:</td>
+                                    <td class="fw-bold text-success text-end" id="summaryPrice">₹499</td>
+                                </tr>
+                                <tr>
+                                    <td class="text-muted">Shipping Terms:</td>
+                                    <td class="fw-bold text-dark text-end" id="summaryShipping">Free delivery across India</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>
@@ -917,21 +894,23 @@
     }
 
     function updateLivePreview() {
-        const title = document.getElementById('inputTitle')?.value || 'Complete Mathematics Hand-Written Notes (IIT-JEE & NEET)';
-        const desc = document.getElementById('inputDescription')?.value || 'Comprehensive chapter-wise hand-written study material designed by top faculties.';
+        const title = document.getElementById('inputTitle')?.value?.trim() || 'Complete Mathematics Hand-Written Notes (IIT-JEE & NEET)';
+        const desc = document.getElementById('inputDescription')?.value?.trim() || 'Comprehensive chapter-wise hand-written study material designed by top faculties.';
         const cat = document.getElementById('inputCategory')?.value || 'Study Notes & PDFs';
         const type = document.getElementById('inputProductType')?.value || 'Digital';
-        const sku = document.getElementById('inputSku')?.value || 'BK-MATH-2026';
-        const stock = parseInt(document.getElementById('inputStock')?.value) || 0;
+        const sku = document.getElementById('inputSku')?.value?.trim() || 'BK-MATH-2026';
+        const stock = parseInt(document.getElementById('inputStock')?.value, 10) || 0;
+        const weight = parseInt(document.getElementById('inputWeight')?.value, 10) || 0;
         const mrp = parseFloat(document.getElementById('inputMrp')?.value) || 0;
         const price = parseFloat(document.getElementById('inputPrice')?.value) || 0;
-        const shipping = document.getElementById('inputShipping')?.value || 'Free delivery across India';
-        const thumbUrl = document.getElementById('inputThumbnailUrl')?.value;
+        const shipping = document.getElementById('inputShipping')?.value?.trim() || 'Free delivery across India';
+        const thumbUrl = document.getElementById('inputThumbnailUrl')?.value?.trim();
 
         if (document.getElementById('previewTitle')) document.getElementById('previewTitle').textContent = title;
         if (document.getElementById('previewDesc')) document.getElementById('previewDesc').textContent = desc;
+        if (document.getElementById('previewCategoryBadge')) document.getElementById('previewCategoryBadge').textContent = cat;
         if (document.getElementById('previewPrice')) document.getElementById('previewPrice').textContent = '₹' + price.toLocaleString('en-IN');
-        
+
         if (document.getElementById('previewMrp')) {
             if (mrp > price) {
                 document.getElementById('previewMrp').style.display = 'inline';
@@ -955,6 +934,14 @@
             document.getElementById('previewTypeBadge').textContent = type === 'Digital' ? 'Digital Product' : 'Physical Product';
         }
 
+        const weightRow = document.getElementById('summaryWeightRow');
+        if (weightRow) {
+            weightRow.classList.toggle('d-none', type === 'Digital');
+        }
+        if (document.getElementById('summaryWeight')) {
+            document.getElementById('summaryWeight').textContent = weight > 0 ? weight + ' g' : '—';
+        }
+
         if (document.getElementById('previewStockStatus')) {
             if (stock > 0) {
                 document.getElementById('previewStockStatus').textContent = 'In Stock (' + stock + ')';
@@ -969,12 +956,27 @@
             document.getElementById('previewImg').src = thumbUrl;
         }
 
+        const typeLabel = type === 'Digital' ? 'Digital Download' : 'Physical Parcel';
         if (document.getElementById('summaryCategory')) document.getElementById('summaryCategory').textContent = cat;
-        if (document.getElementById('summaryType')) document.getElementById('summaryType').textContent = type === 'Digital' ? 'Digital Download' : 'Physical Parcel';
+        if (document.getElementById('summaryType')) document.getElementById('summaryType').textContent = typeLabel;
         if (document.getElementById('summarySku')) document.getElementById('summarySku').textContent = sku;
         if (document.getElementById('summaryStock')) document.getElementById('summaryStock').textContent = stock + ' units';
         if (document.getElementById('summaryPrice')) document.getElementById('summaryPrice').textContent = '₹' + price.toLocaleString('en-IN');
         if (document.getElementById('summaryShipping')) document.getElementById('summaryShipping').textContent = shipping;
+
+        if (document.getElementById('confirmTitle')) document.getElementById('confirmTitle').textContent = title;
+        if (document.getElementById('confirmType')) document.getElementById('confirmType').textContent = typeLabel;
+        if (document.getElementById('confirmStock')) document.getElementById('confirmStock').textContent = stock + ' units';
+        if (document.getElementById('confirmPrice')) document.getElementById('confirmPrice').textContent = '₹' + price.toLocaleString('en-IN');
     }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const form = document.getElementById('productWizardForm');
+        if (form) {
+            form.addEventListener('input', updateLivePreview);
+            form.addEventListener('change', updateLivePreview);
+        }
+        updateLivePreview();
+    });
 </script>
 @endsection
