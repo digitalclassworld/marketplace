@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Seller Portal Login - Digital Class Marketplace')
+@section('title', !empty($isBusinessPortal) ? 'Business Listing & Institute Login - Digital Class Marketplace' : 'Seller Portal Login - Digital Class Marketplace')
 
 @section('styles')
 <style>
@@ -308,15 +308,17 @@
                         <a href="{{ route('customer.login') }}" class="portal-tab-btn">
                             <i class="fa-solid fa-user"></i> Customer Login
                         </a>
-                        <a href="{{ route('seller.login') }}" class="portal-tab-btn active">
-                            <i class="fa-solid fa-store"></i> Seller Portal
+                        <a href="{{ !empty($isBusinessPortal) ? route('business.login') : route('seller.login') }}" class="portal-tab-btn active">
+                            <i class="fa-solid {{ !empty($isBusinessPortal) ? 'fa-building-user' : 'fa-store' }}"></i> {{ !empty($isBusinessPortal) ? 'Business Login' : 'Seller Portal' }}
                         </a>
                     </div>
 
                     <div class="mb-3">
-                        <h1 class="fw-bold text-dark mb-1" style="font-size: 1.75rem;">Seller Portal Login</h1>
+                        <h1 class="fw-bold text-dark mb-1" style="font-size: 1.75rem;">
+                            {{ !empty($isBusinessPortal) ? 'Business & Seller Login' : 'Seller Portal Login' }}
+                        </h1>
                         <p class="text-muted small mb-0">
-                            Sign in using your registered <strong>Email Address</strong> or <strong>Seller ID</strong>.
+                            Sign in using your <strong>Email Address</strong>, <strong>Business Listing ID</strong> (e.g. <code>BL00125</code>), <strong>Seller ID</strong> (<code>DC-SELL-...</code>), or <strong>Mobile</strong>.
                         </p>
                     </div>
 
@@ -350,12 +352,12 @@
                     @endif
 
                     <!-- Login Form -->
-                    <form action="{{ route('seller.login.submit') }}" method="POST" id="sellerLoginForm">
+                    <form action="{{ !empty($isBusinessPortal) ? route('business.login.submit') : route('seller.login.submit') }}" method="POST" id="sellerLoginForm">
                         @csrf
 
-                        <!-- Login Field (Email or Seller ID) -->
+                        <!-- Login Field (Email, Business ID, Seller ID or Phone) -->
                         <div class="seller-input-box">
-                            <label for="loginInput">Email Address or Seller ID</label>
+                            <label for="loginInput">Email, Business ID or Seller ID</label>
                             <div class="seller-input-wrapper">
                                 <div class="seller-input-icon">
                                     <i class="fa-regular fa-user"></i>
@@ -364,13 +366,13 @@
                                        name="login"
                                        id="loginInput"
                                        class="seller-input-field"
-                                       placeholder="e.g. yourname@gmail.com or DC-SELL-000004"
+                                       placeholder="e.g. BL00125, DC-SELL-000004, email@domain.com, or mobile"
                                        value="{{ old('login', old('email')) }}"
                                        required
                                        autofocus>
                             </div>
                             <div class="form-text text-muted mt-1" style="font-size: 0.75rem;">
-                                Enter either your registered email address or unique Seller ID.
+                                Existing &amp; legacy business listings can sign in directly with Listing ID (<code>BL...</code> / numeric ID), Email, or Seller ID.
                             </div>
                         </div>
 

@@ -1208,6 +1208,7 @@
                     <div class="dc-footer-title">Seller Portal</div>
                     <ul class="list-unstyled small mb-0 d-flex flex-column gap-2">
                         <li><a href="{{ route('seller.register') }}" class="text-info fw-semibold"><i class="fa-solid fa-arrow-right me-1 small"></i> Become a Seller</a></li>
+                        <li><a href="{{ route('business.login') }}"><i class="fa-solid fa-building-user me-1 text-primary"></i> Business Login</a></li>
                         <li><a href="{{ route('seller.login') }}">Seller Login</a></li>
                         <li>
                             <a href="{{ route('admin.login') }}" target="_blank" rel="noopener noreferrer" class="text-warning-emphasis">
@@ -1247,6 +1248,10 @@
                     &copy; {{ date('Y') }} Digital Class Marketplace &bull; All Rights Reserved.
                 </div>
                 <div class="d-flex align-items-center gap-3 mt-2 mt-md-0">
+                    <a href="{{ route('business.login') }}" class="text-secondary text-decoration-none hover-white small">
+                        <i class="fa-solid fa-building-user me-1"></i> Business Login
+                    </a>
+                    <span>&bull;</span>
                     <a href="{{ $superAdminUrl ?? (config('app.super_admin_url') ?: url('/super/admin/login')) }}" target="_blank" rel="noopener noreferrer" class="text-secondary text-decoration-none hover-white small">
                         <i class="fa-solid fa-lock me-1"></i> Admin Portal
                     </a>

@@ -7,12 +7,16 @@ use App\Models\BusinessListing;
 use App\Models\Course;
 use App\Models\Product;
 use App\Models\Seller;
+use App\Models\SellerBusinessDetail;
 use App\Models\Service;
+use App\Models\User;
+use App\Services\SellerIdService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\View\View;
 
 class AdminCatalogController extends Controller
@@ -1712,11 +1716,23 @@ class AdminCatalogController extends Controller
 
         // Apply Search
         if (!empty($search)) {
-            $query->where(function ($q) use ($search) {
+            $blDigits = null;
+            if (preg_match('/^BL[-_]?0*(\d+)$/i', trim((string) $search), $m)) {
+                $blDigits = (int) $m[1];
+            } elseif (ctype_digit(trim((string) $search))) {
+                $blDigits = (int) trim((string) $search);
+            }
+
+            $query->where(function ($q) use ($search, $blDigits) {
                 $q->where('business_name', 'like', "%{$search}%")
+                  ->orWhere('slug', 'like', "%{$search}%")
                   ->orWhere('city', 'like', "%{$search}%")
                   ->orWhere('phone', 'like', "%{$search}%")
                   ->orWhere('email', 'like', "%{$search}%")
+                  ->when($blDigits !== null && $blDigits > 0, fn ($sub) => $sub->orWhere('id', $blDigits))
+                  ->orWhereHas('seller', function ($sq) use ($search) {
+                      $sq->where('seller_code', 'like', "%{$search}%");
+                  })
                   ->orWhereHas('seller.user', function ($sq) use ($search) {
                       $sq->where('name', 'like', "%{$search}%")
                         ->orWhere('email', 'like', "%{$search}%");
@@ -1766,11 +1782,24 @@ class AdminCatalogController extends Controller
         $paginated = $query->paginate(20)->withQueryString();
 
         $formattedListings = $paginated->through(function ($l) {
-            $ownerName = $l->seller?->user?->name ?? 'Business Owner';
+            $ownerUser = $l->seller?->user;
+            if (!$ownerUser && !empty($l->email)) {
+                $ownerUser = User::whereRaw('LOWER(email) = ?', [strtolower(trim((string) $l->email))])->first();
+            }
+            $ownerName = $ownerUser?->name ?? 'Business Owner';
             $city = $l->city ?: 'Ahmedabad';
+            $code = 'BL' . str_pad((string) $l->id, 5, '0', STR_PAD_LEFT);
+            $sellerCode = $l->seller?->seller_code ?: ('DC-SELL-' . str_pad((string) ($l->seller_id ?? $l->id), 6, '0', STR_PAD_LEFT));
             return [
                 'id' => $l->id,
-                'code' => 'BL' . str_pad($l->id, 5, '0', STR_PAD_LEFT),
+                'code' => $code,
+                'login_id' => $code,
+                'seller_id' => $l->seller_id,
+                'seller_code' => $sellerCode,
+                'seller_show_url' => $l->seller_id ? route('admin.sellers.show', $l->seller_id) : null,
+                'user_id' => $ownerUser?->id,
+                'affiliate_id' => $l->affiliate_id,
+                'visible_password' => $ownerUser?->getAdminVisiblePassword(),
                 'business_name' => $l->business_name,
                 'full_name' => $l->business_name,
                 'slug' => $l->slug ?: \Illuminate\Support\Str::slug($l->business_name),
@@ -1778,9 +1807,9 @@ class AdminCatalogController extends Controller
                 'category_slug' => $l->category_slug,
                 'url' => $l->url,
                 'owner_name' => $ownerName,
-                'owner_id' => 'UDC' . str_pad($l->seller?->user_id ?? $l->id, 5, '0', STR_PAD_LEFT),
-                'owner_phone' => $l->phone ?: ($l->seller?->user?->phone ?? '+91 98765 43210'),
-                'owner_email' => $l->email ?: ($l->seller?->user?->email ?? 'contact@digitalclass.in'),
+                'owner_id' => 'UDC' . str_pad((string) ($ownerUser?->id ?? $l->id), 5, '0', STR_PAD_LEFT),
+                'owner_phone' => $l->phone ?: ($ownerUser?->phone ?? '+91 98765 43210'),
+                'owner_email' => $ownerUser?->email ?: ($l->email ?: 'contact@digitalclass.in'),
                 'category' => $l->category ?: 'Education',
                 'sub_category' => $l->sub_category ?: 'Educational Institute',
                 'location' => $city,
@@ -1909,6 +1938,92 @@ class AdminCatalogController extends Controller
     public function toggleFeaturedListing(int $id): RedirectResponse
     {
         return back()->with('success', "Business listing featured status updated successfully.");
+    }
+
+    /**
+     * Set or reset login password for a Business Listing's owner account.
+     */
+    public function updateListingPassword(Request $request, int $id): RedirectResponse|JsonResponse
+    {
+        $validated = $request->validate([
+            'password' => 'required|string|min:6|max:100',
+        ]);
+
+        $listing = BusinessListing::with(['seller.user'])->findOrFail($id);
+        $plain = $validated['password'];
+
+        User::ensureAdminCredentialColumnsExist();
+
+        $user = $listing->seller?->user;
+        if (!$user && !empty($listing->email)) {
+            $user = User::whereRaw('LOWER(email) = ?', [strtolower(trim((string) $listing->email))])->first();
+        }
+
+        if (!$user) {
+            $fallbackEmail = trim((string) ($listing->email ?: (strtolower($listing->clean_slug) . '@business.digitalclassworld.in')));
+            $user = User::create([
+                'name'               => $listing->business_name,
+                'email'              => strtolower($fallbackEmail),
+                'phone'              => $listing->phone,
+                'city'               => $listing->city ?: 'Ahmedabad',
+                'role'               => 'seller',
+                'password'           => Hash::make($plain),
+                'encrypted_password' => User::encryptPasswordForAdmin($plain),
+                'email_verified_at'  => now(),
+            ]);
+        } else {
+            $user->forceFill([
+                'password'           => Hash::make($plain),
+                'encrypted_password' => User::encryptPasswordForAdmin($plain),
+            ])->saveQuietly();
+        }
+
+        $seller = $listing->seller ?: Seller::where('user_id', $user->id)->first();
+        if (!$seller) {
+            $affId = $listing->affiliate_id;
+            $sellerCode = $affId
+                ? ('DC-SELL-A' . str_pad((string) $affId, 6, '0', STR_PAD_LEFT))
+                : SellerIdService::generateUniqueCode();
+            if (Seller::where('seller_code', $sellerCode)->exists()) {
+                $sellerCode = SellerIdService::generateUniqueCode();
+            }
+
+            $seller = Seller::create([
+                'user_id'             => $user->id,
+                'seller_code'         => $sellerCode,
+                'account_type'        => Seller::ACCOUNT_TYPE_INSTITUTE,
+                'seller_status'       => Seller::STATUS_ACTIVE,
+                'verification_status' => Seller::VERIFICATION_VERIFIED,
+                'registration_date'   => now(),
+                'approved_at'         => now(),
+            ]);
+
+            SellerBusinessDetail::create([
+                'seller_id'      => $seller->id,
+                'business_name'  => $listing->business_name,
+                'business_email' => $user->email,
+                'business_phone' => $listing->phone,
+                'city'           => $listing->city ?: 'Ahmedabad',
+            ]);
+        }
+
+        if (!$listing->seller_id) {
+            $listing->forceFill(['seller_id' => $seller->id])->saveQuietly();
+        }
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success'          => true,
+                'message'          => "Login password updated for {$listing->business_name}.",
+                'user_id'          => $user->id,
+                'seller_id'        => $seller->id,
+                'seller_code'      => $seller->seller_code,
+                'owner_email'      => $user->email,
+                'visible_password' => $plain,
+            ]);
+        }
+
+        return back()->with('success', "Login password updated for {$listing->business_name}.");
     }
 
     /**

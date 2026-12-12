@@ -536,6 +536,11 @@
                                                         <i class="fa-solid fa-arrow-up-right-from-square me-2 text-primary"></i> View Public Listing
                                                     </a>
                                                 </li>
+                                                <li>
+                                                    <button type="button" class="dropdown-item small" onclick="focusListingCredentials(this)">
+                                                        <i class="fa-solid fa-key me-2 text-warning"></i> View Login &amp; Password
+                                                    </button>
+                                                </li>
                                                 <li><hr class="dropdown-divider my-1"></li>
                                                 @if(strtolower($statusText) !== 'active')
                                                     <li>
@@ -722,9 +727,9 @@
                         <div class="mb-3">
                             <div class="d-flex align-items-center justify-content-between mb-2">
                                 <span class="fw-bold text-dark small text-uppercase" style="letter-spacing: 0.5px;">Owner Information</span>
-                                <a href="{{ route('admin.users.index') }}" class="text-primary text-decoration-none small" style="font-size: 0.75rem;">View Profile</a>
+                                <a id="inspViewOwnerProfileBtn" href="{{ route('admin.sellers.index') }}" class="text-primary text-decoration-none small" style="font-size: 0.75rem;">View Profile</a>
                             </div>
-                            <div class="border rounded-2 p-2 bg-white d-flex align-items-center justify-content-between">
+                            <div class="border rounded-2 p-2 bg-white d-flex align-items-center justify-content-between mb-2">
                                 <div class="d-flex align-items-center gap-2">
                                     <img id="inspOwnerAvatar" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80" alt="Owner" class="rounded-circle border" style="width: 42px; height: 42px; object-fit: cover;">
                                     <div>
@@ -735,6 +740,35 @@
                                         </div>
                                         <div class="text-muted" style="font-size: 0.7rem;" id="inspOwnerEmail">hitesh@digitalclass.in</div>
                                     </div>
+                                </div>
+                            </div>
+
+                            <!-- Business Login Credentials & Password -->
+                            <div class="bg-light border rounded-2 p-2 small" id="inspCredentialsBox" style="font-size: 0.76rem;">
+                                <div class="fw-bold text-dark mb-1.5 d-flex align-items-center justify-content-between">
+                                    <span><i class="fa-solid fa-key text-warning me-1"></i> Business Login Credentials</span>
+                                    <a href="{{ route('business.login') }}" target="_blank" class="text-primary text-decoration-none fw-semibold" style="font-size: 0.7rem;">Open Login &rarr;</a>
+                                </div>
+                                <div class="row g-1 mb-1">
+                                    <div class="col-4 text-muted">Login ID</div>
+                                    <div class="col-8 font-monospace text-dark text-truncate" id="inspCredLoginIds">BL00125 · DC-SELL-000125</div>
+                                </div>
+                                <div class="row g-1 mb-1">
+                                    <div class="col-4 text-muted">Password</div>
+                                    <div class="col-8 d-flex align-items-center gap-1 flex-wrap">
+                                        <code class="text-dark bg-white border px-1 rounded" id="inspListingPasswordDisplay">Checking...</code>
+                                        <button type="button" class="btn btn-sm btn-light border py-0 px-1 d-none" id="inspListingPwdToggleBtn" onclick="toggleListingInspPwd()" title="Show / Hide Password">
+                                            <i class="fa-regular fa-eye"></i>
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-light border py-0 px-1 d-none" id="inspListingPwdCopyBtn" onclick="copyListingInspPwd()" title="Copy Password">
+                                            <i class="fa-regular fa-copy"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="d-flex gap-1 mt-1.5">
+                                    <input type="text" id="inspListingQuickPwdInput" class="form-control form-control-sm" placeholder="Set password (min 6)" style="font-size: 0.72rem;">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary px-2 text-nowrap" id="btnListingGenPwd" onclick="saveListingInspPassword(true)" style="font-size: 0.7rem;" title="Generate & Save Password">Gen</button>
+                                    <button type="button" class="btn btn-sm btn-primary px-2 fw-semibold text-nowrap" id="btnListingSetPwd" onclick="saveListingInspPassword(false)" style="font-size: 0.7rem;">Set</button>
                                 </div>
                             </div>
                         </div>
@@ -923,6 +957,26 @@
         const oEmail = document.getElementById('inspOwnerEmail');
         if (oEmail) oEmail.innerText = l.owner_email || 'hitesh@digitalclass.in';
 
+        const viewOwnerBtn = document.getElementById('inspViewOwnerProfileBtn');
+        if (viewOwnerBtn) {
+            viewOwnerBtn.href = l.seller_show_url || '{{ route('admin.sellers.index') }}';
+        }
+
+        const credIds = document.getElementById('inspCredLoginIds');
+        if (credIds) {
+            const parts = [l.login_id || l.code, l.seller_code, l.affiliate_id ? ('Legacy #' + l.affiliate_id) : null].filter(Boolean);
+            credIds.innerText = parts.join(' · ');
+        }
+
+        window.currentInspectedListing = l;
+        window.listingPwdRevealed = false;
+        renderListingInspPassword(l);
+
+        if (!l.visible_password && l.user_id && !l._resolvedPwdAttempted) {
+            l._resolvedPwdAttempted = true;
+            resolveListingPasswordFromServer(l);
+        }
+
         // Action Forms
         const approveForm = document.getElementById('inspApproveForm');
         if (approveForm) approveForm.action = `/admin/catalog/listings/${l.id}/approve`;
@@ -932,6 +986,124 @@
 
         const featureForm = document.getElementById('inspFeatureForm');
         if (featureForm) featureForm.action = `/admin/catalog/listings/${l.id}/toggle-featured`;
+    }
+
+    function renderListingInspPassword(l) {
+        const pwdEl = document.getElementById('inspListingPasswordDisplay');
+        const toggleBtn = document.getElementById('inspListingPwdToggleBtn');
+        const copyBtn = document.getElementById('inspListingPwdCopyBtn');
+        const pwd = l?.visible_password || '';
+        if (pwdEl) {
+            pwdEl.textContent = pwd ? (window.listingPwdRevealed ? pwd : '••••••••') : 'Auto-captures on login or Set / Gen';
+        }
+        if (toggleBtn) {
+            toggleBtn.classList.toggle('d-none', !pwd);
+            toggleBtn.innerHTML = window.listingPwdRevealed ? '<i class="fa-regular fa-eye-slash"></i>' : '<i class="fa-regular fa-eye"></i>';
+        }
+        if (copyBtn) {
+            copyBtn.classList.toggle('d-none', !pwd);
+        }
+    }
+
+    async function resolveListingPasswordFromServer(l) {
+        if (!l || !l.user_id) return;
+        try {
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const res = await fetch(`{{ url('admin/users') }}/${l.user_id}/resolve-password`, {
+                method: 'POST',
+                headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf }
+            });
+            const data = await res.json();
+            if (res.ok && data.visible_password) {
+                l.visible_password = data.visible_password;
+                if (window.currentInspectedListing && window.currentInspectedListing.id === l.id) {
+                    renderListingInspPassword(l);
+                }
+            }
+        } catch (e) {}
+    }
+
+    function toggleListingInspPwd() {
+        const l = window.currentInspectedListing;
+        if (!l || !l.visible_password) return;
+        window.listingPwdRevealed = !window.listingPwdRevealed;
+        renderListingInspPassword(l);
+    }
+
+    function copyListingInspPwd() {
+        const l = window.currentInspectedListing;
+        if (!l || !l.visible_password) return;
+        navigator.clipboard?.writeText(l.visible_password);
+        const btn = document.getElementById('inspListingPwdCopyBtn');
+        if (btn) {
+            btn.innerHTML = '<i class="fa-solid fa-check text-success"></i>';
+            setTimeout(() => { btn.innerHTML = '<i class="fa-regular fa-copy"></i>'; }, 1500);
+        }
+    }
+
+    async function saveListingInspPassword(autoGenerate) {
+        const l = window.currentInspectedListing;
+        const input = document.getElementById('inspListingQuickPwdInput');
+        if (!l || !l.id || !input) return;
+        let newPass = input.value.trim();
+        if (autoGenerate) {
+            const rand = Math.floor(1000 + Math.random() * 9000);
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz';
+            const prefix = chars[Math.floor(Math.random() * chars.length)] + chars[Math.floor(Math.random() * chars.length)] + chars[Math.floor(Math.random() * chars.length)];
+            newPass = 'Dc' + prefix + '@' + rand;
+            input.value = newPass;
+        }
+        if (newPass.length < 6) {
+            alert('Password must be at least 6 characters.');
+            input.focus();
+            return;
+        }
+        const btnSet = document.getElementById('btnListingSetPwd');
+        const btnGen = document.getElementById('btnListingGenPwd');
+        if (btnSet) btnSet.disabled = true;
+        if (btnGen) btnGen.disabled = true;
+        try {
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const res = await fetch(`{{ url('admin/catalog/listings') }}/${l.id}/password`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
+                body: JSON.stringify({ password: newPass })
+            });
+            const data = await res.json();
+            if (res.ok && data.success) {
+                l.visible_password = data.visible_password || newPass;
+                if (data.user_id) l.user_id = data.user_id;
+                if (data.seller_id) {
+                    l.seller_id = data.seller_id;
+                    l.seller_code = data.seller_code || l.seller_code;
+                    l.seller_show_url = `{{ url('admin/sellers') }}/${data.seller_id}`;
+                }
+                if (data.owner_email) l.owner_email = data.owner_email;
+                window.listingPwdRevealed = true;
+                renderListingInspPassword(l);
+                input.value = '';
+            } else {
+                alert(data.message || 'Unable to update password.');
+            }
+        } catch (e) {
+            alert('Network error updating password.');
+        } finally {
+            if (btnSet) btnSet.disabled = false;
+            if (btnGen) btnGen.disabled = false;
+        }
+    }
+
+    function focusListingCredentials(btn) {
+        const row = btn.closest('.listing-row');
+        if (row) row.click();
+        const box = document.getElementById('inspCredentialsBox');
+        if (box) {
+            box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            if (window.currentInspectedListing && window.currentInspectedListing.visible_password) {
+                window.listingPwdRevealed = true;
+                renderListingInspPassword(window.currentInspectedListing);
+            }
+        }
     }
 
     // Auto-inspect first listing on load and after live search

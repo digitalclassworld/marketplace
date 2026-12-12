@@ -26,8 +26,8 @@ class SellerLoginRequest extends FormRequest
         $validator->after(function ($validator) {
             $identifier = $this->input('login') ?? $this->input('email');
             if (empty(trim((string)$identifier))) {
-                $validator->errors()->add('login', 'Please enter your registered Email Address or Seller ID.');
-                $validator->errors()->add('email', 'Please enter your registered Email Address or Seller ID.');
+                $validator->errors()->add('login', 'Please enter your Email, Business Listing ID, Seller ID, or Mobile.');
+                $validator->errors()->add('email', 'Please enter your Email, Business Listing ID, Seller ID, or Mobile.');
             }
         });
     }
@@ -35,8 +35,8 @@ class SellerLoginRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'login.required'    => 'Please enter your registered Email Address or Seller ID.',
-            'email.required'    => 'Please enter your registered Email Address or Seller ID.',
+            'login.required'    => 'Please enter your Email, Business Listing ID, Seller ID, or Mobile.',
+            'email.required'    => 'Please enter your Email, Business Listing ID, Seller ID, or Mobile.',
             'password.required' => 'Please enter your password.',
         ];
     }

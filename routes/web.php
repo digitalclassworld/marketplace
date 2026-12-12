@@ -119,6 +119,10 @@ Route::get('/tutor/{slug}/{id}', [HomeController::class, 'tutorProfile']);
 Route::get('/e-learning/course/{id}/{slug?}', [HomeController::class, 'elearnCourseShow'])->name('elearn.course.show');
 Route::get('/e-learning/course/{slug}', [HomeController::class, 'elearnCourseShow']);
 
+// Business Directory Owner Login Alias (must precede catch-all /business/{slug?})
+Route::get('/business/login', [SellerAuthController::class, 'showBusinessLoginForm'])->name('business.login');
+Route::post('/business/login', [SellerAuthController::class, 'login'])->name('business.login.submit');
+
 // Legacy 301 redirects from /business/{slug} and /sellers/{slug} to /business-listing/{category}/{slug}
 Route::get('/business/{slug?}', [HomeController::class, 'businessProfileLegacyRedirect']);
 Route::get('/sellers/{slug?}', [HomeController::class, 'businessProfileLegacyRedirect'])->name('sellers.show');
@@ -407,6 +411,7 @@ Route::prefix('admin')->name('admin.')->middleware(['superadmin'])->group(functi
         Route::post('/listings/{id}/approve', [AdminCatalogController::class, 'approveListing'])->name('listings.approve');
         Route::post('/listings/{id}/reject', [AdminCatalogController::class, 'rejectListing'])->name('listings.reject');
         Route::post('/listings/{id}/toggle-featured', [AdminCatalogController::class, 'toggleFeaturedListing'])->name('listings.toggle-featured');
+        Route::post('/listings/{id}/password', [AdminCatalogController::class, 'updateListingPassword'])->name('listings.password');
     });
 
     // Orders & Bookings Management
