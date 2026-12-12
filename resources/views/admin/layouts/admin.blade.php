@@ -331,6 +331,10 @@
         </div>
 
         <!-- Navigation Menu -->
+        @php
+            $navUser = Auth::user();
+            $canPerm = fn (string $k): bool => \App\Services\AdminRbacService::userHasPermission($navUser, $k);
+        @endphp
         <div class="flex-grow-1 pb-4 pt-2">
             <!-- 1. Main Dashboard -->
             <ul class="admin-nav-list mb-2">
@@ -344,9 +348,11 @@
                 </li>
             </ul>
 
+            @if($canPerm('users') || $canPerm('sellers'))
             <!-- 2. USER MANAGEMENT -->
             <div class="admin-menu-section">USER MANAGEMENT</div>
             <ul class="admin-nav-list">
+                @if($canPerm('users'))
                 <li class="admin-nav-item">
                     <a href="{{ route('admin.users.index') }}" class="admin-nav-link {{ request()->routeIs('admin.users.*') ? 'active' : '' }}">
                         <div class="nav-left">
@@ -356,6 +362,8 @@
                         <i class="fa-solid fa-chevron-right chevron-icon"></i>
                     </a>
                 </li>
+                @endif
+                @if($canPerm('sellers'))
                 <li class="admin-nav-item">
                     <a href="{{ route('admin.sellers.index') }}" class="admin-nav-link {{ request()->routeIs('admin.sellers.*') ? 'active' : '' }}">
                         <div class="nav-left">
@@ -365,11 +373,15 @@
                         <i class="fa-solid fa-chevron-right chevron-icon"></i>
                     </a>
                 </li>
+                @endif
             </ul>
+            @endif
 
+            @if($canPerm('catalog') || $canPerm('orders'))
             <!-- 3. MARKETPLACE MANAGEMENT -->
             <div class="admin-menu-section">MARKETPLACE MANAGEMENT</div>
             <ul class="admin-nav-list">
+                @if($canPerm('catalog'))
                 <li class="admin-nav-item">
                     <a href="{{ route('admin.catalog.courses') }}" class="admin-nav-link {{ request()->routeIs('admin.catalog.courses*') ? 'active' : '' }}">
                         <div class="nav-left">
@@ -406,6 +418,8 @@
                         <i class="fa-solid fa-chevron-right chevron-icon"></i>
                     </a>
                 </li>
+                @endif
+                @if($canPerm('orders'))
                 <li class="admin-nav-item">
                     <a href="{{ route('admin.orders.index') }}" class="admin-nav-link {{ request()->routeIs('admin.orders.*') ? 'active' : '' }}">
                         <div class="nav-left">
@@ -414,8 +428,11 @@
                         </div>
                     </a>
                 </li>
+                @endif
             </ul>
+            @endif
 
+            @if($canPerm('finance'))
             <!-- 4. FINANCIAL MANAGEMENT -->
             <div class="admin-menu-section">FINANCIAL MANAGEMENT</div>
             <ul class="admin-nav-list">
@@ -444,10 +461,13 @@
                     </a>
                 </li>
             </ul>
+            @endif
 
+            @if($canPerm('marketing') || $canPerm('reviews') || $canPerm('messages'))
             <!-- 5. GROWTH & MARKETING -->
             <div class="admin-menu-section">GROWTH & MARKETING</div>
             <ul class="admin-nav-list">
+                @if($canPerm('marketing'))
                 <li class="admin-nav-item">
                     <a href="{{ route('admin.promotions.index') }}" class="admin-nav-link {{ request()->routeIs('admin.promotions.*') ? 'active' : '' }}">
                         <div class="nav-left">
@@ -466,6 +486,8 @@
                         <i class="fa-solid fa-chevron-right chevron-icon"></i>
                     </a>
                 </li>
+                @endif
+                @if($canPerm('reviews'))
                 <li class="admin-nav-item">
                     <a href="{{ route('admin.reviews.index') }}" class="admin-nav-link {{ request()->routeIs('admin.reviews.*') ? 'active' : '' }}">
                         <div class="nav-left">
@@ -474,6 +496,8 @@
                         </div>
                     </a>
                 </li>
+                @endif
+                @if($canPerm('messages'))
                 <li class="admin-nav-item">
                     <a href="{{ route('admin.messages.index') }}" class="admin-nav-link {{ request()->routeIs('admin.messages.*') ? 'active' : '' }}">
                         <div class="nav-left">
@@ -483,6 +507,8 @@
                         <i class="fa-solid fa-chevron-right chevron-icon"></i>
                     </a>
                 </li>
+                @endif
+                @if($canPerm('marketing'))
                 <li class="admin-nav-item">
                     <a href="{{ route('admin.leads.index') }}" class="admin-nav-link {{ request()->routeIs('admin.leads.*') ? 'active' : '' }}">
                         <div class="nav-left">
@@ -492,8 +518,11 @@
                         <i class="fa-solid fa-chevron-right chevron-icon"></i>
                     </a>
                 </li>
+                @endif
             </ul>
+            @endif
 
+            @if($canPerm('cms'))
             <!-- 6. CONTENT MANAGEMENT -->
             <div class="admin-menu-section">CONTENT MANAGEMENT</div>
             <ul class="admin-nav-list">
@@ -515,7 +544,9 @@
                     </a>
                 </li>
             </ul>
+            @endif
 
+            @if($canPerm('seo'))
             <!-- 6.5. SEO & TRAFFIC -->
             <div class="admin-menu-section">SEO & TRAFFIC</div>
             <ul class="admin-nav-list">
@@ -529,7 +560,9 @@
                     </a>
                 </li>
             </ul>
+            @endif
 
+            @if($canPerm('platform'))
             <!-- 7. APP & PLATFORM MANAGEMENT -->
             <div class="admin-menu-section">APP & PLATFORM MANAGEMENT</div>
             <ul class="admin-nav-list">
@@ -566,10 +599,12 @@
                     </a>
                 </li>
             </ul>
+            @endif
 
             <!-- 8. REPORTS & SYSTEM -->
             <div class="admin-menu-section">REPORTS & SYSTEM</div>
             <ul class="admin-nav-list">
+                @if($canPerm('reports'))
                 <li class="admin-nav-item">
                     <a href="{{ route('admin.reports.index') }}" class="admin-nav-link {{ request()->routeIs('admin.reports.*') ? 'active' : '' }}">
                         <div class="nav-left">
@@ -578,6 +613,8 @@
                         </div>
                     </a>
                 </li>
+                @endif
+                @if($canPerm('settings'))
                 <li class="admin-nav-item">
                     <a href="{{ route('admin.settings.index') }}" class="admin-nav-link {{ request()->routeIs('admin.settings.*') ? 'active' : '' }}">
                         <div class="nav-left">
@@ -586,6 +623,8 @@
                         </div>
                     </a>
                 </li>
+                @endif
+                @if($canPerm('roles'))
                 <li class="admin-nav-item">
                     <a href="{{ route('admin.roles.index') }}" class="admin-nav-link {{ request()->routeIs('admin.roles.*') ? 'active' : '' }}">
                         <div class="nav-left">
@@ -602,6 +641,7 @@
                         </div>
                     </a>
                 </li>
+                @endif
 
                 <!-- Logout -->
                 <li class="admin-nav-item mt-3 pt-2 border-top border-secondary-subtle">

@@ -566,6 +566,13 @@ Route::prefix('admin')->name('admin.')->middleware(['superadmin'])->group(functi
         Route::get('/', [AdminRoleController::class, 'index'])->name('index');
         Route::post('/', [AdminRoleController::class, 'store'])->name('store');
         Route::post('/staff', [AdminRoleController::class, 'storeStaff'])->name('staff.store');
+        Route::put('/staff/{id}', [AdminRoleController::class, 'updateStaff'])->name('staff.update');
+        Route::post('/staff/{id}/toggle-block', [AdminRoleController::class, 'toggleStaffBlock'])->name('staff.toggle-block');
+        Route::delete('/staff/{id}', [AdminRoleController::class, 'destroyStaff'])->name('staff.destroy');
+        Route::post('/role', [AdminRoleController::class, 'storeRole'])->name('role.store');
+        Route::put('/role/{id}', [AdminRoleController::class, 'updateRole'])->name('role.update');
+        Route::delete('/role/{id}', [AdminRoleController::class, 'destroyRole'])->name('role.destroy');
+        Route::post('/matrix', [AdminRoleController::class, 'saveMatrix'])->name('matrix.save');
     });
 
     // Activity Logs & Audit Trail

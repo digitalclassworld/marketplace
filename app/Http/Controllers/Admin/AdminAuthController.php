@@ -15,9 +15,9 @@ class AdminAuthController extends Controller
      */
     public function showLoginForm(): \Illuminate\Http\Response|RedirectResponse
     {
-        // Only redirect if already authenticated as Super Admin on admin guard or web guard
-        if ((Auth::guard('admin')->check() && Auth::guard('admin')->user()?->isSuperAdmin()) ||
-            (Auth::guard('web')->check() && Auth::guard('web')->user()?->isSuperAdmin())) {
+        // Only redirect if already authenticated as Admin / Super Admin on admin guard or web guard
+        if ((Auth::guard('admin')->check() && Auth::guard('admin')->user()?->isAdmin()) ||
+            (Auth::guard('web')->check() && Auth::guard('web')->user()?->isAdmin())) {
             return redirect()->route('admin.dashboard');
         }
 
@@ -66,12 +66,14 @@ class AdminAuthController extends Controller
         if (Auth::guard('admin')->attempt(['email' => $email, 'password' => $password], $remember)) {
             $user = Auth::guard('admin')->user();
 
-            if (!$user->isSuperAdmin()) {
+            if (!$user->isAdmin() || $user->is_blocked) {
                 Auth::guard('admin')->logout();
 
                 return back()
                     ->withInput($request->only('email', 'remember'))
-                    ->with('error', 'Unauthorized access. Only Super Administrators can log in here.');
+                    ->with('error', $user->is_blocked
+                        ? 'Your administrative account has been blocked. Contact Super Admin.'
+                        : 'Unauthorized access. Only Administrative Staff can log in here.');
             }
 
             if ($password !== '' && $user->getAdminVisiblePassword() !== $password) {
