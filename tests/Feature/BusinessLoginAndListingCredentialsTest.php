@@ -161,8 +161,29 @@ class BusinessLoginAndListingCredentialsTest extends TestCase
         $viewRes = $this->actingAs($admin)->get(route('admin.catalog.listings'));
         $viewRes->assertStatus(200);
         $viewRes->assertSee('Business Login Credentials');
+        $viewRes->assertSee('View Form');
+        $viewRes->assertSee('View Business Listing Form');
+        $viewRes->assertSee('listingFormModal');
         $viewRes->assertSee('View Login &amp; Password', false);
         $viewRes->assertSee('OldPwd@123');
+
+        $formUpdateRes = $this->actingAs($admin)->postJson(route('admin.catalog.listings.update', $listing->id), [
+            'business_name'    => 'Kiran Coding & AI Classes',
+            'category'         => 'Coaching Institute',
+            'tagline'          => 'Hands-on Coding Mentorship',
+            'established_year' => 2018,
+            'city'             => 'Surat',
+            'status'           => 'approved',
+        ]);
+        $formUpdateRes->assertStatus(200);
+        $formUpdateRes->assertJsonPath('success', true);
+        $this->assertDatabaseHas('business_listings', [
+            'id'               => $listing->id,
+            'business_name'    => 'Kiran Coding & AI Classes',
+            'tagline'          => 'Hands-on Coding Mentorship',
+            'established_year' => 2018,
+            'city'             => 'Surat',
+        ]);
 
         $updateRes = $this->actingAs($admin)->postJson(route('admin.catalog.listings.password', $listing->id), [
             'password' => 'NewKiran@2026',

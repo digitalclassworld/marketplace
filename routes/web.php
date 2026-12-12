@@ -411,6 +411,7 @@ Route::prefix('admin')->name('admin.')->middleware(['superadmin'])->group(functi
         Route::post('/listings/{id}/approve', [AdminCatalogController::class, 'approveListing'])->name('listings.approve');
         Route::post('/listings/{id}/reject', [AdminCatalogController::class, 'rejectListing'])->name('listings.reject');
         Route::post('/listings/{id}/toggle-featured', [AdminCatalogController::class, 'toggleFeaturedListing'])->name('listings.toggle-featured');
+        Route::post('/listings/{id}/update', [AdminCatalogController::class, 'updateListing'])->name('listings.update');
         Route::post('/listings/{id}/password', [AdminCatalogController::class, 'updateListingPassword'])->name('listings.password');
     });
 

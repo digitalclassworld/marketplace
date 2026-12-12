@@ -1812,10 +1812,31 @@ class AdminCatalogController extends Controller
                 'owner_email' => $ownerUser?->email ?: ($l->email ?: 'contact@digitalclass.in'),
                 'category' => $l->category ?: 'Education',
                 'sub_category' => $l->sub_category ?: 'Educational Institute',
+                'listing_type' => $l->listing_type ?: 'Standard',
+                'established_year' => $l->established_year,
+                'employees_count' => $l->employees_count,
+                'tagline' => $l->tagline,
+                'description' => $l->description,
+                'phone' => $l->phone,
+                'whatsapp_number' => $l->whatsapp_number,
+                'email' => $l->email,
+                'website' => $l->website,
                 'location' => $city,
                 'address' => $l->address ?: ($city . ', Gujarat'),
+                'area' => $l->area,
+                'landmark' => $l->landmark,
+                'city' => $l->city ?: $city,
+                'state' => $l->state,
+                'pincode' => $l->pincode,
+                'map_location' => $l->map_location,
                 'plan' => ucfirst($l->plan_name ?: 'Premium'),
+                'plan_name' => $l->plan_name ?: 'Free Listing',
+                'plan_price' => $l->plan_price !== null ? (float) $l->plan_price : 0.0,
                 'plan_detail' => ($l->plan_name ?: 'Premium') . ' (Active)',
+                'video_url' => $l->video_url,
+                'features' => is_array($l->features) ? $l->features : [],
+                'rejection_reason' => $l->rejection_reason,
+                'raw_status' => strtolower((string) ($l->status ?: 'pending')),
                 'views' => $l->views_count ?: 12450,
                 'inquiries' => $l->inquiries_count ?: 320,
                 'rating' => 4.8,
@@ -1938,6 +1959,61 @@ class AdminCatalogController extends Controller
     public function toggleFeaturedListing(int $id): RedirectResponse
     {
         return back()->with('success', "Business listing featured status updated successfully.");
+    }
+
+    /**
+     * Update full Business Listing details from the Super Admin View/Edit Form Modal.
+     */
+    public function updateListing(Request $request, int $id): RedirectResponse|JsonResponse
+    {
+        $listing = BusinessListing::findOrFail($id);
+
+        $validated = $request->validate([
+            'business_name'    => 'required|string|max:255',
+            'category'         => 'nullable|string|max:120',
+            'sub_category'     => 'nullable|string|max:120',
+            'listing_type'     => 'nullable|string|max:80',
+            'established_year' => 'nullable|integer|min:1900|max:2100',
+            'employees_count'  => 'nullable|string|max:50',
+            'tagline'          => 'nullable|string|max:255',
+            'description'      => 'nullable|string|max:5000',
+            'phone'            => 'nullable|string|max:30',
+            'whatsapp_number'  => 'nullable|string|max:30',
+            'email'            => 'nullable|email|max:150',
+            'website'          => 'nullable|string|max:255',
+            'address'          => 'nullable|string|max:500',
+            'area'             => 'nullable|string|max:150',
+            'landmark'         => 'nullable|string|max:150',
+            'city'             => 'nullable|string|max:100',
+            'state'            => 'nullable|string|max:100',
+            'pincode'          => 'nullable|string|max:20',
+            'map_location'     => 'nullable|string|max:500',
+            'plan_name'        => 'nullable|string|max:120',
+            'plan_price'       => 'nullable|numeric|min:0',
+            'status'           => 'nullable|string|in:approved,active,pending,rejected',
+            'rejection_reason' => 'nullable|string|max:1000',
+        ]);
+
+        $statusVal = $validated['status'] ?? $listing->status;
+        if ($statusVal === 'approved' && empty($listing->approved_at)) {
+            $validated['approved_at'] = now();
+            $validated['approved_by'] = Auth::id();
+        }
+        if ($statusVal !== 'rejected') {
+            $validated['rejection_reason'] = null;
+        }
+
+        $listing->update($validated);
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => "Business listing '{$listing->business_name}' updated successfully.",
+                'listing' => $listing->fresh(),
+            ]);
+        }
+
+        return back()->with('success', "Business listing '{$listing->business_name}' updated successfully.");
     }
 
     /**

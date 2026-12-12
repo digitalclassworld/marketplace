@@ -449,9 +449,11 @@
                             </tr>
                         </thead>
                         <tbody class="small">
+                            @php $listingsPayloadMap = []; @endphp
                             @forelse($listings as $idx => $l)
                                 @php
                                     $id = $l['id'];
+                                    $listingsPayloadMap[$id] = $l;
                                     $code = $l['code'];
                                     $name = $l['business_name'];
                                     $fullName = $l['full_name'];
@@ -478,7 +480,7 @@
                                         default => 'free',
                                     };
                                 @endphp
-                                <tr class="listing-row {{ $idx === 0 ? 'selected-row' : '' }}" onclick='inspectListing(@json($l), this)'>
+                                <tr class="listing-row {{ $idx === 0 ? 'selected-row' : '' }}" data-listing-id="{{ $id }}" onclick="inspectListingById({{ $id }}, this)">
                                     <td onclick="event.stopPropagation();"><input type="checkbox" class="form-check-input bulk-row-check-listings" value="{{ $id }}" onchange="refreshBulkApproveState('listings', '.bulk-row-check-listings')"></td>
                                     <td class="text-muted">{{ $idx + 1 }}</td>
                                     <td>
@@ -523,51 +525,61 @@
                                         </form>
                                     </td>
                                     <td class="text-end" onclick="event.stopPropagation();">
-                                        <div class="dropdown">
-                                            <button class="btn btn-sm btn-light border-0 py-0 px-2" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}'>
-                                                <i class="fa-solid fa-ellipsis"></i>
+                                        @php
+                                            $businessUrl = $l['url'] ?? url("/business-listing/coaching/" . ($l['clean_slug'] ?? $slug));
+                                        @endphp
+                                        <div class="d-inline-flex align-items-center justify-content-end gap-1">
+                                            <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2 fw-semibold text-nowrap" style="font-size: 0.72rem;" onclick="openListingFormModalById({{ $id }})" title="View / Edit Business Listing Form">
+                                                <i class="fa-regular fa-file-lines me-1"></i>View Form
                                             </button>
-                                            <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-                                                @php
-                                                    $businessUrl = $l['url'] ?? url("/business-listing/coaching/" . ($l['clean_slug'] ?? $slug));
-                                                @endphp
-                                                <li>
-                                                    <a class="dropdown-item small" href="{{ $businessUrl }}" target="_blank">
-                                                        <i class="fa-solid fa-arrow-up-right-from-square me-2 text-primary"></i> View Public Listing
-                                                    </a>
-                                                </li>
-                                                <li>
-                                                    <button type="button" class="dropdown-item small" onclick="focusListingCredentials(this)">
-                                                        <i class="fa-solid fa-key me-2 text-warning"></i> View Login &amp; Password
-                                                    </button>
-                                                </li>
-                                                <li><hr class="dropdown-divider my-1"></li>
-                                                @if(strtolower($statusText) !== 'active')
+                                            <div class="dropdown">
+                                                <button class="btn btn-sm btn-light border-0 py-0 px-2" type="button" data-bs-toggle="dropdown" data-bs-popper-config='{"strategy":"fixed"}'>
+                                                    <i class="fa-solid fa-ellipsis"></i>
+                                                </button>
+                                                <ul class="dropdown-menu dropdown-menu-end shadow-sm">
                                                     <li>
-                                                        <form method="POST" action="{{ route('admin.catalog.listings.approve', $id) }}">
-                                                            @csrf
-                                                            <button type="submit" class="dropdown-item small text-success">
-                                                                <i class="fa-solid fa-check me-2"></i> Approve Listing
-                                                            </button>
-                                                        </form>
+                                                        <button type="button" class="dropdown-item small text-primary fw-semibold" onclick="openListingFormModalById({{ $id }})">
+                                                            <i class="fa-regular fa-file-lines me-2"></i> View Business Listing Form
+                                                        </button>
                                                     </li>
-                                                @endif
-                                                @if(strtolower($statusText) !== 'rejected')
                                                     <li>
-                                                        <form method="POST" action="{{ route('admin.catalog.listings.reject', $id) }}">
-                                                            @csrf
-                                                            <button type="submit" class="dropdown-item small text-danger">
-                                                                <i class="fa-solid fa-xmark me-2"></i> Reject Listing
-                                                            </button>
-                                                        </form>
+                                                        <a class="dropdown-item small" href="{{ $businessUrl }}" target="_blank">
+                                                            <i class="fa-solid fa-arrow-up-right-from-square me-2 text-primary"></i> View Public Listing
+                                                        </a>
                                                     </li>
-                                                @endif
-                                                <li>
-                                                    <a class="dropdown-item small" href="{{ $businessUrl }}" target="_blank">
-                                                        <i class="fa-regular fa-pen-to-square me-2 text-muted"></i> Edit Listing
-                                                    </a>
-                                                </li>
-                                            </ul>
+                                                    <li>
+                                                        <button type="button" class="dropdown-item small" onclick="focusListingCredentials(this)">
+                                                            <i class="fa-solid fa-key me-2 text-warning"></i> View Login &amp; Password
+                                                        </button>
+                                                    </li>
+                                                    <li><hr class="dropdown-divider my-1"></li>
+                                                    @if(strtolower($statusText) !== 'active')
+                                                        <li>
+                                                            <form method="POST" action="{{ route('admin.catalog.listings.approve', $id) }}">
+                                                                @csrf
+                                                                <button type="submit" class="dropdown-item small text-success">
+                                                                    <i class="fa-solid fa-check me-2"></i> Approve Listing
+                                                                </button>
+                                                            </form>
+                                                        </li>
+                                                    @endif
+                                                    @if(strtolower($statusText) !== 'rejected')
+                                                        <li>
+                                                            <form method="POST" action="{{ route('admin.catalog.listings.reject', $id) }}">
+                                                                @csrf
+                                                                <button type="submit" class="dropdown-item small text-danger">
+                                                                    <i class="fa-solid fa-xmark me-2"></i> Reject Listing
+                                                                </button>
+                                                            </form>
+                                                        </li>
+                                                    @endif
+                                                    <li>
+                                                        <button type="button" class="dropdown-item small" onclick="openListingFormModalById({{ $id }})">
+                                                            <i class="fa-regular fa-pen-to-square me-2 text-muted"></i> Edit Listing Form
+                                                        </button>
+                                                    </li>
+                                                </ul>
+                                            </div>
                                         </div>
                                     </td>
                                 </tr>
@@ -603,7 +615,7 @@
                     <div class="d-flex justify-content-between p-2">
                         <span class="status-pill active" id="inspStatus">Active</span>
                         <div class="d-flex gap-1">
-                            <button class="btn btn-sm btn-dark bg-opacity-75 border-0 text-white py-0 px-2" style="font-size: 0.72rem;">
+                            <button type="button" class="btn btn-sm btn-dark bg-opacity-75 border-0 text-white py-0 px-2" style="font-size: 0.72rem;" onclick="openListingFormModalById(window.currentInspectedListing?.id)">
                                 <i class="fa-regular fa-pen-to-square me-1"></i> Edit
                             </button>
                             <button class="btn btn-sm btn-light border-0 text-muted p-1" onclick="document.getElementById('listingInspector').classList.toggle('d-none')">
@@ -630,9 +642,9 @@
                     <a id="inspViewListingBtn" href="{{ url('/business-listing/coaching/vcec') }}" target="_blank" class="btn btn-primary btn-sm flex-fill fw-medium">
                         View Listing
                     </a>
-                    <a id="inspEditListingBtn" href="{{ url('/business-listing/coaching/vcec') }}" class="btn btn-outline-secondary btn-sm flex-fill fw-medium">
-                        Edit Listing
-                    </a>
+                    <button type="button" id="inspEditListingBtn" onclick="openListingFormModalById(window.currentInspectedListing?.id)" class="btn btn-outline-secondary btn-sm flex-fill fw-medium">
+                        View / Edit Form
+                    </button>
                     <button class="btn btn-outline-secondary btn-sm px-2">
                         <i class="fa-solid fa-ellipsis"></i>
                     </button>
@@ -828,6 +840,192 @@
                 </div>
             </div>
         </div>
+        <script type="application/json" id="liveListingsDataJson">@json($listingsPayloadMap)</script>
+    </div>
+</div>
+
+<!-- VIEW / EDIT BUSINESS LISTING FORM MODAL -->
+<div class="modal fade" id="listingFormModal" tabindex="-1" aria-labelledby="listingFormModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header bg-dark text-white py-3">
+                <div>
+                    <h5 class="modal-title fw-bold mb-0 d-flex align-items-center gap-2" id="listingFormModalLabel">
+                        <i class="fa-regular fa-file-lines text-warning"></i>
+                        <span id="lfModalTitle">Business Listing Form</span>
+                    </h5>
+                    <div class="small text-white-50 mt-0.5 font-monospace" id="lfModalMeta">ID: BL00000</div>
+                </div>
+                <div class="d-flex align-items-center gap-2 ms-auto">
+                    <a id="lfPublicUrlBtn" href="#" target="_blank" class="btn btn-sm btn-outline-light">
+                        <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> Public Page
+                    </a>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+            </div>
+            <form id="listingFormModalForm" onsubmit="saveListingFormModal(event)">
+                <div class="modal-body p-4 bg-light">
+                    <input type="hidden" id="lfListingId">
+
+                    <!-- Owner & Login Credentials Bar -->
+                    <div class="bg-white border rounded-3 p-3 mb-3 shadow-xs">
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                            <h6 class="fw-bold text-dark mb-0"><i class="fa-solid fa-key text-warning me-1"></i> Owner &amp; Business Login Credentials</h6>
+                            <a id="lfSellerShowBtn" href="{{ route('admin.sellers.index') }}" target="_blank" class="small text-primary text-decoration-none fw-semibold">Open Seller Dossier &rarr;</a>
+                        </div>
+                        <div class="row g-2 small">
+                            <div class="col-md-3">
+                                <span class="text-muted d-block">Owner Name</span>
+                                <strong class="text-dark" id="lfOwnerName">—</strong>
+                            </div>
+                            <div class="col-md-3">
+                                <span class="text-muted d-block">Login ID / Code</span>
+                                <code class="text-dark bg-light px-1.5 py-0.5 rounded border" id="lfLoginIds">—</code>
+                            </div>
+                            <div class="col-md-3">
+                                <span class="text-muted d-block">Owner Account Email</span>
+                                <strong class="text-dark text-break" id="lfOwnerEmail">—</strong>
+                            </div>
+                            <div class="col-md-3">
+                                <span class="text-muted d-block">Login Password</span>
+                                <div class="d-flex align-items-center gap-1 mt-0.5">
+                                    <code class="text-dark bg-light px-1.5 py-0.5 rounded border" id="lfModalPasswordVal">—</code>
+                                    <button type="button" class="btn btn-sm btn-light border py-0 px-1.5 d-none" id="lfModalPwdToggleBtn" onclick="toggleListingModalPwd()" title="Show / Hide Password"><i class="fa-regular fa-eye"></i></button>
+                                    <button type="button" class="btn btn-sm btn-light border py-0 px-1.5 d-none" id="lfModalPwdCopyBtn" onclick="copyListingModalPwd()" title="Copy Password"><i class="fa-regular fa-copy"></i></button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Basic Information -->
+                    <div class="bg-white border rounded-3 p-3 mb-3 shadow-xs">
+                        <h6 class="fw-bold text-dark mb-3 pb-2 border-bottom"><i class="fa-solid fa-building text-primary me-1"></i> Basic Business Information</h6>
+                        <div class="row g-3 small">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Business Name <span class="text-danger">*</span></label>
+                                <input type="text" id="lfBusinessName" name="business_name" class="form-control form-control-sm" required>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold">Category</label>
+                                <input type="text" id="lfCategory" name="category" class="form-control form-control-sm">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold">Sub Category</label>
+                                <input type="text" id="lfSubCategory" name="sub_category" class="form-control form-control-sm">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold">Listing Type</label>
+                                <input type="text" id="lfListingType" name="listing_type" class="form-control form-control-sm" placeholder="Featured / Premium / Standard">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold">Established Year</label>
+                                <input type="number" id="lfEstablishedYear" name="established_year" class="form-control form-control-sm" min="1900" max="2100">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold">Employees / Team Size</label>
+                                <input type="text" id="lfEmployeesCount" name="employees_count" class="form-control form-control-sm">
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Tagline</label>
+                                <input type="text" id="lfTagline" name="tagline" class="form-control form-control-sm">
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Business Description / About</label>
+                                <textarea id="lfDescription" name="description" rows="3" class="form-control form-control-sm"></textarea>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Contact & Location -->
+                    <div class="bg-white border rounded-3 p-3 mb-3 shadow-xs">
+                        <h6 class="fw-bold text-dark mb-3 pb-2 border-bottom"><i class="fa-solid fa-location-dot text-danger me-1"></i> Contact &amp; Location Details</h6>
+                        <div class="row g-3 small">
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold">Phone</label>
+                                <input type="text" id="lfPhone" name="phone" class="form-control form-control-sm">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold">WhatsApp Number</label>
+                                <input type="text" id="lfWhatsapp" name="whatsapp_number" class="form-control form-control-sm">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold">Listing Email</label>
+                                <input type="email" id="lfEmail" name="email" class="form-control form-control-sm">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold">Website</label>
+                                <input type="text" id="lfWebsite" name="website" class="form-control form-control-sm">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Full Address</label>
+                                <input type="text" id="lfAddress" name="address" class="form-control form-control-sm">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold">Area / Locality</label>
+                                <input type="text" id="lfArea" name="area" class="form-control form-control-sm">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold">Landmark</label>
+                                <input type="text" id="lfLandmark" name="landmark" class="form-control form-control-sm">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold">City</label>
+                                <input type="text" id="lfCity" name="city" class="form-control form-control-sm">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label fw-semibold">State</label>
+                                <input type="text" id="lfState" name="state" class="form-control form-control-sm">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label fw-semibold">Pincode</label>
+                                <input type="text" id="lfPincode" name="pincode" class="form-control form-control-sm">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold">Google Map URL / Location</label>
+                                <input type="text" id="lfMapLocation" name="map_location" class="form-control form-control-sm">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Plan, Approval Status & Features -->
+                    <div class="bg-white border rounded-3 p-3 shadow-xs">
+                        <h6 class="fw-bold text-dark mb-3 pb-2 border-bottom"><i class="fa-solid fa-crown text-warning me-1"></i> Plan, Status &amp; Submitted Extras</h6>
+                        <div class="row g-3 small">
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold">Plan Name</label>
+                                <input type="text" id="lfPlanName" name="plan_name" class="form-control form-control-sm">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold">Plan Price (₹)</label>
+                                <input type="number" step="0.01" id="lfPlanPrice" name="plan_price" class="form-control form-control-sm">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold">Listing Status</label>
+                                <select id="lfStatus" name="status" class="form-select form-select-sm">
+                                    <option value="approved">Approved / Active</option>
+                                    <option value="pending">Pending Review</option>
+                                    <option value="rejected">Rejected</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Facilities / Business Features Summary</label>
+                                <div id="lfFeaturesSummary" class="p-2 bg-light border rounded text-muted" style="min-height: 44px; font-size: 0.78rem;">—</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Rejection Reason (if rejected)</label>
+                                <input type="text" id="lfRejectionReason" name="rejection_reason" class="form-control form-control-sm" placeholder="Optional rejection notes">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-white border-top py-2.5">
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-sm btn-primary fw-bold px-3" id="lfSaveBtn">
+                        <i class="fa-solid fa-floppy-disk me-1"></i> Save Listing Changes
+                    </button>
+                </div>
+            </form>
+        </div>
     </div>
 </div>
 @endsection
@@ -891,9 +1089,6 @@
 
         const viewListingBtn = document.getElementById('inspViewListingBtn');
         if (viewListingBtn) viewListingBtn.href = listingUrl;
-
-        const editListingBtn = document.getElementById('inspEditListingBtn');
-        if (editListingBtn) editListingBtn.href = listingUrl;
 
         // Tabs counts
         const rvTab = document.getElementById('inspReviewsTab');
@@ -1106,8 +1301,186 @@
         }
     }
 
+    function initListingsPayloadMap() {
+        window.listingsPayloadMap = window.listingsPayloadMap || {};
+        const el = document.getElementById('liveListingsDataJson');
+        if (!el) return;
+        try {
+            const parsed = JSON.parse(el.textContent || '{}');
+            Object.assign(window.listingsPayloadMap, parsed);
+        } catch (e) {}
+    }
+
+    function inspectListingById(id, rowElem) {
+        initListingsPayloadMap();
+        const l = (window.listingsPayloadMap || {})[id];
+        if (l) inspectListing(l, rowElem);
+    }
+
+    window.listingModalPwdRevealed = false;
+    window.currentModalListing = null;
+
+    function renderListingModalPwd() {
+        const l = window.currentModalListing;
+        const valEl = document.getElementById('lfModalPasswordVal');
+        const toggleBtn = document.getElementById('lfModalPwdToggleBtn');
+        const copyBtn = document.getElementById('lfModalPwdCopyBtn');
+        const pwd = l?.visible_password || '';
+        if (valEl) {
+            valEl.textContent = pwd ? (window.listingModalPwdRevealed ? pwd : '••••••••') : 'Auto-captures on login or Set in Inspector';
+        }
+        if (toggleBtn) {
+            toggleBtn.classList.toggle('d-none', !pwd);
+            toggleBtn.innerHTML = window.listingModalPwdRevealed ? '<i class="fa-regular fa-eye-slash"></i>' : '<i class="fa-regular fa-eye"></i>';
+        }
+        if (copyBtn) copyBtn.classList.toggle('d-none', !pwd);
+    }
+
+    function toggleListingModalPwd() {
+        if (!window.currentModalListing?.visible_password) return;
+        window.listingModalPwdRevealed = !window.listingModalPwdRevealed;
+        renderListingModalPwd();
+    }
+
+    function copyListingModalPwd() {
+        const pwd = window.currentModalListing?.visible_password;
+        if (!pwd) return;
+        navigator.clipboard?.writeText(pwd);
+        const btn = document.getElementById('lfModalPwdCopyBtn');
+        if (btn) {
+            btn.innerHTML = '<i class="fa-solid fa-check text-success"></i>';
+            setTimeout(() => { btn.innerHTML = '<i class="fa-regular fa-copy"></i>'; }, 1500);
+        }
+    }
+
+    function openListingFormModalById(id) {
+        if (!id) return;
+        initListingsPayloadMap();
+        const l = (window.listingsPayloadMap || {})[id] || window.currentInspectedListing;
+        if (!l) return;
+
+        window.currentModalListing = l;
+        window.listingModalPwdRevealed = false;
+
+        document.getElementById('lfListingId').value = l.id;
+        document.getElementById('lfModalTitle').textContent = l.business_name || 'Business Listing Form';
+        document.getElementById('lfModalMeta').textContent = `ID: ${l.code || ('BL' + String(l.id).padStart(5, '0'))} · Status: ${l.status || 'Active'}`;
+        document.getElementById('lfPublicUrlBtn').href = l.url || `/business-listing/coaching/${l.clean_slug || ''}`;
+        document.getElementById('lfSellerShowBtn').href = l.seller_show_url || '{{ route('admin.sellers.index') }}';
+
+        document.getElementById('lfOwnerName').textContent = l.owner_name || 'Business Owner';
+        document.getElementById('lfLoginIds').textContent = [l.login_id || l.code, l.seller_code].filter(Boolean).join(' · ');
+        document.getElementById('lfOwnerEmail').textContent = l.owner_email || '—';
+        renderListingModalPwd();
+
+        if (!l.visible_password && l.user_id && !l._resolvedPwdAttempted) {
+            l._resolvedPwdAttempted = true;
+            resolveListingPasswordFromServer(l).then(() => {
+                if (window.currentModalListing?.id === l.id) renderListingModalPwd();
+            });
+        }
+
+        document.getElementById('lfBusinessName').value = l.business_name || '';
+        document.getElementById('lfCategory').value = l.category || '';
+        document.getElementById('lfSubCategory').value = l.sub_category || '';
+        document.getElementById('lfListingType').value = l.listing_type || 'Standard';
+        document.getElementById('lfEstablishedYear').value = l.established_year || '';
+        document.getElementById('lfEmployeesCount').value = l.employees_count || '';
+        document.getElementById('lfTagline').value = l.tagline || '';
+        document.getElementById('lfDescription').value = l.description || '';
+
+        document.getElementById('lfPhone').value = l.phone || l.owner_phone || '';
+        document.getElementById('lfWhatsapp').value = l.whatsapp_number || '';
+        document.getElementById('lfEmail').value = l.email || l.owner_email || '';
+        document.getElementById('lfWebsite').value = l.website || '';
+        document.getElementById('lfAddress').value = l.address || '';
+        document.getElementById('lfArea').value = l.area || '';
+        document.getElementById('lfLandmark').value = l.landmark || '';
+        document.getElementById('lfCity').value = l.city || l.location || '';
+        document.getElementById('lfState').value = l.state || '';
+        document.getElementById('lfPincode').value = l.pincode || '';
+        document.getElementById('lfMapLocation').value = l.map_location || '';
+
+        document.getElementById('lfPlanName').value = l.plan_name || l.plan || 'Free Listing';
+        document.getElementById('lfPlanPrice').value = l.plan_price ?? 0;
+        const stSelect = document.getElementById('lfStatus');
+        const rawSt = String(l.raw_status || l.status || 'approved').toLowerCase();
+        stSelect.value = (rawSt === 'active' || rawSt === 'approved') ? 'approved' : (rawSt === 'rejected' ? 'rejected' : 'pending');
+        document.getElementById('lfRejectionReason').value = l.rejection_reason || '';
+
+        const featObj = l.features || {};
+        const featParts = [];
+        if (featObj.business_type) featParts.push('Type: ' + featObj.business_type);
+        if (Array.isArray(featObj.facilities) && featObj.facilities.length) featParts.push('Facilities: ' + featObj.facilities.join(', '));
+        if (Array.isArray(featObj.services) && featObj.services.length) featParts.push('Services: ' + featObj.services.join(', '));
+        if (featObj.timings) featParts.push('Timings: ' + (typeof featObj.timings === 'string' ? featObj.timings : JSON.stringify(featObj.timings)));
+        document.getElementById('lfFeaturesSummary').textContent = featParts.length ? featParts.join(' | ') : 'Standard Business Directory Profile';
+
+        const modalEl = document.getElementById('listingFormModal');
+        if (modalEl && typeof bootstrap !== 'undefined') {
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        }
+    }
+
+    async function saveListingFormModal(e) {
+        e.preventDefault();
+        const id = document.getElementById('lfListingId').value;
+        const saveBtn = document.getElementById('lfSaveBtn');
+        if (!id || !saveBtn) return;
+
+        saveBtn.disabled = true;
+        saveBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Saving...';
+
+        const payload = {
+            business_name: document.getElementById('lfBusinessName').value,
+            category: document.getElementById('lfCategory').value,
+            sub_category: document.getElementById('lfSubCategory').value,
+            listing_type: document.getElementById('lfListingType').value,
+            established_year: document.getElementById('lfEstablishedYear').value || null,
+            employees_count: document.getElementById('lfEmployeesCount').value,
+            tagline: document.getElementById('lfTagline').value,
+            description: document.getElementById('lfDescription').value,
+            phone: document.getElementById('lfPhone').value,
+            whatsapp_number: document.getElementById('lfWhatsapp').value,
+            email: document.getElementById('lfEmail').value || null,
+            website: document.getElementById('lfWebsite').value,
+            address: document.getElementById('lfAddress').value,
+            area: document.getElementById('lfArea').value,
+            landmark: document.getElementById('lfLandmark').value,
+            city: document.getElementById('lfCity').value,
+            state: document.getElementById('lfState').value,
+            pincode: document.getElementById('lfPincode').value,
+            map_location: document.getElementById('lfMapLocation').value,
+            plan_name: document.getElementById('lfPlanName').value,
+            plan_price: document.getElementById('lfPlanPrice').value || 0,
+            status: document.getElementById('lfStatus').value,
+            rejection_reason: document.getElementById('lfRejectionReason').value,
+        };
+
+        try {
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const res = await fetch(`{{ url('admin/catalog/listings') }}/${id}/update`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
+                body: JSON.stringify(payload)
+            });
+            const data = await res.json();
+            if (res.ok && data.success) {
+                window.location.reload();
+            } else {
+                alert(data.message || 'Unable to save listing changes.');
+            }
+        } catch (err) {
+            alert('Network error saving listing changes.');
+        } finally {
+            saveBtn.disabled = false;
+            saveBtn.innerHTML = '<i class="fa-solid fa-floppy-disk me-1"></i> Save Listing Changes';
+        }
+    }
+
     // Auto-inspect first listing on load and after live search
     window.dcOnLiveSearchUpdated = function () {
+        initListingsPayloadMap();
         const firstRow = document.querySelector('#liveSearchResults .listing-row') || document.querySelector('.listing-row');
         if (firstRow) {
             firstRow.click();
@@ -1115,6 +1488,7 @@
     };
 
     document.addEventListener('DOMContentLoaded', function () {
+        initListingsPayloadMap();
         const firstRow = document.querySelector('.listing-row');
         if (firstRow) {
             firstRow.click();
