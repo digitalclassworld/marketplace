@@ -162,7 +162,16 @@ class ServicesDirectoryTest extends TestCase
 
     public function test_service_booking_and_quote_submission(): void
     {
-        $bookResponse = $this->post('/service/website-development-for-school-institute-business/book', [
+        // Guest booking must redirect to customer registration
+        $guestBookResponse = $this->post('/service/website-development-for-school-institute-business/book', [
+            'package' => 'standard',
+        ]);
+        $guestBookResponse->assertRedirect();
+        $this->assertStringContainsString('/customer/register', (string) $guestBookResponse->headers->get('Location'));
+
+        // Authenticated customer can book successfully
+        $customer = \App\Models\User::factory()->create(['role' => 'customer']);
+        $bookResponse = $this->actingAs($customer)->post('/service/website-development-for-school-institute-business/book', [
             'package' => 'standard',
         ]);
         $bookResponse->assertSessionHas('success');

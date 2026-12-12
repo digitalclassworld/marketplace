@@ -1628,8 +1628,14 @@
     function handleCourseDirectBuy() {
         handleCourseAddToCart();
         setTimeout(() => {
-            window.location.href = "{{ route('checkout') }}";
-        }, 150);
+            if (window.DC_AUTH && window.DC_AUTH.isLoggedIn && window.DC_AUTH.isCustomer) {
+                window.location.href = "{{ route('checkout') }}";
+            } else if (window.DC_AUTH && window.DC_AUTH.isLoggedIn && !window.DC_AUTH.isCustomer) {
+                window.location.href = "{{ route('customer.login', ['redirect_to' => route('checkout')]) }}";
+            } else {
+                window.location.href = "{{ route('customer.register', ['redirect_to' => route('checkout')]) }}";
+            }
+        }, 250);
     }
 </script>
 

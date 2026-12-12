@@ -11,9 +11,90 @@ class CheckoutPageTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_checkout_page_loads_successfully(): void
+    public function test_guest_is_redirected_to_create_account_when_visiting_checkout(): void
     {
         $response = $this->get('/checkout');
+
+        $response->assertRedirect(route('customer.register', ['redirect_to' => route('checkout')]));
+    }
+
+    public function test_guest_cannot_checkout_or_auto_create_account(): void
+    {
+        $payload = [
+            'name'           => 'Guest Buyer',
+            'email'          => 'guestbuyer@example.com',
+            'phone'          => '9876543210',
+            'city'           => 'Ahmedabad',
+            'address'        => 'Navrangpura',
+            'payment_method' => 'UPI / QR Code / Net Banking',
+            'items'          => [
+                [
+                    'id'       => 101,
+                    'type'     => 'Course',
+                    'title'    => '3D Epoxy Design And Flooring',
+                    'price'    => 2025.00,
+                    'quantity' => 1,
+                ]
+            ],
+        ];
+
+        $response = $this->postJson('/cart/checkout', $payload);
+
+        $response->assertStatus(401);
+        $response->assertJsonPath('success', false);
+        $response->assertJsonPath('auth_required', true);
+
+        $this->assertDatabaseMissing('users', ['email' => 'guestbuyer@example.com']);
+        $this->assertDatabaseMissing('orders', ['customer_email' => 'guestbuyer@example.com']);
+    }
+
+    public function test_guest_is_redirected_to_register_for_course_enroll_and_service_book(): void
+    {
+        $enrollResponse = $this->post('/course/test-course/enroll');
+        $enrollResponse->assertRedirect();
+        $this->assertStringContainsString('/customer/register', (string) $enrollResponse->headers->get('Location'));
+
+        $bookResponse = $this->post('/service/test-service/book');
+        $bookResponse->assertRedirect();
+        $this->assertStringContainsString('/customer/register', (string) $bookResponse->headers->get('Location'));
+
+        $apiCheckout = $this->postJson('/api/cart/checkout', [
+            'name'  => 'API Guest',
+            'email' => 'apiguest@example.com',
+            'phone' => '9876543210',
+        ]);
+        $apiCheckout->assertStatus(401);
+        $apiCheckout->assertJsonPath('auth_required', true);
+    }
+
+    public function test_seller_account_is_blocked_from_placing_customer_order(): void
+    {
+        $seller = User::factory()->create([
+            'role'  => 'seller',
+            'email' => 'selleronly@example.com',
+        ]);
+
+        $response = $this->actingAs($seller)->postJson('/cart/checkout', [
+            'name'  => $seller->name,
+            'email' => $seller->email,
+            'phone' => '9876543210',
+            'items' => [
+                ['id' => 101, 'type' => 'Course', 'title' => 'Test Course', 'price' => 500, 'quantity' => 1]
+            ],
+        ]);
+
+        $response->assertStatus(403);
+        $response->assertJsonPath('auth_required', true);
+        $response->assertJsonPath('is_logged_in', true);
+    }
+
+    public function test_checkout_page_loads_successfully_for_authenticated_customer(): void
+    {
+        $customer = User::factory()->create([
+            'role' => 'customer',
+        ]);
+
+        $response = $this->actingAs($customer)->get('/checkout');
 
         $response->assertStatus(200);
         $response->assertSee('Instant Marketplace Checkout');
@@ -27,6 +108,51 @@ class CheckoutPageTest extends TestCase
         $response->assertSee('DIGITAL20');
         $response->assertSee('DIWALI50');
         $response->assertSee('Confirm &amp; Place Order', false);
+    }
+
+    public function test_guest_adds_item_registers_account_and_completes_checkout(): void
+    {
+        $addRes = $this->postJson('/cart/add', [
+            'id'    => '505',
+            'type'  => 'Course',
+            'name'  => 'Full Stack Web Dev',
+            'price' => 1500,
+        ]);
+        $addRes->assertStatus(200);
+
+        $registerRes = $this->post('/customer/register', [
+            'name'                  => 'New Buyer',
+            'email'                 => 'newbuyer@example.com',
+            'phone'                 => '9876501234',
+            'profession'            => 'Student',
+            'city'                  => 'Ahmedabad',
+            'password'              => 'secret123',
+            'password_confirmation' => 'secret123',
+            'redirect_to'           => route('checkout'),
+        ]);
+
+        $registerRes->assertRedirect(route('checkout'));
+        $this->assertAuthenticated();
+
+        $checkoutPage = $this->get('/checkout');
+        $checkoutPage->assertStatus(200);
+        $checkoutPage->assertSee('Full Stack Web Dev');
+
+        $orderRes = $this->postJson('/cart/checkout', [
+            'name'           => 'New Buyer',
+            'email'          => 'newbuyer@example.com',
+            'phone'          => '9876501234',
+            'city'           => 'Ahmedabad',
+            'payment_method' => 'UPI / QR Code / Net Banking',
+        ]);
+
+        $orderRes->assertStatus(200);
+        $orderRes->assertJsonPath('success', true);
+        $this->assertDatabaseHas('orders', [
+            'customer_email' => 'newbuyer@example.com',
+            'item_title'     => 'Full Stack Web Dev',
+            'amount'         => 1500.00,
+        ]);
     }
 
     public function test_authenticated_customer_checkout_page_prefills_details(): void
@@ -47,8 +173,16 @@ class CheckoutPageTest extends TestCase
         $response->assertSee('5874142536');
     }
 
-    public function test_guest_can_place_order_from_checkout_page_with_coupon(): void
+    public function test_authenticated_customer_can_place_order_from_checkout_page_with_coupon(): void
     {
+        $customer = User::factory()->create([
+            'role'  => 'customer',
+            'name'  => 'Vaibhavi Shah',
+            'email' => 'vaibhavi@gmail.com',
+            'phone' => '5874142536',
+            'city'  => 'Ahmedabad',
+        ]);
+
         $payload = [
             'name'           => 'Vaibhavi Shah',
             'email'          => 'vaibhavi@gmail.com',
@@ -72,7 +206,7 @@ class CheckoutPageTest extends TestCase
             ],
         ];
 
-        $response = $this->postJson('/cart/checkout', $payload);
+        $response = $this->actingAs($customer)->postJson('/cart/checkout', $payload);
 
         $response->assertStatus(200);
         $response->assertJsonPath('success', true);
@@ -115,6 +249,14 @@ class CheckoutPageTest extends TestCase
 
     public function test_course_with_mrp_charges_selling_price_not_mrp(): void
     {
+        $customer = User::factory()->create([
+            'role'  => 'customer',
+            'name'  => 'Student Learner',
+            'email' => 'student@example.com',
+            'phone' => '9876543210',
+            'city'  => 'Ahmedabad',
+        ]);
+
         // Course: Selling price = 10,000, MRP = 12,000
         $payload = [
             'name'           => 'Student Learner',
@@ -135,7 +277,7 @@ class CheckoutPageTest extends TestCase
             ],
         ];
 
-        $response = $this->postJson('/cart/checkout', $payload);
+        $response = $this->actingAs($customer)->postJson('/cart/checkout', $payload);
 
         $response->assertStatus(200);
         $response->assertJsonPath('success', true);
@@ -150,6 +292,14 @@ class CheckoutPageTest extends TestCase
 
     public function test_checkout_can_apply_new_coupon_and_replace_old(): void
     {
+        $customer = User::factory()->create([
+            'role'  => 'customer',
+            'name'  => 'Test Learner',
+            'email' => 'learner@example.com',
+            'phone' => '9876543210',
+            'city'  => 'Ahmedabad',
+        ]);
+
         // 1. Create a dynamic coupon in DB
         \App\Models\DiscountCoupon::create([
             'seller_id'        => 1,
@@ -194,7 +344,7 @@ class CheckoutPageTest extends TestCase
             ],
         ];
 
-        $checkoutRes = $this->postJson('/cart/checkout', $payload);
+        $checkoutRes = $this->actingAs($customer)->postJson('/cart/checkout', $payload);
         $checkoutRes->assertStatus(200);
         $checkoutRes->assertJsonPath('success', true);
         $checkoutRes->assertJsonPath('total_amount', '1,500.00');

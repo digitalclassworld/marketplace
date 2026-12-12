@@ -342,6 +342,14 @@
                     <div class="p-4 p-md-5">
 
                         <!-- Session Alerts -->
+                        @if (session('warning'))
+                            <div class="alert alert-warning border-0 rounded-3 shadow-xs mb-4 p-3" role="alert">
+                                <div class="d-flex align-items-center gap-2">
+                                    <i class="fa-solid fa-circle-info text-warning fs-5"></i>
+                                    <span class="small text-dark fw-semibold">{{ session('warning') }}</span>
+                                </div>
+                            </div>
+                        @endif
                         @if (session('error'))
                             <div class="alert alert-danger border-0 rounded-3 shadow-xs mb-4 p-3" role="alert">
                                 <div class="d-flex align-items-center gap-2">
@@ -378,7 +386,7 @@
                             @csrf
 
                             <!-- Redirect URL pass-through -->
-                            <input type="hidden" name="redirect_to" value="{{ request('redirect_to', request('return_url')) }}">
+                            <input type="hidden" name="redirect_to" value="{{ old('redirect_to', request('redirect_to', request('return_url'))) }}">
 
                             <!-- ROW 1: FULL NAME & EMAIL -->
                             <div class="row g-3 mb-3">
@@ -574,7 +582,8 @@
                             <!-- LOGIN REDIRECT FOOTER -->
                             <div class="text-center small text-muted py-2">
                                 Already have an account? 
-                                <a href="{{ route('customer.login') }}" class="luxury-accent-link ms-1">
+                                @php($redirectParam = request('redirect_to', request('return_url')))
+                                <a href="{{ $redirectParam ? route('customer.login', ['redirect_to' => $redirectParam]) : route('customer.login') }}" class="luxury-accent-link ms-1">
                                     Log In Here &rarr;
                                 </a>
                             </div>

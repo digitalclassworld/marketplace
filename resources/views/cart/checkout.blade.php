@@ -479,6 +479,21 @@
 
                 <!-- Form Screen -->
                 <div id="checkoutPageFormScreen">
+                    @if(Auth::check() && !Auth::user()->isCustomer())
+                        <div class="alert alert-warning border-0 rounded-4 p-3 mb-4 d-flex align-items-center justify-content-between flex-wrap gap-3">
+                            <div class="d-flex align-items-center gap-2.5">
+                                <i class="fa-solid fa-user-shield text-warning fs-4"></i>
+                                <div>
+                                    <strong class="d-block text-dark small">Customer Account Required for Checkout</strong>
+                                    <span class="text-muted small">You are currently signed in as {{ ucfirst(Auth::user()->role) }}. Please sign in or create a Customer account to place orders.</span>
+                                </div>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <a href="{{ route('customer.login', ['redirect_to' => route('checkout')]) }}" class="btn btn-sm btn-primary rounded-pill px-3 fw-semibold">Customer Login</a>
+                                <a href="{{ route('customer.register', ['redirect_to' => route('checkout')]) }}" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold">Create Account</a>
+                            </div>
+                        </div>
+                    @endif
                     <form id="pageCheckoutForm" onsubmit="handlePageCheckoutSubmit(event)">
                         <div class="row g-4 g-lg-5">
 
@@ -1173,6 +1188,10 @@
                 document.getElementById('pageSuccessEmail').textContent = email;
 
                 window.scrollTo({ top: 0, behavior: 'smooth' });
+            } else if (data.auth_required && data.register_url) {
+                alert(data.message || 'Please create an account or sign in before completing your purchase.');
+                window.location.href = data.register_url;
+                return;
             } else {
                 alert(data.message || 'Unable to place order. Please check your information and try again.');
                 if (btn) {

@@ -16,13 +16,35 @@ use Illuminate\View\View;
 
 class CustomerAuthController extends Controller
 {
+    private function resolveRedirectTarget(Request $request): string
+    {
+        $candidate = trim((string) ($request->input('redirect_to') ?: $request->input('return_url') ?: ''));
+        if ($candidate === '') {
+            return '';
+        }
+
+        // Allow safe relative paths (e.g. /checkout) or same-app host URLs only
+        if (str_starts_with($candidate, '/') && !str_starts_with($candidate, '//')) {
+            return $candidate;
+        }
+
+        $parsed = parse_url($candidate);
+        $appHost = parse_url(config('app.url'), PHP_URL_HOST) ?: $request->getHost();
+        if (!empty($parsed['host']) && strcasecmp($parsed['host'], $appHost) === 0) {
+            return $candidate;
+        }
+
+        return '';
+    }
+
     /**
      * Display the Customer Login page.
      */
     public function showLoginForm(Request $request): View|RedirectResponse
     {
         if (Auth::guard('web')->check() && Auth::guard('web')->user()->isCustomer()) {
-            return redirect()->route('home');
+            $redirectTo = $this->resolveRedirectTarget($request);
+            return redirect($redirectTo ?: route('home'));
         }
 
         return view('auth.customer-login');
@@ -34,7 +56,8 @@ class CustomerAuthController extends Controller
     public function showRegisterForm(Request $request): View|RedirectResponse
     {
         if (Auth::guard('web')->check() && Auth::guard('web')->user()->isCustomer()) {
-            return redirect()->route('home');
+            $redirectTo = $this->resolveRedirectTarget($request);
+            return redirect($redirectTo ?: route('home'));
         }
 
         return view('auth.customer-register');
@@ -121,6 +144,8 @@ class CustomerAuthController extends Controller
         Auth::guard('web')->login($user, $remember);
         Auth::shouldUse('web');
 
+        $redirectTo = $this->resolveRedirectTarget($request);
+
         if ($request->expectsJson() || $request->ajax()) {
             return response()->json([
                 'success'    => true,
@@ -133,8 +158,12 @@ class CustomerAuthController extends Controller
                     'phone' => $user->phone,
                     'role'  => $user->role,
                 ],
-                'redirect' => $request->input('redirect_to') ?: route('home'),
+                'redirect' => $redirectTo ?: route('home'),
             ]);
+        }
+
+        if ($redirectTo !== '') {
+            return redirect($redirectTo)->with('success', 'Welcome back, ' . $user->name . '!');
         }
 
         return redirect()->intended(route('home'))->with('success', 'Welcome back, ' . $user->name . '!');
@@ -192,6 +221,8 @@ class CustomerAuthController extends Controller
             Auth::guard('web')->login($user, true);
             Auth::shouldUse('web');
 
+            $redirectTo = $this->resolveRedirectTarget($request);
+
             if ($request->expectsJson() || $request->ajax()) {
                 return response()->json([
                     'success'    => true,
@@ -205,8 +236,12 @@ class CustomerAuthController extends Controller
                         'profession' => $user->profession,
                         'role'       => $user->role,
                     ],
-                    'redirect' => $request->input('redirect_to') ?: route('home'),
+                    'redirect' => $redirectTo ?: route('home'),
                 ]);
+            }
+
+            if ($redirectTo !== '') {
+                return redirect($redirectTo)->with('success', 'Welcome to Digital Class Marketplace, ' . $user->name . '! Your account is active. You can now complete your purchase.');
             }
 
             return redirect()->intended(route('home'))->with('success', 'Welcome to Digital Class Marketplace, ' . $user->name . '! Your account is active. You can now explore, learn, and buy directly without any waiting or approvals.');

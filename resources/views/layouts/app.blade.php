@@ -1315,10 +1315,26 @@
                     </div>
                     <h4 class="fw-bold text-primary mb-0" id="cartTotalAmount">₹0.00</h4>
                 </div>
-                <a href="{{ route('checkout') }}" class="btn btn-primary w-100 fw-bold py-2.5 rounded-3 shadow-sm d-flex align-items-center justify-content-center gap-2 text-decoration-none">
-                    <span>Proceed to Checkout</span>
-                    <i class="fa-solid fa-arrow-right"></i>
-                </a>
+                @if(!Auth::check())
+                    <div class="alert alert-warning py-2 px-2.5 mb-2 rounded-3 d-flex align-items-center gap-2 border-0" style="background: #fffbeb; font-size: 0.74rem;">
+                        <i class="fa-solid fa-user-lock text-warning"></i>
+                        <span class="text-dark">Sign up or login to complete your order.</span>
+                    </div>
+                    <a href="{{ route('customer.register', ['redirect_to' => route('checkout')]) }}" class="btn btn-primary w-100 fw-bold py-2.5 rounded-3 shadow-sm d-flex align-items-center justify-content-center gap-2 text-decoration-none">
+                        <span>Create Account to Checkout</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </a>
+                    <div class="text-center mt-2">
+                        <a href="{{ route('customer.login', ['redirect_to' => route('checkout')]) }}" class="small fw-semibold text-primary text-decoration-none" style="font-size: 0.76rem;">
+                            Already have an account? Sign In
+                        </a>
+                    </div>
+                @else
+                    <a href="{{ route('checkout') }}" class="btn btn-primary w-100 fw-bold py-2.5 rounded-3 shadow-sm d-flex align-items-center justify-content-center gap-2 text-decoration-none">
+                        <span>Proceed to Checkout</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </a>
+                @endif
                 <div class="text-center mt-2">
                     <button type="button" class="btn btn-link text-muted p-0 text-decoration-none" style="font-size: 0.725rem;" onclick="clearCart()">
                         <i class="fa-regular fa-trash-can me-1"></i> Clear Cart
@@ -1718,12 +1734,13 @@
         window.pendingCartItem = null;
 
         // Open Customer Auth Page (Navigates directly to dedicated login/register page)
-        function openCustomerAuthModal(tab) {
+        function openCustomerAuthModal(tab, redirectTo) {
+            const targetRedirect = redirectTo ? ('?redirect_to=' + encodeURIComponent(redirectTo)) : '';
             if (tab === 'register') {
-                window.location.href = "{{ route('customer.register') }}";
+                window.location.href = "{{ route('customer.register') }}" + targetRedirect;
                 return;
             }
-            window.location.href = "{{ route('customer.login') }}";
+            window.location.href = "{{ route('customer.login') }}" + targetRedirect;
         }
 
         // Switch Tabs in Customer Modal
@@ -2041,8 +2058,16 @@
             }
         }
 
-        // Navigate to dedicated Checkout Page
+        // Navigate to dedicated Checkout Page (requires customer account first)
         function openCheckoutModal() {
+            if (!window.DC_AUTH || !window.DC_AUTH.isLoggedIn) {
+                window.location.href = "{{ route('customer.register', ['redirect_to' => route('checkout')]) }}";
+                return;
+            }
+            if (!window.DC_AUTH.isCustomer) {
+                openCustomerAuthModal('login', "{{ route('checkout') }}");
+                return;
+            }
             window.location.href = "{{ route('checkout') }}";
         }
 

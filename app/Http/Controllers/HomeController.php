@@ -1837,6 +1837,27 @@ class HomeController extends Controller
      */
     public function serviceBook(Request $request, string $slug)
     {
+        $redirectBack = url()->previous() ?: route('service.show', ['slug' => $slug]);
+
+        if (!Auth::guard('web')->check()) {
+            if ($request->expectsJson() || $request->ajax()) {
+                return response()->json([
+                    'success'       => false,
+                    'auth_required' => true,
+                    'register_url'  => route('customer.register', ['redirect_to' => $redirectBack]),
+                    'login_url'     => route('customer.login', ['redirect_to' => $redirectBack]),
+                    'message'       => 'Please create a free account or sign in to book this service.',
+                ], 401);
+            }
+
+            return redirect()->route('customer.register', ['redirect_to' => $redirectBack])
+                ->with('warning', 'Please create a free account or sign in to book this service.');
+        }
+
+        if (!Auth::guard('web')->user()->isCustomer()) {
+            return back()->with('error', 'Please sign in with a Customer account to book services.');
+        }
+
         return back()->with('success', 'Your booking request has been confirmed! The service team will get in touch with you shortly.');
     }
 
@@ -2482,6 +2503,17 @@ class HomeController extends Controller
      */
     public function courseEnroll(Request $request, $slug): \Illuminate\Http\RedirectResponse
     {
+        $redirectBack = url()->previous() ?: route('course.show', ['slug' => $slug]);
+
+        if (!Auth::guard('web')->check()) {
+            return redirect()->route('customer.register', ['redirect_to' => $redirectBack])
+                ->with('warning', 'Please create a free account or sign in to enroll in this course.');
+        }
+
+        if (!Auth::guard('web')->user()->isCustomer()) {
+            return back()->with('error', 'Please sign in with a Customer account to enroll in courses.');
+        }
+
         return back()->with('success', 'Course added to your learning dashboard! Check your email for instant access.');
     }
 

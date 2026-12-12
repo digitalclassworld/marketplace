@@ -392,6 +392,13 @@
                         </div>
                     @endif
 
+                    @if(session('warning'))
+                        <div class="alert alert-warning border-0 small rounded-3 mb-4 p-3 d-flex align-items-center gap-2">
+                            <i class="fa-solid fa-circle-info text-warning fs-5"></i>
+                            <span class="text-dark fw-semibold">{{ session('warning') }}</span>
+                        </div>
+                    @endif
+
                     @if(session('error'))
                         <div class="alert alert-danger border-0 small rounded-3 mb-4 p-3 d-flex align-items-center gap-2">
                             <i class="fa-solid fa-triangle-exclamation text-danger fs-5"></i>
@@ -418,6 +425,7 @@
 
                     <form method="POST" action="{{ route('customer.login.submit') }}">
                         @csrf
+                        <input type="hidden" name="redirect_to" value="{{ old('redirect_to', request('redirect_to', request('return_url'))) }}">
 
                         <!-- Email / Phone Input -->
                         <div class="luxury-input-box">
@@ -478,7 +486,8 @@
                         <!-- Switch to Register -->
                         <div class="text-center small text-muted mt-2">
                             New to Digital Class? 
-                            <a href="{{ route('customer.register') }}" class="brand-accent-link">Create Free Account</a>
+                            @php($redirectParam = request('redirect_to', request('return_url')))
+                            <a href="{{ $redirectParam ? route('customer.register', ['redirect_to' => $redirectParam]) : route('customer.register') }}" class="brand-accent-link">Create Free Account</a>
                         </div>
                     </form>
 

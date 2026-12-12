@@ -1596,7 +1596,13 @@
     function proceedToBuy() {
         addToCartLive();
         setTimeout(() => {
-            window.location.href = "{{ route('checkout') }}";
+            if (window.DC_AUTH && window.DC_AUTH.isLoggedIn && window.DC_AUTH.isCustomer) {
+                window.location.href = "{{ route('checkout') }}";
+            } else if (window.DC_AUTH && window.DC_AUTH.isLoggedIn && !window.DC_AUTH.isCustomer) {
+                window.location.href = "{{ route('customer.login', ['redirect_to' => route('checkout')]) }}";
+            } else {
+                window.location.href = "{{ route('customer.register', ['redirect_to' => route('checkout')]) }}";
+            }
         }, 300);
     }
 

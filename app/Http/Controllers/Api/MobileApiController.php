@@ -955,6 +955,22 @@ class MobileApiController extends Controller
      */
     public function serviceBook(Request $request, string $id): JsonResponse
     {
+        $user = $this->resolveUser($request);
+        if (!$user) {
+            return response()->json([
+                'success'       => false,
+                'auth_required' => true,
+                'message'       => 'Please create an account or sign in to book this service.',
+            ], 401);
+        }
+        if (!$user->isCustomer()) {
+            return response()->json([
+                'success'       => false,
+                'auth_required' => true,
+                'message'       => 'Please sign in with your Customer account to book this service.',
+            ], 403);
+        }
+
         $service = is_numeric($id) ? Service::find($id) : Service::where('slug', $id)->first();
         if (!$service) {
             return response()->json(['success' => false, 'message' => 'Service not found'], 404);
@@ -1375,6 +1391,22 @@ class MobileApiController extends Controller
      */
     public function cartCheckout(Request $request): JsonResponse
     {
+        $user = $this->resolveUser($request);
+        if (!$user) {
+            return response()->json([
+                'success'       => false,
+                'auth_required' => true,
+                'message'       => 'Please create an account or sign in before completing your purchase.',
+            ], 401);
+        }
+        if (!$user->isCustomer()) {
+            return response()->json([
+                'success'       => false,
+                'auth_required' => true,
+                'message'       => 'Please sign in with your Customer account to complete your purchase.',
+            ], 403);
+        }
+
         $validated = $request->validate([
             'name'           => 'required|string|max:100',
             'email'          => 'required|email|max:100',

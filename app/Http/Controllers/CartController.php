@@ -11,6 +11,7 @@ use App\Models\Service;
 use App\Models\User;
 use Exception;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -24,9 +25,15 @@ class CartController extends Controller
     /**
      * Display the dedicated full-page checkout.
      */
-    public function checkoutPage(Request $request): View
+    public function checkoutPage(Request $request): View|RedirectResponse
     {
-        $customer = Auth::check() && Auth::user()->isCustomer() ? Auth::user() : null;
+        if (!Auth::guard('web')->check()) {
+            return redirect()->route('customer.register', [
+                'redirect_to' => route('checkout'),
+            ])->with('warning', 'Please create a free account or sign in to complete your purchase.');
+        }
+
+        $customer = Auth::guard('web')->user()->isCustomer() ? Auth::guard('web')->user() : null;
         $cart = session()->get('marketplace_cart', []);
 
         // Sanitize cart items so price is selling price and original_price is MRP
@@ -239,13 +246,24 @@ class CartController extends Controller
      */
     public function checkout(Request $request): JsonResponse
     {
-        if (Auth::check() && !Auth::user()->isCustomer()) {
+        if (!Auth::guard('web')->check()) {
+            return response()->json([
+                'success'       => false,
+                'auth_required' => true,
+                'is_logged_in'  => false,
+                'register_url'  => route('customer.register', ['redirect_to' => route('checkout')]),
+                'login_url'     => route('customer.login', ['redirect_to' => route('checkout')]),
+                'message'       => 'Please create an account or sign in before completing your purchase.',
+            ], 401);
+        }
+
+        if (!Auth::guard('web')->user()->isCustomer()) {
             return response()->json([
                 'success'       => false,
                 'auth_required' => true,
                 'is_logged_in'  => true,
-                'current_role'  => Auth::user()->role,
-                'message'       => 'You are currently logged in as a ' . ucfirst(Auth::user()->role) . '. Please login with your Customer account to complete your purchase.',
+                'current_role'  => Auth::guard('web')->user()->role,
+                'message'       => 'You are currently logged in as a ' . ucfirst(Auth::guard('web')->user()->role) . '. Please login with your Customer account to complete your purchase.',
             ], 403);
         }
 
@@ -261,28 +279,7 @@ class CartController extends Controller
             'items'          => 'nullable|array',
         ]);
 
-        if (!Auth::check()) {
-            $user = User::whereRaw('LOWER(email) = ?', [strtolower(trim($validated['email']))])->first();
-            if (!$user) {
-                $generatedPassword = Str::random(12);
-                $user = User::create([
-                    'name'               => $validated['name'],
-                    'email'              => strtolower(trim($validated['email'])),
-                    'phone'              => $validated['phone'],
-                    'city'               => $validated['city'] ?? 'Ahmedabad',
-                    'role'               => 'customer',
-                    'profession'         => 'Learner / Buyer',
-                    'password'           => Hash::make($generatedPassword),
-                    'encrypted_password' => User::encryptPasswordForAdmin($generatedPassword),
-                    'email_verified_at'  => now(),
-                ]);
-            }
-            if ($user && $user->isCustomer()) {
-                Auth::login($user);
-            }
-        }
-
-        $customerUser = Auth::user();
+        $customerUser = Auth::guard('web')->user();
 
         // Accept items from either JSON payload or session
         $cartItems = $request->input('items');
