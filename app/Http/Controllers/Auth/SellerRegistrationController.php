@@ -56,18 +56,21 @@ class SellerRegistrationController extends Controller
                 ->withInput();
         }
 
+        // Persist uploaded avatar outside the DB transaction so DDL checks never commit prematurely
+        $avatarPath = null;
+        if ($request->hasFile('avatar') && $request->file('avatar')->isValid()) {
+            $file = $request->file('avatar');
+            $ext = strtolower($file->getClientOriginalExtension() ?: $file->guessExtension() ?: 'jpg');
+            $filename = 'avatar_' . time() . '_' . \Illuminate\Support\Str::random(8) . '.' . $ext;
+            $avatarPath = \App\Support\PersistentUpload::save($file, 'avatars', $filename);
+        } elseif (!empty($validated['avatar_data'])) {
+            $avatarPath = \App\Support\PersistentUpload::saveDataUrl($validated['avatar_data'], 'avatars', 'avatar');
+        } elseif (!empty($validated['avatar_url'])) {
+            $avatarPath = $validated['avatar_url'];
+        }
+
         DB::beginTransaction();
         try {
-            // Handle optional avatar upload or URL
-            $avatarPath = null;
-            if ($request->hasFile('avatar') && $request->file('avatar')->isValid()) {
-                $file = $request->file('avatar');
-                $filename = 'avatar_' . time() . '_' . \Illuminate\Support\Str::random(8) . '.' . $file->getClientOriginalExtension();
-                $avatarPath = \App\Support\PersistentUpload::save($file, 'avatars', $filename);
-            } elseif (!empty($validated['avatar_url'])) {
-                $avatarPath = $validated['avatar_url'];
-            }
-
             // 1. Create User account
             $userPayload = [
                 'name'               => $validated['name'],

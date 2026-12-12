@@ -764,9 +764,21 @@
                 </div>
 
                 <!-- User Profile Dropdown -->
+                @php
+                    $topbarAvatarSrc = Auth::user()->avatar_url;
+                    if (empty(Auth::user()->avatar) && isset($layoutSeller)) {
+                        $fallbackSellerPhoto = $layoutSeller->user?->avatar ?: ($layoutSeller->businessDetail?->logo ?? null);
+                        if (!empty($fallbackSellerPhoto) && !str_contains($fallbackSellerPhoto, 'camera_placeholder')) {
+                            $fallbackSellerPhoto = preg_replace('/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//', '/', $fallbackSellerPhoto);
+                            $topbarAvatarSrc = (str_starts_with($fallbackSellerPhoto, 'http://') || str_starts_with($fallbackSellerPhoto, 'https://') || str_starts_with($fallbackSellerPhoto, 'data:image/'))
+                                ? $fallbackSellerPhoto
+                                : '/' . ltrim($fallbackSellerPhoto, '/');
+                        }
+                    }
+                @endphp
                 <div class="dropdown">
                     <button class="btn btn-light border d-flex align-items-center gap-2 p-1 pe-2 rounded-pill shadow-none" data-bs-toggle="dropdown" aria-expanded="false">
-                        <img src="{{ Auth::user()->avatar_url }}" alt="{{ Auth::user()->name }}" class="rounded-circle" style="width: 32px; height: 32px; object-fit: cover;" onerror="this.src='https://ui-avatars.com/api/?name={{ urlencode(Auth::user()->name) }}&background=0066ff&color=fff';">
+                        <img id="sellerTopbarAvatar" src="{{ $topbarAvatarSrc }}" alt="{{ Auth::user()->name }}" class="rounded-circle" style="width: 32px; height: 32px; object-fit: cover;" onerror="this.src='https://ui-avatars.com/api/?name={{ urlencode(Auth::user()->name) }}&background=0066ff&color=fff';">
                         <div class="d-none d-sm-block text-start me-1">
                             <div class="fw-bold text-dark" style="font-size: 0.8125rem; line-height: 1.1;">
                                 {{ Auth::user()->name }}

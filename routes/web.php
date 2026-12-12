@@ -609,6 +609,7 @@ Route::get('/uploads/{folder}/{filename}', function (string $folder, string $fil
             @mkdir($dir, 0777, true);
         }
         @copy($storageFile, $publicFile);
+        @chmod($publicFile, 0644);
         return response()->file($storageFile);
     }
     $asset = \App\Support\PersistentUpload::findAsset("uploads/{$folder}/{$filename}");

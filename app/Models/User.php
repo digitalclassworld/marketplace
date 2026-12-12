@@ -45,8 +45,19 @@ class User extends Authenticatable
      */
     public function getAvatarUrlAttribute(): string
     {
-        if (!empty($this->avatar)) {
-            $avatar = preg_replace('/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//', '/', $this->avatar);
+        $raw = trim((string) ($this->avatar ?? ''));
+        if ($raw === '' && $this->relationLoaded('seller')) {
+            $detailLogo = trim((string) ($this->seller?->businessDetail?->logo ?? ''));
+            if ($detailLogo !== '' && !str_contains($detailLogo, 'camera_placeholder')) {
+                $raw = $detailLogo;
+            }
+        }
+
+        if ($raw !== '') {
+            if (str_starts_with($raw, 'data:image/')) {
+                return $raw;
+            }
+            $avatar = preg_replace('/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//', '/', $raw);
             if (str_starts_with($avatar, 'http://') || str_starts_with($avatar, 'https://')) {
                 return $avatar;
             }

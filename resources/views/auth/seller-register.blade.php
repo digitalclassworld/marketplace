@@ -587,9 +587,10 @@
                                 <span class="text-muted fw-normal" style="font-size: 0.68rem;">Optional</span>
                             </label>
                             <div class="d-flex align-items-center gap-2">
-                                <img id="regAvatarPreview" src="https://ui-avatars.com/api/?name=User&background=0066ff&color=fff&size=80" alt="Preview" class="rounded-circle border" style="width: 38px; height: 38px; object-fit: cover;">
+                                <img id="regAvatarPreview" src="{{ old('avatar_data') ?: 'https://ui-avatars.com/api/?name=User&background=0066ff&color=fff&size=80' }}" alt="Preview" class="rounded-circle border" style="width: 38px; height: 38px; object-fit: cover;">
                                 <div class="flex-grow-1">
                                     <input type="file" name="avatar" id="regAvatarInput" class="form-control form-control-sm @error('avatar') is-invalid @enderror" accept="image/*" onchange="previewRegAvatar(this)">
+                                    <input type="hidden" name="avatar_data" id="regAvatarData" value="{{ old('avatar_data') }}">
                                 </div>
                             </div>
                             <small class="text-muted d-block mt-1" style="font-size: 0.68rem;">Your uploaded photo will appear as your instructor profile picture across courses. If left blank, a default will be used.</small>
@@ -857,6 +858,7 @@
     </div>
 </div>
 
+@include('partials.avatar-upload-script')
 <script>
     function selectAccountType(type, cardEl) {
         document.querySelectorAll('.account-type-card').forEach(el => el.classList.remove('selected'));
@@ -886,13 +888,8 @@
     }
 
     function previewRegAvatar(input) {
-        if (input.files && input.files[0]) {
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                const preview = document.getElementById('regAvatarPreview');
-                if (preview) preview.src = e.target.result;
-            };
-            reader.readAsDataURL(input.files[0]);
+        if (window.dcHandleAvatarSelect) {
+            window.dcHandleAvatarSelect(input, ['regAvatarPreview'], 'regAvatarData');
         }
     }
 

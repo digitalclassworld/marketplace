@@ -4,7 +4,9 @@ namespace App\Support;
 
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 
 class PersistentUpload
 {
@@ -16,13 +18,9 @@ class PersistentUpload
     {
         $folder = trim($folder, '/\\');
         $storageDir = storage_path('app/public/uploads/' . $folder);
-        $publicDir = public_path('uploads/' . $folder);
 
         if (!is_dir($storageDir)) {
             @mkdir($storageDir, 0777, true);
-        }
-        if (!is_dir($publicDir)) {
-            @mkdir($publicDir, 0777, true);
         }
 
         $relativePath = 'uploads/' . $folder . '/' . $filename;
@@ -30,12 +28,118 @@ class PersistentUpload
 
         $file->move($storageDir, $filename);
         $savedFile = $storageDir . DIRECTORY_SEPARATOR . $filename;
-        @copy($savedFile, $publicDir . DIRECTORY_SEPARATOR . $filename);
+        @chmod($savedFile, 0644);
+
+        if ($folder === 'avatars') {
+            self::optimizeAvatarIfLarge($savedFile, $mimeType);
+        }
+
+        return self::syncFileAndPersist($relativePath, $savedFile, $mimeType);
+    }
+
+    /**
+     * Save raw binary content (e.g. compressed client upload fallback) to persistent storage and DB.
+     */
+    public static function saveBinary(string $binary, string $folder, string $filename, string $mimeType = 'image/jpeg'): string
+    {
+        $folder = trim($folder, '/\\');
+        $storageDir = storage_path('app/public/uploads/' . $folder);
+
+        if (!is_dir($storageDir)) {
+            @mkdir($storageDir, 0777, true);
+        }
+
+        $relativePath = 'uploads/' . $folder . '/' . $filename;
+        $savedFile = $storageDir . DIRECTORY_SEPARATOR . $filename;
+
+        @file_put_contents($savedFile, $binary);
+        @chmod($savedFile, 0644);
+
+        if ($folder === 'avatars') {
+            self::optimizeAvatarIfLarge($savedFile, $mimeType);
+        }
+
+        return self::syncFileAndPersist($relativePath, $savedFile, $mimeType);
+    }
+
+    /**
+     * Decode a base64 image data URI and persist it cleanly.
+     */
+    public static function saveDataUrl(?string $dataUrl, string $folder = 'avatars', string $prefix = 'avatar'): ?string
+    {
+        $raw = trim((string) ($dataUrl ?? ''));
+        if ($raw === '' || !preg_match('/^data:image\/(jpeg|jpg|png|webp|gif);base64,(.+)$/is', $raw, $matches)) {
+            return null;
+        }
+
+        $ext = strtolower($matches[1]) === 'jpeg' ? 'jpg' : strtolower($matches[1]);
+        $mimeType = 'image/' . ($ext === 'jpg' ? 'jpeg' : $ext);
+        $binary = base64_decode(str_replace(' ', '+', $matches[2]), true);
+
+        if ($binary === false || $binary === '' || strlen($binary) > 8 * 1024 * 1024) {
+            return null;
+        }
+
+        $filename = $prefix . '_' . time() . '_' . Str::random(8) . '.' . $ext;
+
+        return self::saveBinary($binary, $folder, $filename, $mimeType);
+    }
+
+    protected static function syncFileAndPersist(string $relativePath, string $savedFile, string $mimeType): string
+    {
+        $publicFile = public_path($relativePath);
+        $publicDir = dirname($publicFile);
+        if (!is_dir($publicDir)) {
+            @mkdir($publicDir, 0777, true);
+        }
+        @copy($savedFile, $publicFile);
+        @chmod($publicFile, 0644);
 
         self::ensureTable();
         self::persistToDatabase($relativePath, $savedFile, $mimeType);
 
         return $relativePath;
+    }
+
+    protected static function optimizeAvatarIfLarge(string $filePath, string &$mimeType): void
+    {
+        clearstatcache(true, $filePath);
+        $size = @filesize($filePath) ?: 0;
+        if ($size <= 800 * 1024 || !function_exists('imagecreatefromstring') || !function_exists('imagejpeg')) {
+            return;
+        }
+
+        $raw = @file_get_contents($filePath);
+        if ($raw === false) {
+            return;
+        }
+
+        $img = @imagecreatefromstring($raw);
+        if (!$img) {
+            return;
+        }
+
+        $origW = imagesx($img);
+        $origH = imagesy($img);
+        $maxDim = 900;
+        $targetW = $origW;
+        $targetH = $origH;
+
+        if ($origW > $maxDim || $origH > $maxDim) {
+            $scale = min($maxDim / max(1, $origW), $maxDim / max(1, $origH));
+            $targetW = max(1, (int) round($origW * $scale));
+            $targetH = max(1, (int) round($origH * $scale));
+        }
+
+        $canvas = imagecreatetruecolor($targetW, $targetH);
+        $white = imagecolorallocate($canvas, 255, 255, 255);
+        imagefill($canvas, 0, 0, $white);
+        imagecopyresampled($canvas, $img, 0, 0, 0, 0, $targetW, $targetH, $origW, $origH);
+        @imagejpeg($canvas, $filePath, 85);
+        imagedestroy($canvas);
+        imagedestroy($img);
+        clearstatcache(true, $filePath);
+        $mimeType = 'image/jpeg';
     }
 
     /**
@@ -111,6 +215,7 @@ class PersistentUpload
                     @mkdir($dir, 0777, true);
                 }
                 @file_put_contents($target, $binary);
+                @chmod($target, 0644);
             }
 
             return [
@@ -125,6 +230,7 @@ class PersistentUpload
     protected static function persistToDatabase(string $relativePath, string $fullPath, string $mimeType): void
     {
         try {
+            clearstatcache(true, $fullPath);
             if (!is_file($fullPath) || !Schema::hasTable('uploaded_assets')) {
                 return;
             }
@@ -142,7 +248,7 @@ class PersistentUpload
             DB::table('uploaded_assets')->updateOrInsert(
                 ['path' => $relativePath],
                 [
-                    'mime_type'  => $mimeType,
+                    'mime_type'  => Str::limit($mimeType, 120, ''),
                     'size'       => $size,
                     'data'       => base64_encode($raw),
                     'updated_at' => $now,
@@ -150,7 +256,7 @@ class PersistentUpload
                 ]
             );
         } catch (\Throwable $e) {
-            // Do not fail upload if DB fallback write fails
+            Log::warning('PersistentUpload DB write failed for ' . $relativePath . ': ' . $e->getMessage());
         }
     }
 }

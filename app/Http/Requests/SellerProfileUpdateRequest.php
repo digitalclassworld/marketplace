@@ -10,7 +10,7 @@ class SellerProfileUpdateRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return Auth::check() && Auth::user()->isSeller();
+        return Auth::check() && (Auth::user()->isSeller() || Auth::user()->isSuperAdmin());
     }
 
     public function rules(): array
@@ -22,6 +22,7 @@ class SellerProfileUpdateRequest extends FormRequest
             'email'                => ['required', 'string', 'email', 'max:255', Rule::unique('users', 'email')->ignore($userId)],
             'phone'                => ['required', 'string', 'max:20'],
             'avatar'               => ['nullable', 'image', 'max:5120'],
+            'avatar_data'          => ['nullable', 'string', 'max:4000000'],
             'avatar_url'           => ['nullable', 'string', 'max:500'],
             'business_name'        => ['nullable', 'string', 'max:255'],
             'business_email'       => ['nullable', 'email', 'max:255'],

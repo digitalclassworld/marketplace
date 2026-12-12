@@ -4,10 +4,13 @@ namespace App\Http\Controllers\Seller;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\SellerProfileUpdateRequest;
+use App\Models\BusinessListing;
 use App\Services\SellerLegacyDataService;
+use App\Support\PersistentUpload;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
 class SellerProfileController extends Controller
@@ -20,6 +23,14 @@ class SellerProfileController extends Controller
         /** @var \App\Models\User $user */
         $user = Auth::user();
         $seller = $this->resolveSeller($user);
+        $user->loadMissing(['seller.businessDetail']);
+
+        if (empty($user->avatar)) {
+            $fallbackLogo = $seller->user?->avatar ?: ($seller->businessDetail?->logo ?: null);
+            if (!empty($fallbackLogo) && !str_contains($fallbackLogo, 'camera_placeholder')) {
+                $user->avatar = $fallbackLogo;
+            }
+        }
 
         return view('seller.profile', [
             'seller' => $seller,
@@ -37,24 +48,34 @@ class SellerProfileController extends Controller
         $seller = $this->resolveSeller($user);
         $validated = $request->validated();
 
+        // Persist uploaded avatar outside the DB transaction so DDL checks never commit prematurely
+        $newAvatar = null;
+        if ($request->hasFile('avatar') && $request->file('avatar')->isValid()) {
+            $file = $request->file('avatar');
+            $ext = strtolower($file->getClientOriginalExtension() ?: $file->guessExtension() ?: 'jpg');
+            $filename = 'avatar_' . $user->id . '_' . time() . '.' . $ext;
+            $newAvatar = PersistentUpload::save($file, 'avatars', $filename);
+        } elseif (!empty($validated['avatar_data'])) {
+            $newAvatar = PersistentUpload::saveDataUrl($validated['avatar_data'], 'avatars', 'avatar_' . $user->id);
+        } elseif (!empty($validated['avatar_url'])) {
+            $newAvatar = trim((string) $validated['avatar_url']);
+        }
+
         DB::beginTransaction();
         try {
-            // Handle Avatar Upload
-            if ($request->hasFile('avatar')) {
-                $file = $request->file('avatar');
-                $filename = 'avatar_' . $user->id . '_' . time() . '.' . $file->getClientOriginalExtension();
-                $user->avatar = \App\Support\PersistentUpload::save($file, 'avatars', $filename);
-            } elseif (!empty($validated['avatar_url'])) {
-                $user->avatar = $validated['avatar_url'];
+            if ($newAvatar !== null) {
+                $user->avatar = $newAvatar;
             }
 
             // Update permitted User fields
             $user->update([
-                'name'  => $validated['name'],
-                'email' => $validated['email'],
-                'phone' => $validated['phone'],
-                'avatar'=> $user->avatar,
+                'name'   => $validated['name'],
+                'email'  => $validated['email'],
+                'phone'  => $validated['phone'],
+                'avatar' => $user->avatar,
             ]);
+
+            $effectiveLogo = $user->avatar ?: ($seller->businessDetail?->logo ?: null);
 
             // Update or create permitted SellerBusinessDetail fields
             $seller->businessDetail()->updateOrCreate(
@@ -69,9 +90,20 @@ class SellerProfileController extends Controller
                     'state'                => $validated['state'] ?? null,
                     'pincode'              => $validated['pincode'] ?? null,
                     'business_description' => $validated['business_description'] ?? null,
-                    'logo'                 => $user->avatar ?: null,
+                    'logo'                 => $effectiveLogo,
                 ]
             );
+
+            // Fill missing/placeholder logos on seller's business listings when avatar is set
+            if ($newAvatar !== null && Schema::hasTable('business_listings')) {
+                BusinessListing::where('seller_id', $seller->id)
+                    ->where(function ($q) {
+                        $q->whereNull('logo')
+                          ->orWhere('logo', '')
+                          ->orWhere('logo', 'like', '%camera_placeholder%');
+                    })
+                    ->update(['logo' => $newAvatar]);
+            }
 
             DB::commit();
 

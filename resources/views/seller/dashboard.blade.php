@@ -314,9 +314,12 @@
         <div class="row g-4 mb-4">
             <div class="col-12">
                 <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
-                    <h5 class="display-heading text-dark mb-3">
-                        <i class="fa-solid fa-store text-primary me-2"></i>Submitted Seller Details
-                    </h5>
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <img src="{{ $user->avatar_url }}" alt="{{ $user->name }}" class="rounded-circle border border-2 border-primary-subtle shadow-sm" style="width: 48px; height: 48px; object-fit: cover;" onerror="this.src='https://ui-avatars.com/api/?name={{ urlencode($user->name) }}&background=0066ff&color=fff';">
+                        <h5 class="display-heading text-dark mb-0">
+                            <i class="fa-solid fa-store text-primary me-2"></i>Submitted Seller Details
+                        </h5>
+                    </div>
                     <div class="row g-3 small">
                         <div class="col-sm-6 col-lg-4">
                             <span class="text-muted d-block">Permanent Seller ID</span>

@@ -178,7 +178,11 @@ class AdminSellerController extends Controller
                 'reviews_count' => 0,
                 'branches_count' => 1,
                 'address' => $s->businessDetail?->address ?? "{$city}, {$state}",
-                'logo' => $s->user?->avatar_url ?: ('https://ui-avatars.com/api/?name=' . urlencode($sellerName) . '&background=0066ff&color=fff'),
+                'logo' => !empty($s->user?->avatar)
+                    ? $s->user->avatar_url
+                    : (!empty($s->businessDetail?->logo) && !str_contains($s->businessDetail->logo, 'camera_placeholder')
+                        ? (str_starts_with($s->businessDetail->logo, 'http') ? $s->businessDetail->logo : '/' . ltrim($s->businessDetail->logo, '/'))
+                        : ('https://ui-avatars.com/api/?name=' . urlencode($sellerName) . '&background=0066ff&color=fff')),
                 'store_slug' => \Illuminate\Support\Str::slug($sellerName),
                 'is_verified' => $s->verification_status === Seller::VERIFICATION_VERIFIED,
                 'is_top' => false,

@@ -284,6 +284,10 @@ class BusinessListing extends Model
             return (str_starts_with($img, 'http://') || str_starts_with($img, 'https://')) ? $img : '/' . ltrim($img, '/');
         }
 
+        if ($ownerFallback = $this->resolveOwnerFallbackPhoto()) {
+            return $ownerFallback;
+        }
+
         // Known legacy logos
         $clean = $this->clean_slug;
         $legacyLogos = [
@@ -395,6 +399,10 @@ class BusinessListing extends Model
             return '/' . ltrim($value, '/');
         }
 
+        if ($ownerFallback = $this->resolveOwnerFallbackPhoto()) {
+            return $ownerFallback;
+        }
+
         // Known legacy logos
         $clean = $this->clean_slug;
         $legacyLogos = [
@@ -412,6 +420,21 @@ class BusinessListing extends Model
         // Education-related default institute logo if none uploaded
         $seed = abs(crc32($this->business_name ?: ($this->id ?: 'edu_logo')));
         return self::$educationLogos[$seed % count(self::$educationLogos)];
+    }
+
+    protected function resolveOwnerFallbackPhoto(): ?string
+    {
+        if (!$this->relationLoaded('seller')) {
+            return null;
+        }
+        $ownerPhoto = $this->seller?->user?->avatar ?: ($this->seller?->businessDetail?->logo ?? null);
+        if (empty($ownerPhoto) || str_contains($ownerPhoto, 'camera_placeholder')) {
+            return null;
+        }
+        $ownerPhoto = preg_replace('/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//', '/', $ownerPhoto);
+        return (str_starts_with($ownerPhoto, 'http://') || str_starts_with($ownerPhoto, 'https://'))
+            ? $ownerPhoto
+            : '/' . ltrim($ownerPhoto, '/');
     }
 }
 

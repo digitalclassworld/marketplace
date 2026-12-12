@@ -163,6 +163,7 @@
                                 <div class="row g-2 align-items-center">
                                     <div class="col-md-6">
                                         <input type="file" name="avatar" id="sellerAvatarInput" class="form-control form-control-sm" accept="image/*" onchange="previewSellerAvatar(this)">
+                                        <input type="hidden" name="avatar_data" id="sellerAvatarData" value="{{ old('avatar_data') }}">
                                     </div>
                                     <div class="col-md-6">
                                         <input type="url" name="avatar_url" class="form-control form-control-sm" placeholder="Or enter image URL" value="{{ str_starts_with($user->avatar ?? '', 'http') ? $user->avatar : '' }}">
@@ -262,17 +263,11 @@
     </div>
 </div>
 
+@include('partials.avatar-upload-script')
 <script>
 function previewSellerAvatar(input) {
-    if (input.files && input.files[0]) {
-        const reader = new FileReader();
-        reader.onload = function(e) {
-            const previewForm = document.getElementById('sellerAvatarPreviewForm');
-            if (previewForm) previewForm.src = e.target.result;
-            const previewSidebar = document.getElementById('sellerAvatarPreviewSidebar');
-            if (previewSidebar) previewSidebar.src = e.target.result;
-        };
-        reader.readAsDataURL(input.files[0]);
+    if (window.dcHandleAvatarSelect) {
+        window.dcHandleAvatarSelect(input, ['sellerAvatarPreviewForm', 'sellerAvatarPreviewSidebar', 'sellerTopbarAvatar'], 'sellerAvatarData');
     }
 }
 </script>
