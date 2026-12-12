@@ -175,12 +175,12 @@ class AdminCatalogController extends Controller
             $eFeaturedCount = 0;
             $eNewCount = 0;
             if (Schema::hasTable('dc_elearn_course')) {
-                $eTotalCount = ElearnCourse::count();
                 $eApprovedCount = ElearnCourse::where('status', 'active')->count();
                 $ePendingCount = ElearnCourse::where('status', 'pending')->count();
-                $eRejectedCount = ElearnCourse::whereIn('status', ['rejected', 'inactive'])->count();
-                $eFeaturedCount = ElearnCourse::where('is_featured', 1)->count();
-                $eNewCount = ElearnCourse::where('created_at', '>=', now()->startOfMonth())->count();
+                $eRejectedCount = ElearnCourse::where('status', 'rejected')->count();
+                $eTotalCount = $eApprovedCount + $ePendingCount + $eRejectedCount;
+                $eFeaturedCount = ElearnCourse::where('status', 'active')->where('is_featured', 1)->count();
+                $eNewCount = ElearnCourse::where('status', 'active')->where('created_at', '>=', now()->startOfMonth())->count();
             }
 
             $totalCount = $modernTotalCount + $eTotalCount;
@@ -673,11 +673,14 @@ class AdminCatalogController extends Controller
         } elseif ($statusLower === 'pending') {
             $query->where('status', 'pending');
         } elseif ($statusLower === 'rejected') {
-            $query->whereIn('status', ['rejected', 'inactive']);
+            $query->where('status', 'rejected');
         } elseif ($statusLower === 'featured') {
-            $query->where('is_featured', 1);
+            $query->where('status', 'active')->where('is_featured', 1);
         } elseif ($statusLower === 'new') {
-            $query->where('created_at', '>=', now()->startOfMonth());
+            $query->where('status', 'active')->where('created_at', '>=', now()->startOfMonth());
+        } else {
+            // Exclude legacy 'not_active' / archived drafts so All Courses matches live catalog (~1,087)
+            $query->whereIn('status', ['active', 'pending', 'rejected']);
         }
 
         if (!empty($search)) {
@@ -691,7 +694,7 @@ class AdminCatalogController extends Controller
             $query->where(function ($sub) use ($q, $elcDigits) {
                 $sub->where('course_name', 'like', "%{$q}%")
                     ->orWhere('course_selling_for', 'like', "%{$q}%")
-                    ->orWhere('skill_level', 'like', "%{$q}%")
+                    ->when(Schema::hasColumn('dc_elearn_course', 'skill_level'), fn ($s) => $s->orWhere('skill_level', 'like', "%{$q}%"))
                     ->when($elcDigits !== null && $elcDigits > 0, fn ($s) => $s->orWhere('id', $elcDigits))
                     ->orWhereHas('tutor', fn ($tq) => $tq->where('name', 'like', "%{$q}%")->orWhere('company_name', 'like', "%{$q}%"));
             });

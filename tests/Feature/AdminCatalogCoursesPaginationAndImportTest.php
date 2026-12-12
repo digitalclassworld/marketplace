@@ -145,9 +145,24 @@ class AdminCatalogCoursesPaginationAndImportTest extends TestCase
             ]);
         }
 
+        // Legacy not_active/inactive rows must NOT inflate the active/all course count
+        for ($k = 1; $k <= 10; $k++) {
+            DB::table('dc_elearn_course')->insert([
+                'tutor_id'            => $tutorId,
+                'course_name'         => sprintf('Inactive Legacy Draft %02d', $k),
+                'category_id'         => 2,
+                'course_price'        => 999,
+                'course_final_amount' => 499,
+                'course_language'     => 'English',
+                'status'              => 'not_active',
+                'created_at'          => now(),
+            ]);
+        }
+
         $page1 = $this->actingAs($admin, 'admin')->get('/admin/catalog/courses?per_page=10&page=1');
         $page1->assertStatus(200);
         $page1->assertSee('Showing 1 to 10 of 23 courses');
+        $page1->assertDontSee('Inactive Legacy Draft 01');
         $page1->assertSee('Modern Course 5');
         $page1->assertSee('Legacy Elearn Course 18');
 
