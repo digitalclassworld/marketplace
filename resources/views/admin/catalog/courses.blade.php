@@ -361,6 +361,19 @@
             grid-template-columns: repeat(2, 1fr);
         }
     }
+
+    .courses-pagination-links nav > div:first-child {
+        display: none !important;
+    }
+    .courses-pagination-links .pagination {
+        margin-bottom: 0;
+    }
+    .courses-pagination-links .page-link {
+        padding: 0.25rem 0.6rem;
+        font-size: 0.78rem;
+        border-radius: 6px;
+        margin: 0 1px;
+    }
 </style>
 @endsection
 
@@ -377,12 +390,12 @@
         </p>
     </div>
     <div class="d-flex align-items-center gap-2 mt-2 mt-md-0">
-        <button type="button" class="btn btn-outline-secondary btn-sm px-3 fw-bold" onclick="alert('Import courses CSV wizard will open.')">
-            <i class="fa-solid fa-download me-1"></i> Import Courses
+        <button type="button" class="btn btn-outline-primary btn-sm px-3 fw-bold" data-bs-toggle="modal" data-bs-target="#importCoursesModal">
+            <i class="fa-solid fa-file-import me-1"></i> Import Courses
         </button>
-        <button type="button" class="btn btn-outline-secondary btn-sm px-3 fw-bold" onclick="alert('Courses list export initiated.')">
-            <i class="fa-solid fa-upload me-1"></i> Export
-        </button>
+        <a href="{{ route('admin.catalog.courses.export', request()->query()) }}" class="btn btn-outline-secondary btn-sm px-3 fw-bold">
+            <i class="fa-solid fa-download me-1"></i> Export
+        </a>
         <a href="{{ route('seller.courses.create') }}" class="btn btn-primary btn-sm px-3 fw-bold">
             <i class="fa-solid fa-plus me-1"></i> Add Course
         </a>
@@ -485,26 +498,26 @@
 <!-- FILTER TABS                                    -->
 <!-- ============================================== -->
 <div class="course-filter-tabs-bar">
-    <a href="{{ route('admin.catalog.courses') }}" class="course-tab-btn {{ empty($currentTab) || $currentTab === 'all' ? 'active' : '' }}">
-        All Courses (5,842)
+    <a href="{{ route('admin.catalog.courses', ['per_page' => $perPage ?? 10]) }}" class="course-tab-btn {{ empty($currentTab) || $currentTab === 'all' ? 'active' : '' }}">
+        All Courses ({{ number_format($counts['all'] ?? 0) }})
     </a>
-    <a href="{{ route('admin.catalog.courses', ['tab' => 'active']) }}" class="course-tab-btn {{ $currentTab === 'active' || $currentTab === 'approved' ? 'active' : '' }}">
-        Active (4,982)
+    <a href="{{ route('admin.catalog.courses', ['tab' => 'active', 'per_page' => $perPage ?? 10]) }}" class="course-tab-btn {{ $currentTab === 'active' || $currentTab === 'approved' ? 'active' : '' }}">
+        Active ({{ number_format($counts['approved'] ?? 0) }})
     </a>
-    <a href="{{ route('admin.catalog.courses', ['tab' => 'pending']) }}" class="course-tab-btn {{ $currentTab === 'pending' ? 'active' : '' }}">
-        Pending (560)
+    <a href="{{ route('admin.catalog.courses', ['tab' => 'pending', 'per_page' => $perPage ?? 10]) }}" class="course-tab-btn {{ $currentTab === 'pending' ? 'active' : '' }}">
+        Pending ({{ number_format($counts['pending'] ?? 0) }})
     </a>
-    <a href="{{ route('admin.catalog.courses', ['tab' => 'rejected']) }}" class="course-tab-btn {{ $currentTab === 'rejected' ? 'active' : '' }}">
-        Rejected (300)
+    <a href="{{ route('admin.catalog.courses', ['tab' => 'rejected', 'per_page' => $perPage ?? 10]) }}" class="course-tab-btn {{ $currentTab === 'rejected' ? 'active' : '' }}">
+        Rejected ({{ number_format($counts['rejected'] ?? 0) }})
     </a>
-    <a href="{{ route('admin.catalog.courses', ['tab' => 'featured']) }}" class="course-tab-btn {{ $currentTab === 'featured' ? 'active' : '' }}">
-        Featured (420)
+    <a href="{{ route('admin.catalog.courses', ['tab' => 'featured', 'per_page' => $perPage ?? 10]) }}" class="course-tab-btn {{ $currentTab === 'featured' ? 'active' : '' }}">
+        Featured ({{ number_format($counts['featured'] ?? 0) }})
     </a>
-    <a href="{{ route('admin.catalog.courses', ['tab' => 'top_selling']) }}" class="course-tab-btn {{ $currentTab === 'top_selling' ? 'active' : '' }}">
-        Top Selling (100)
+    <a href="{{ route('admin.catalog.courses', ['tab' => 'top_selling', 'per_page' => $perPage ?? 10]) }}" class="course-tab-btn {{ $currentTab === 'top_selling' ? 'active' : '' }}">
+        Top Selling ({{ number_format($counts['top_selling'] ?? ($counts['approved'] ?? 0)) }})
     </a>
-    <a href="{{ route('admin.catalog.courses', ['tab' => 'new']) }}" class="course-tab-btn {{ $currentTab === 'new' ? 'active' : '' }}">
-        New (320)
+    <a href="{{ route('admin.catalog.courses', ['tab' => 'new', 'per_page' => $perPage ?? 10]) }}" class="course-tab-btn {{ $currentTab === 'new' ? 'active' : '' }}">
+        New ({{ number_format($counts['new'] ?? 0) }})
     </a>
 </div>
 
@@ -513,6 +526,7 @@
 <!-- ============================================== -->
 <form action="{{ route('admin.catalog.courses') }}" method="GET" class="courses-filter-toolbar">
     <input type="hidden" name="tab" value="{{ $currentTab }}">
+    <input type="hidden" name="per_page" value="{{ $perPage ?? 10 }}">
 
     <!-- Search Box -->
     <div class="search-course-input-box d-flex align-items-center gap-1" style="flex: 1 1 240px;">
@@ -615,7 +629,7 @@
                             <td onclick="event.stopPropagation();">
                                 <input type="checkbox" class="form-check-input bulk-row-check-courses" value="{{ $c['id'] }}" onchange="refreshBulkApproveState('courses', '.bulk-row-check-courses')">
                             </td>
-                            <td class="text-muted small">{{ $idx + 1 }}</td>
+                            <td class="text-muted small">{{ ($courses instanceof \Illuminate\Pagination\LengthAwarePaginator ? ($courses->firstItem() ?? 1) : 1) + $idx }}</td>
                             <td>
                                 <div class="d-flex align-items-center gap-2">
                                     <img src="{{ $c['thumbnail'] }}" alt="{{ $c['title'] }}" class="course-thumb-xs">
@@ -697,27 +711,27 @@
 
         <!-- Pagination Footer -->
         <div class="p-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-2 small">
-            <span class="text-muted">Showing 1 to {{ count($courses) }} of 5,842 courses</span>
-            <div class="d-flex align-items-center gap-2">
-                <nav>
-                    <ul class="pagination pagination-sm mb-0">
-                        <li class="page-item disabled"><span class="page-link">&laquo;</span></li>
-                        <li class="page-item active"><span class="page-link">1</span></li>
-                        <li class="page-item"><a class="page-link" href="#">2</a></li>
-                        <li class="page-item"><a class="page-link" href="#">3</a></li>
-                        <li class="page-item"><a class="page-link" href="#">4</a></li>
-                        <li class="page-item"><a class="page-link" href="#">5</a></li>
-                        <li class="page-item disabled"><span class="page-link">...</span></li>
-                        <li class="page-item"><a class="page-link" href="#">584</a></li>
-                        <li class="page-item"><a class="page-link" href="#">&raquo;</a></li>
-                    </ul>
-                </nav>
+            <span class="text-muted">
+                @if($courses instanceof \Illuminate\Pagination\LengthAwarePaginator)
+                    Showing {{ $courses->firstItem() ?? 0 }} to {{ $courses->lastItem() ?? 0 }} of {{ number_format($courses->total()) }} courses
+                @else
+                    Showing 1 to {{ count($courses) }} of {{ number_format($counts['all'] ?? count($courses)) }} courses
+                @endif
+            </span>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                @if($courses instanceof \Illuminate\Pagination\LengthAwarePaginator && $courses->hasPages())
+                    <div class="courses-pagination-links">
+                        {{ $courses->links('pagination::bootstrap-5') }}
+                    </div>
+                @endif
                 <div class="d-flex align-items-center gap-1 text-muted ms-2">
                     <span>Show</span>
-                    <select class="form-select form-select-sm" style="width: 70px;">
-                        <option value="10" selected>10</option>
-                        <option value="25">25</option>
-                        <option value="50">50</option>
+                    <select class="form-select form-select-sm" style="width: 75px;" onchange="const url = new URL(window.location.href); url.searchParams.set('per_page', this.value); url.searchParams.set('page', 1); window.location.href = url.toString();">
+                        <option value="10" {{ ($perPage ?? 10) == 10 ? 'selected' : '' }}>10</option>
+                        <option value="20" {{ ($perPage ?? 10) == 20 ? 'selected' : '' }}>20</option>
+                        <option value="25" {{ ($perPage ?? 10) == 25 ? 'selected' : '' }}>25</option>
+                        <option value="50" {{ ($perPage ?? 10) == 50 ? 'selected' : '' }}>50</option>
+                        <option value="100" {{ ($perPage ?? 10) == 100 ? 'selected' : '' }}>100</option>
                     </select>
                     <span>per page</span>
                 </div>
@@ -727,7 +741,7 @@
 
     <!-- RIGHT: COURSE INSPECTOR PANEL -->
     @php
-        $firstCourse = $courses[0] ?? null;
+        $firstCourse = $courses instanceof \Illuminate\Pagination\LengthAwarePaginator || $courses instanceof \Illuminate\Support\Collection ? $courses->first() : ($courses[0] ?? null);
     @endphp
     <div class="course-inspector-panel" id="courseInspectorBox">
         @if($firstCourse)
@@ -876,6 +890,78 @@
         @endif
     </div>
 
+</div>
+
+<!-- ============================================== -->
+<!-- IMPORT COURSES MODAL                           -->
+<!-- ============================================== -->
+<div class="modal fade" id="importCoursesModal" tabindex="-1" aria-labelledby="importCoursesModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <form action="{{ route('admin.catalog.courses.import') }}" method="POST" enctype="multipart/form-data">
+                @csrf
+                <div class="modal-header border-bottom px-4 py-3">
+                    <div>
+                        <h5 class="modal-title fw-bold text-dark mb-0" id="importCoursesModalLabel">
+                            <i class="fa-solid fa-file-import text-primary me-2"></i>Import Courses (CSV)
+                        </h5>
+                        <small class="text-muted">Upload a CSV spreadsheet or paste CSV rows to bulk-create courses.</small>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="alert alert-light border rounded-3 d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 py-2 px-3 small">
+                        <div>
+                            <strong class="text-dark">Required column:</strong> <code>title</code>.
+                            Optional: <code>category, level, language, price, discount_price, seller_email_or_code, status, short_description, description, thumbnail, video_url</code>
+                        </div>
+                        <a href="{{ route('admin.catalog.courses.import-template') }}" class="btn btn-sm btn-outline-primary fw-semibold">
+                            <i class="fa-solid fa-file-csv me-1"></i> Download Sample CSV
+                        </a>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-7">
+                            <label class="form-label small fw-bold text-dark">Upload CSV File</label>
+                            <input type="file" name="csv_file" class="form-control form-control-sm" accept=".csv,text/csv">
+                            <div class="form-text" style="font-size: 0.72rem;">UTF-8 CSV file up to 5 MB.</div>
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label small fw-bold text-dark">Default Course Status</label>
+                            <select name="default_status" class="form-select form-select-sm">
+                                <option value="approved" selected>Approved (Live Immediately)</option>
+                                <option value="pending">Pending Approval</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold text-dark">Default Seller / Institute (used when CSV row omits seller)</label>
+                        <select name="default_seller_id" class="form-select form-select-sm">
+                            <option value="">Auto-match or use first active seller</option>
+                            @foreach(($importSellers ?? collect()) as $impSeller)
+                                @php
+                                    $impSellerName = $impSeller->businessDetail?->business_name ?? $impSeller->user?->name ?? ('Seller #' . $impSeller->id);
+                                @endphp
+                                <option value="{{ $impSeller->id }}">{{ $impSellerName }} ({{ $impSeller->seller_code }})</option>
+                            @endforeach
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="form-label small fw-bold text-dark">Or Paste CSV Data Directly</label>
+                        <textarea name="csv_text" rows="5" class="form-control form-control-sm font-monospace" placeholder="title,category,level,language,price,discount_price,status&#10;Python Mastery,Development,Beginner,English,4999,1499,approved"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-top px-4 py-3">
+                    <button type="button" class="btn btn-light border btn-sm px-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary btn-sm px-4 fw-bold">
+                        <i class="fa-solid fa-cloud-arrow-up me-1"></i> Import Courses Now
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
 </div>
 
 @endsection

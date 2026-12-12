@@ -395,6 +395,9 @@ Route::prefix('admin')->name('admin.')->middleware(['superadmin'])->group(functi
     Route::prefix('catalog')->name('catalog.')->group(function () {
         // Courses
         Route::get('/courses', [AdminCatalogController::class, 'courses'])->name('courses');
+        Route::post('/courses/import', [AdminCatalogController::class, 'importCourses'])->name('courses.import');
+        Route::get('/courses/import-template', [AdminCatalogController::class, 'downloadCourseImportTemplate'])->name('courses.import-template');
+        Route::get('/courses/export', [AdminCatalogController::class, 'exportCourses'])->name('courses.export');
         Route::post('/courses/{id}/approve', [AdminCatalogController::class, 'approveCourse'])->name('courses.approve');
         Route::post('/courses/{id}/reject', [AdminCatalogController::class, 'rejectCourse'])->name('courses.reject');
 

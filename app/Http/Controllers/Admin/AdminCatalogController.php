@@ -14,10 +14,15 @@ use App\Services\SellerIdService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AdminCatalogController extends Controller
 {
@@ -32,22 +37,595 @@ class AdminCatalogController extends Controller
         $level = $request->query('level');
         $language = $request->query('language');
         $sellerFilter = $request->query('seller');
-
-        $dbCourses = collect();
-        try {
-            $query = Course::with(['seller.businessDetail', 'seller.user', 'contents'])->latest();
-            if ($status && in_array(strtolower($status), ['pending', 'approved', 'rejected'])) {
-                $query->where('status', strtolower($status));
-            }
-            $dbCourses = $query->get();
-        } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('DB error in AdminCatalogController@courses: ' . $e->getMessage());
+        $perPage = (int) $request->query('per_page', 10);
+        if (!in_array($perPage, [10, 20, 25, 50, 100], true)) {
+            $perPage = 10;
         }
+        $currentPage = max(1, (int) $request->query('page', 1));
 
         $showDummy = config('marketplace.show_dummy_data', false);
 
-        // Curated courses matching screenshot pixel-for-pixel (only on local/testing)
-        $curatedCourses = $showDummy ? [
+        if (!$showDummy) {
+            $query = Course::with(['seller.businessDetail', 'seller.user', 'contents'])->latest()->orderByDesc('id');
+            $this->applyCourseSqlFilters($query, $status, $search, $category, $level, $language, $sellerFilter);
+
+            $paginated = $query->paginate($perPage)->withQueryString();
+            $paginated->setCollection(
+                $paginated->getCollection()->map(fn (Course $c) => $this->formatAdminCourseRow($c))
+            );
+            $coursesPaginator = $paginated;
+        } else {
+            $dbCourses = collect();
+            try {
+                $query = Course::with(['seller.businessDetail', 'seller.user', 'contents'])->latest();
+                if ($status && in_array(strtolower($status), ['pending', 'approved', 'rejected'])) {
+                    $query->where('status', strtolower($status));
+                }
+                $dbCourses = $query->get();
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('DB error in AdminCatalogController@courses: ' . $e->getMessage());
+            }
+
+            $curatedCourses = $this->curatedDummyCourses();
+
+            foreach ($dbCourses as $c) {
+                $curatedCourses[] = $this->formatAdminCourseRow($c);
+            }
+
+            $allCourses = collect($curatedCourses);
+
+            if ($status === 'active' || $status === 'approved') {
+                $allCourses = $allCourses->filter(fn($c) => in_array(strtolower($c['status']), ['active', 'approved']));
+            } elseif ($status === 'pending') {
+                $allCourses = $allCourses->filter(fn($c) => strtolower($c['status']) === 'pending');
+            } elseif ($status === 'rejected') {
+                $allCourses = $allCourses->filter(fn($c) => strtolower($c['status']) === 'rejected');
+            } elseif ($status === 'featured') {
+                $allCourses = $allCourses->filter(fn($c) => !empty($c['is_featured']));
+            } elseif ($status === 'top_selling') {
+                $allCourses = $allCourses->filter(fn($c) => !empty($c['is_top_selling']));
+            } elseif ($status === 'new') {
+                $allCourses = $allCourses->filter(fn($c) => !empty($c['is_new']));
+            }
+
+            if (!empty($search)) {
+                $q = strtolower(trim((string) $search));
+                $allCourses = $allCourses->filter(function ($c) use ($q) {
+                    return str_contains(strtolower($c['title']), $q)
+                        || str_contains(strtolower($c['seller_name']), $q)
+                        || str_contains(strtolower($c['seller_code'] ?? ''), $q)
+                        || str_contains(strtolower($c['category'] ?? ''), $q)
+                        || str_contains(strtolower($c['code']), $q);
+                });
+            }
+
+            if (!empty($category) && strtolower($category) !== 'all') {
+                $allCourses = $allCourses->filter(fn($c) => strtolower($c['category']) === strtolower($category));
+            }
+
+            if (!empty($level) && strtolower($level) !== 'all') {
+                $allCourses = $allCourses->filter(fn($c) => strtolower($c['level']) === strtolower($level));
+            }
+
+            if (!empty($language) && strtolower($language) !== 'all') {
+                $allCourses = $allCourses->filter(fn($c) => str_contains(strtolower($c['language']), strtolower($language)));
+            }
+
+            $allValues = $allCourses->values();
+            $coursesPaginator = (new LengthAwarePaginator(
+                $allValues->forPage($currentPage, $perPage)->values(),
+                $allValues->count(),
+                $perPage,
+                $currentPage,
+                ['path' => $request->url()]
+            ))->appends($request->query());
+        }
+
+        // Stats & counts (database in production, curated on local)
+        if (!$showDummy) {
+            $totalCount = Course::count();
+            $approvedCount = Course::where('status', 'approved')->count();
+            $pendingCount = Course::where('status', 'pending')->count();
+            $rejectedCount = Course::where('status', 'rejected')->count();
+            $featuredCount = Course::where('is_featured', true)->count();
+            $newCount = Course::where('created_at', '>=', now()->startOfMonth())->count();
+            $coursesThisMonth = $newCount;
+            $coursesGrowth = $totalCount > 0 ? round(($coursesThisMonth / $totalCount) * 100) : 0;
+            $activePct = $totalCount > 0 ? round(($approvedCount / $totalCount) * 100) : 0;
+            $rejectedPct = $totalCount > 0 ? round(($rejectedCount / $totalCount) * 100) : 0;
+            $featuredPct = $totalCount > 0 ? round(($featuredCount / $totalCount) * 100) : 0;
+
+            $stats = [
+                'total'          => number_format($totalCount),
+                'total_growth'   => $coursesGrowth . '%',
+                'total_sub'      => '+' . number_format($coursesThisMonth) . ' this month',
+
+                'active'         => number_format($approvedCount),
+                'active_growth'  => $activePct . '%',
+                'active_sub'     => $activePct . '% of total',
+
+                'pending'        => number_format($pendingCount),
+                'pending_sub'    => $pendingCount > 0 ? 'Needs review' : 'All reviewed',
+
+                'rejected'       => number_format($rejectedCount),
+                'rejected_sub'   => $rejectedCount > 0 ? $rejectedPct . '% of total' : 'None rejected',
+
+                'featured'       => number_format($featuredCount),
+                'featured_growth'=> $featuredPct . '%',
+                'featured_sub'   => $featuredPct . '% of total',
+
+                'top_performing' => number_format($approvedCount),
+                'top_sub'        => $approvedCount > 0 ? 'Active in catalog' : 'No courses',
+            ];
+            $counts = [
+                'all'         => $totalCount,
+                'pending'     => $pendingCount,
+                'approved'    => $approvedCount,
+                'rejected'    => $rejectedCount,
+                'featured'    => $featuredCount,
+                'top_selling' => $approvedCount,
+                'new'         => $newCount,
+            ];
+        } else {
+            $stats = [
+                'total'          => '5,842',
+                'active'         => '4,982',
+                'pending'        => '560',
+                'rejected'       => '300',
+                'featured'       => '420',
+                'top_performing' => '125',
+            ];
+            $counts = [
+                'all'         => 5842,
+                'pending'     => 560,
+                'approved'    => 4982,
+                'rejected'    => 300,
+                'featured'    => 420,
+                'top_selling' => 100,
+                'new'         => 320,
+            ];
+        }
+
+        $importSellers = collect();
+        try {
+            if (Schema::hasTable('sellers')) {
+                $importSellers = Seller::with(['user', 'businessDetail'])
+                    ->orderByDesc('id')
+                    ->take(100)
+                    ->get();
+            }
+        } catch (\Throwable $e) {
+        }
+
+        return view('admin.catalog.courses', [
+            'courses'        => $coursesPaginator,
+            'stats'          => $stats,
+            'counts'         => $counts,
+            'perPage'        => $perPage,
+            'importSellers'  => $importSellers,
+            'currentTab'     => $status,
+            'searchQuery'    => $search,
+            'selectedCat'    => $category,
+            'selectedLevel'  => $level,
+            'selectedLang'   => $language,
+            'status'         => $status,
+        ]);
+    }
+
+    /**
+     * Download sample CSV template for Course Import.
+     */
+    public function downloadCourseImportTemplate(): StreamedResponse
+    {
+        $headers = [
+            'Content-Type'        => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="courses-import-template.csv"',
+        ];
+
+        $callback = function () {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, [
+                'title',
+                'category',
+                'level',
+                'language',
+                'price',
+                'discount_price',
+                'seller_email_or_code',
+                'status',
+                'is_free',
+                'is_featured',
+                'certificate_included',
+                'short_description',
+                'description',
+                'thumbnail',
+                'video_url',
+            ]);
+            fputcsv($out, [
+                'Complete Digital Marketing Bootcamp',
+                'Marketing',
+                'Beginner',
+                'English, Hindi',
+                '4999',
+                '1999',
+                '',
+                'approved',
+                '0',
+                '1',
+                '1',
+                'Master SEO, Meta Ads, Google Ads and analytics from scratch.',
+                'Comprehensive hands-on training covering modern digital marketing channels and campaign optimization.',
+                'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=600&auto=format&fit=crop&q=80',
+                '',
+            ]);
+            fclose($out);
+        };
+
+        return response()->stream($callback, 200, $headers);
+    }
+
+    /**
+     * Import multiple courses from an uploaded CSV file or pasted CSV text.
+     */
+    public function importCourses(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'csv_file'          => ['nullable', 'file', 'mimes:csv,txt', 'max:5120'],
+            'csv_text'          => ['nullable', 'string', 'max:2000000'],
+            'default_seller_id' => ['nullable', 'integer', 'exists:sellers,id'],
+            'default_status'    => ['nullable', 'string', 'in:approved,pending'],
+        ]);
+
+        $rawContent = '';
+        if ($request->hasFile('csv_file') && $request->file('csv_file')->isValid()) {
+            $rawContent = (string) @file_get_contents($request->file('csv_file')->getRealPath());
+        } elseif ($request->filled('csv_text')) {
+            $rawContent = (string) $request->input('csv_text');
+        }
+
+        $rawContent = preg_replace('/^\xEF\xBB\xBF/', '', $rawContent) ?? $rawContent;
+        if (trim($rawContent) === '') {
+            return back()->with('error', 'Please upload a CSV file or paste CSV rows to import courses.');
+        }
+
+        $rows = $this->parseCsvStringRows($rawContent);
+        if (count($rows) < 2) {
+            return back()->with('error', 'The CSV must contain a header row and at least one course row.');
+        }
+
+        $rawHeaders = array_shift($rows);
+        $headers = array_map(function ($h) {
+            $clean = strtolower(trim((string) $h));
+            $clean = preg_replace('/[^a-z0-9]+/', '_', $clean) ?? $clean;
+            return trim($clean, '_');
+        }, $rawHeaders);
+
+        $titleIdx = $this->findFirstColumnIndex($headers, ['title', 'course_title', 'course_name', 'name']);
+        if ($titleIdx === null) {
+            return back()->with('error', 'CSV header must include a "title" column. Download the sample CSV template for the exact format.');
+        }
+
+        $defaultSellerId = $request->filled('default_seller_id') ? (int) $request->input('default_seller_id') : null;
+        $fallbackSeller = $defaultSellerId
+            ? Seller::find($defaultSellerId)
+            : (Seller::where('seller_status', Seller::STATUS_ACTIVE)->first() ?: Seller::first());
+
+        if (!$fallbackSeller) {
+            $adminUser = Auth::user() ?: User::where('role', 'superadmin')->first();
+            if ($adminUser) {
+                $fallbackSeller = Seller::firstOrCreate(
+                    ['user_id' => $adminUser->id],
+                    [
+                        'seller_code'         => 'DC-ADMIN-000001',
+                        'account_type'        => Seller::ACCOUNT_TYPE_INSTITUTE,
+                        'seller_status'       => Seller::STATUS_ACTIVE,
+                        'verification_status' => Seller::VERIFICATION_VERIFIED,
+                        'registration_date'   => now(),
+                        'approved_at'         => now(),
+                    ]
+                );
+            }
+        }
+
+        if (!$fallbackSeller) {
+            return back()->with('error', 'No seller account exists yet to assign imported courses.');
+        }
+
+        $defaultStatus = $request->input('default_status', 'approved') === 'pending' ? 'pending' : 'approved';
+        $imported = 0;
+        $skipped = 0;
+
+        DB::beginTransaction();
+        try {
+            foreach ($rows as $row) {
+                $assoc = [];
+                foreach ($headers as $i => $key) {
+                    if ($key !== '') {
+                        $assoc[$key] = isset($row[$i]) ? trim((string) $row[$i]) : '';
+                    }
+                }
+
+                $title = trim((string) ($assoc['title'] ?? ($assoc['course_title'] ?? ($assoc['course_name'] ?? ($assoc['name'] ?? '')))));
+                if ($title === '') {
+                    $skipped++;
+                    continue;
+                }
+
+                $sellerIdentifier = $assoc['seller_email_or_code']
+                    ?? ($assoc['seller_code']
+                    ?? ($assoc['seller_email']
+                    ?? ($assoc['seller_id']
+                    ?? ($assoc['seller'] ?? ''))));
+
+                $seller = $this->resolveCourseImportSeller($sellerIdentifier) ?: $fallbackSeller;
+
+                $priceRaw = preg_replace('/[^0-9.]/', '', (string) ($assoc['price'] ?? ($assoc['original_price'] ?? '0')));
+                $discountRaw = preg_replace('/[^0-9.]/', '', (string) ($assoc['discount_price'] ?? ($assoc['sale_price'] ?? '')));
+
+                $price = $priceRaw !== '' ? (float) $priceRaw : 0.0;
+                $discountPrice = $discountRaw !== '' ? (float) $discountRaw : null;
+
+                $isFreeFlag = strtolower((string) ($assoc['is_free'] ?? ($assoc['free'] ?? '')));
+                $isFree = in_array($isFreeFlag, ['1', 'true', 'yes', 'y'], true) || ($price <= 0 && ($discountPrice === null || $discountPrice <= 0));
+
+                $rawStatus = strtolower((string) ($assoc['status'] ?? ''));
+                $courseStatus = match (true) {
+                    in_array($rawStatus, ['approved', 'active', 'published'], true) => 'approved',
+                    $rawStatus === 'pending' => 'pending',
+                    $rawStatus === 'rejected' => 'rejected',
+                    default => $defaultStatus,
+                };
+
+                $featuredRaw = strtolower((string) ($assoc['is_featured'] ?? ($assoc['featured'] ?? '')));
+                $isFeatured = in_array($featuredRaw, ['1', 'true', 'yes', 'y'], true);
+
+                $certRaw = strtolower((string) ($assoc['certificate_included'] ?? ($assoc['certificate'] ?? '1')));
+                $certIncluded = !in_array($certRaw, ['0', 'false', 'no', 'n'], true);
+
+                $baseSlug = Str::slug($title) ?: 'course';
+                $slug = $baseSlug;
+                $suffix = 1;
+                while (Course::where('slug', $slug)->exists()) {
+                    $slug = $baseSlug . '-' . $suffix++;
+                }
+
+                Course::create([
+                    'seller_id'            => $seller->id,
+                    'title'                => Str::limit($title, 250, ''),
+                    'slug'                 => $slug,
+                    'category'             => Str::limit($assoc['category'] ?? 'General', 100, '') ?: 'General',
+                    'level'                => Str::limit($assoc['level'] ?? 'Beginner', 50, '') ?: 'Beginner',
+                    'language'             => Str::limit($assoc['language'] ?? 'English, Hindi', 100, '') ?: 'English, Hindi',
+                    'short_description'    => $assoc['short_description'] ?? null,
+                    'description'          => $assoc['description'] ?? ($assoc['short_description'] ?? null),
+                    'thumbnail'            => !empty($assoc['thumbnail']) ? $assoc['thumbnail'] : (!empty($assoc['image']) ? $assoc['image'] : null),
+                    'video_url'            => !empty($assoc['video_url']) ? $assoc['video_url'] : null,
+                    'is_free'              => $isFree,
+                    'price'                => $price,
+                    'discount_price'       => $discountPrice,
+                    'certificate_included' => $certIncluded,
+                    'is_featured'          => $isFeatured,
+                    'status'               => $courseStatus,
+                    'approved_at'          => $courseStatus === 'approved' ? now() : null,
+                    'approved_by'          => $courseStatus === 'approved' ? Auth::id() : null,
+                ]);
+                $imported++;
+            }
+
+            DB::commit();
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            return back()->with('error', 'Course import failed: ' . $e->getMessage());
+        }
+
+        if ($imported === 0) {
+            return back()->with('error', 'No valid course rows were found to import.');
+        }
+
+        return redirect()
+            ->route('admin.catalog.courses')
+            ->with('success', "Imported {$imported} course(s) successfully." . ($skipped > 0 ? " ({$skipped} empty row(s) skipped)" : ''));
+    }
+
+    /**
+     * Export filtered courses list as CSV.
+     */
+    public function exportCourses(Request $request): StreamedResponse
+    {
+        $status = $request->query('status') ?: $request->query('tab', 'all');
+        $search = $request->query('search') ?: $request->query('q');
+        $category = $request->query('category');
+        $level = $request->query('level');
+        $language = $request->query('language');
+        $sellerFilter = $request->query('seller');
+
+        $query = Course::with(['seller.businessDetail', 'seller.user'])->latest();
+        $this->applyCourseSqlFilters($query, $status, $search, $category, $level, $language, $sellerFilter);
+
+        $headers = [
+            'Content-Type'        => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="courses-export-' . date('Y-m-d') . '.csv"',
+        ];
+
+        $callback = function () use ($query) {
+            $out = fopen('php://output', 'w');
+            fputcsv($out, ['ID', 'Code', 'Title', 'Seller', 'Seller Code', 'Category', 'Level', 'Language', 'Original Price', 'Discount Price', 'Status', 'Created At']);
+
+            $query->chunk(500, function ($chunk) use ($out) {
+                foreach ($chunk as $c) {
+                    $sellerName = $c->seller?->businessDetail?->business_name ?? $c->seller?->user?->name ?? 'Verified Instructor';
+                    $sellerCode = $c->seller?->seller_code ?? ('DC-SELL-' . str_pad((string) $c->seller_id, 6, '0', STR_PAD_LEFT));
+                    fputcsv($out, [
+                        $c->id,
+                        'CRS' . str_pad((string) $c->id, 5, '0', STR_PAD_LEFT),
+                        $c->title,
+                        $sellerName,
+                        $sellerCode,
+                        $c->category,
+                        $c->level,
+                        $c->language,
+                        $c->price,
+                        $c->discount_price,
+                        ucfirst((string) $c->status),
+                        optional($c->created_at)->format('Y-m-d H:i:s'),
+                    ]);
+                }
+            });
+
+            fclose($out);
+        };
+
+        return response()->stream($callback, 200, $headers);
+    }
+
+    protected function applyCourseSqlFilters($query, ?string $status, ?string $search, ?string $category, ?string $level, ?string $language, ?string $sellerFilter): void
+    {
+        $statusLower = strtolower((string) $status);
+        if ($statusLower === 'active' || $statusLower === 'approved') {
+            $query->whereIn('status', ['approved', 'active']);
+        } elseif ($statusLower === 'pending') {
+            $query->where('status', 'pending');
+        } elseif ($statusLower === 'rejected') {
+            $query->where('status', 'rejected');
+        } elseif ($statusLower === 'featured') {
+            $query->where('is_featured', true);
+        } elseif ($statusLower === 'top_selling') {
+            $query->whereIn('status', ['approved', 'active']);
+        } elseif ($statusLower === 'new') {
+            $query->where('created_at', '>=', now()->startOfMonth());
+        }
+
+        if (!empty($search)) {
+            $q = trim((string) $search);
+            $crsDigits = null;
+            if (preg_match('/^CRS0*(\d+)$/i', $q, $m)) {
+                $crsDigits = (int) $m[1];
+            } elseif (ctype_digit($q)) {
+                $crsDigits = (int) $q;
+            }
+            $query->where(function ($sub) use ($q, $crsDigits) {
+                $sub->where('title', 'like', "%{$q}%")
+                    ->orWhere('category', 'like', "%{$q}%")
+                    ->orWhere('level', 'like', "%{$q}%")
+                    ->when($crsDigits !== null && $crsDigits > 0, fn ($s) => $s->orWhere('id', $crsDigits))
+                    ->orWhereHas('seller', fn ($sq) => $sq->where('seller_code', 'like', "%{$q}%"))
+                    ->orWhereHas('seller.businessDetail', fn ($sq) => $sq->where('business_name', 'like', "%{$q}%"))
+                    ->orWhereHas('seller.user', fn ($sq) => $sq->where('name', 'like', "%{$q}%"));
+            });
+        }
+
+        if (!empty($category) && strtolower($category) !== 'all') {
+            $query->where('category', 'like', '%' . trim($category) . '%');
+        }
+        if (!empty($level) && strtolower($level) !== 'all') {
+            $query->where('level', 'like', '%' . trim($level) . '%');
+        }
+        if (!empty($language) && strtolower($language) !== 'all') {
+            $query->where('language', 'like', '%' . trim($language) . '%');
+        }
+        if (!empty($sellerFilter) && strtolower($sellerFilter) !== 'all') {
+            $query->where('seller_id', (int) $sellerFilter);
+        }
+    }
+
+    protected function formatAdminCourseRow(Course $c): array
+    {
+        $sellerName = $c->seller?->businessDetail?->business_name ?? $c->seller?->user?->name ?? 'Verified Instructor';
+        $sellerCity = $c->seller?->businessDetail?->city ?? 'Ahmedabad';
+        $sellerCode = $c->seller?->seller_code ?? 'DC-SELL-' . str_pad((string) $c->seller_id, 6, '0', STR_PAD_LEFT);
+        $sellerLogo = !empty($c->seller?->user?->avatar)
+            ? $c->seller->user->avatar_url
+            : (!empty($c->seller?->businessDetail?->logo) && !str_contains($c->seller->businessDetail->logo, 'camera_placeholder')
+                ? (str_starts_with($c->seller->businessDetail->logo, 'http') ? $c->seller->businessDetail->logo : '/' . ltrim($c->seller->businessDetail->logo, '/'))
+                : ('https://ui-avatars.com/api/?name=' . urlencode($sellerName) . '&background=0066ff&color=fff'));
+
+        return [
+            'id'              => $c->id,
+            'seller_id'       => $c->seller_id,
+            'code'            => 'CRS' . str_pad((string) $c->id, 5, '0', STR_PAD_LEFT),
+            'title'           => $c->title,
+            'slug'            => $c->slug ?: Str::slug($c->title),
+            'seller_name'     => $sellerName,
+            'seller_code'     => $sellerCode,
+            'seller_city'     => $sellerCity,
+            'seller_logo'     => $sellerLogo,
+            'category'        => $c->category ?: 'Marketing',
+            'sub_category'    => $c->category ?: 'Online Course',
+            'level'           => $c->level ?: 'Beginner',
+            'price'           => (float) $c->price,
+            'discount_price'  => (float) ($c->discount_price ?: $c->price * 1.5),
+            'enrollments'     => 120,
+            'rating'          => 4.8,
+            'reviews_count'   => 35,
+            'status'          => ucfirst((string) $c->status),
+            'duration'        => '3 Months',
+            'mode'            => 'Online',
+            'certificate'     => $c->certificate_included === false ? 'No' : 'Yes',
+            'language'        => $c->language ?: 'Hindi, English',
+            'total_revenue'   => '₹' . number_format((float) $c->price * 120),
+            'course_views'    => '2,500',
+            'instructor_name' => $c->seller?->user?->name ?? 'Instructor',
+            'thumbnail'       => $c->thumbnail ?: 'https://images.unsplash.com/photo-1533750349088-cd871a92f312?w=400&auto=format&fit=crop&q=80',
+            'banner'          => $c->thumbnail ?: 'https://images.unsplash.com/photo-1533750349088-cd871a92f312?w=800&auto=format&fit=crop&q=80',
+            'tags'            => [$c->category ?: 'Course', 'Certification', 'Learn Online'],
+            'is_featured'     => (bool) $c->is_featured,
+            'is_top_selling'  => in_array(strtolower((string) $c->status), ['approved', 'active'], true),
+            'is_new'          => $c->created_at ? $c->created_at->gte(now()->startOfMonth()) : true,
+        ];
+    }
+
+    protected function parseCsvStringRows(string $content): array
+    {
+        $rows = [];
+        $handle = fopen('php://temp', 'r+');
+        fwrite($handle, $content);
+        rewind($handle);
+        while (($data = fgetcsv($handle)) !== false) {
+            if ($data === [null] || (count($data) === 1 && trim((string) $data[0]) === '')) {
+                continue;
+            }
+            $rows[] = $data;
+        }
+        fclose($handle);
+        return $rows;
+    }
+
+    protected function findFirstColumnIndex(array $headers, array $candidates): ?int
+    {
+        foreach ($candidates as $name) {
+            $idx = array_search($name, $headers, true);
+            if ($idx !== false) {
+                return (int) $idx;
+            }
+        }
+        return null;
+    }
+
+    protected function resolveCourseImportSeller(string $identifier): ?Seller
+    {
+        $clean = trim($identifier);
+        if ($clean === '') {
+            return null;
+        }
+        if (ctype_digit($clean)) {
+            $found = Seller::find((int) $clean);
+            if ($found) {
+                return $found;
+            }
+        }
+        $byCode = Seller::whereRaw('LOWER(seller_code) = ?', [strtolower($clean)])->first();
+        if ($byCode) {
+            return $byCode;
+        }
+        $lower = strtolower($clean);
+        return Seller::whereHas('user', fn ($q) => $q->whereRaw('LOWER(email) = ?', [$lower]))
+            ->orWhereHas('businessDetail', fn ($q) => $q->whereRaw('LOWER(business_email) = ?', [$lower]))
+            ->first();
+    }
+
+    protected function curatedDummyCourses(): array
+    {
+        return [
             [
                 'id' => 125,
                 'code' => 'CRS00125',
@@ -368,160 +946,7 @@ class AdminCatalogController extends Controller
                 'is_top_selling' => false,
                 'is_new' => true,
             ],
-        ] : [];
-
-        // Merge DB courses
-        foreach ($dbCourses as $c) {
-            $sellerName = $c->seller?->businessDetail?->business_name ?? $c->seller?->user?->name ?? 'Verified Instructor';
-            $sellerCity = $c->seller?->businessDetail?->city ?? 'Ahmedabad';
-            $sellerCode = $c->seller?->seller_code ?? 'DC-SELL-' . str_pad($c->seller_id, 6, '0', STR_PAD_LEFT);
-            $curatedCourses[] = [
-                'id' => $c->id,
-                'code' => 'CRS' . str_pad($c->id, 5, '0', STR_PAD_LEFT),
-                'title' => $c->title,
-                'slug' => $c->slug ?: \Illuminate\Support\Str::slug($c->title),
-                'seller_name' => $sellerName,
-                'seller_code' => $sellerCode,
-                'seller_city' => $sellerCity,
-                'seller_logo' => 'https://ui-avatars.com/api/?name=' . urlencode($sellerName) . '&background=0066ff&color=fff',
-                'category' => $c->category ?: 'Marketing',
-                'sub_category' => $c->category ?: 'Online Course',
-                'level' => $c->level ?: 'Beginner',
-                'price' => (float)$c->price,
-                'discount_price' => (float)($c->discount_price ?: $c->price * 1.5),
-                'enrollments' => 120,
-                'rating' => 4.8,
-                'reviews_count' => 35,
-                'status' => ucfirst($c->status),
-                'duration' => '3 Months',
-                'mode' => 'Online',
-                'certificate' => 'Yes',
-                'language' => $c->language ?: 'Hindi, English',
-                'total_revenue' => '₹' . number_format($c->price * 120),
-                'course_views' => '2,500',
-                'instructor_name' => $c->seller?->user?->name ?? 'Instructor',
-                'thumbnail' => $c->thumbnail ?: 'https://images.unsplash.com/photo-1533750349088-cd871a92f312?w=400&auto=format&fit=crop&q=80',
-                'banner' => $c->thumbnail ?: 'https://images.unsplash.com/photo-1533750349088-cd871a92f312?w=800&auto=format&fit=crop&q=80',
-                'tags' => [$c->category ?: 'Course', 'Certification', 'Learn Online'],
-                'is_featured' => false,
-                'is_top_selling' => false,
-                'is_new' => true,
-            ];
-        }
-
-        $allCourses = collect($curatedCourses);
-
-        // Apply Tab / Status Filter
-        if ($status === 'active' || $status === 'approved') {
-            $allCourses = $allCourses->filter(fn($c) => in_array(strtolower($c['status']), ['active', 'approved']));
-        } elseif ($status === 'pending') {
-            $allCourses = $allCourses->filter(fn($c) => strtolower($c['status']) === 'pending');
-        } elseif ($status === 'rejected') {
-            $allCourses = $allCourses->filter(fn($c) => strtolower($c['status']) === 'rejected');
-        } elseif ($status === 'featured') {
-            $allCourses = $allCourses->filter(fn($c) => !empty($c['is_featured']));
-        } elseif ($status === 'top_selling') {
-            $allCourses = $allCourses->filter(fn($c) => !empty($c['is_top_selling']));
-        } elseif ($status === 'new') {
-            $allCourses = $allCourses->filter(fn($c) => !empty($c['is_new']));
-        }
-
-        // Apply Search
-        if (!empty($search)) {
-            $q = strtolower(trim((string) $search));
-            $allCourses = $allCourses->filter(function ($c) use ($q) {
-                return str_contains(strtolower($c['title']), $q)
-                    || str_contains(strtolower($c['seller_name']), $q)
-                    || str_contains(strtolower($c['seller_code'] ?? ''), $q)
-                    || str_contains(strtolower($c['category'] ?? ''), $q)
-                    || str_contains(strtolower($c['code']), $q);
-            });
-        }
-
-        // Apply Category
-        if (!empty($category) && strtolower($category) !== 'all') {
-            $allCourses = $allCourses->filter(fn($c) => strtolower($c['category']) === strtolower($category));
-        }
-
-        // Apply Level
-        if (!empty($level) && strtolower($level) !== 'all') {
-            $allCourses = $allCourses->filter(fn($c) => strtolower($c['level']) === strtolower($level));
-        }
-
-        // Apply Language
-        if (!empty($language) && strtolower($language) !== 'all') {
-            $allCourses = $allCourses->filter(fn($c) => str_contains(strtolower($c['language']), strtolower($language)));
-        }
-
-        // Stats & counts (database in production, curated on local)
-        if (!$showDummy) {
-            $totalCount = Course::count();
-            $approvedCount = Course::where('status', 'approved')->count();
-            $pendingCount = Course::where('status', 'pending')->count();
-            $rejectedCount = Course::where('status', 'rejected')->count();
-            $featuredCount = Course::where('is_featured', true)->count();
-            $coursesThisMonth = Course::where('created_at', '>=', now()->startOfMonth())->count();
-            $coursesGrowth = $totalCount > 0 ? round(($coursesThisMonth / $totalCount) * 100) : 0;
-            $activePct = $totalCount > 0 ? round(($approvedCount / $totalCount) * 100) : 0;
-            $rejectedPct = $totalCount > 0 ? round(($rejectedCount / $totalCount) * 100) : 0;
-            $featuredPct = $totalCount > 0 ? round(($featuredCount / $totalCount) * 100) : 0;
-
-            $stats = [
-                'total'          => number_format($totalCount),
-                'total_growth'   => $coursesGrowth . '%',
-                'total_sub'      => '+' . number_format($coursesThisMonth) . ' this month',
-
-                'active'         => number_format($approvedCount),
-                'active_growth'  => $activePct . '%',
-                'active_sub'     => $activePct . '% of total',
-
-                'pending'        => number_format($pendingCount),
-                'pending_sub'    => $pendingCount > 0 ? 'Needs review' : 'All reviewed',
-
-                'rejected'       => number_format($rejectedCount),
-                'rejected_sub'   => $rejectedCount > 0 ? $rejectedPct . '% of total' : 'None rejected',
-
-                'featured'       => number_format($featuredCount),
-                'featured_growth'=> $featuredPct . '%',
-                'featured_sub'   => $featuredPct . '% of total',
-
-                'top_performing' => number_format($approvedCount),
-                'top_sub'        => $approvedCount > 0 ? 'Active in catalog' : 'No courses',
-            ];
-            $counts = [
-                'all'      => $totalCount,
-                'pending'  => $pendingCount,
-                'approved' => $approvedCount,
-                'rejected' => $rejectedCount,
-            ];
-        } else {
-            $stats = [
-                'total'          => '5,842',
-                'active'         => '4,982',
-                'pending'        => '560',
-                'rejected'       => '300',
-                'featured'       => '420',
-                'top_performing' => '125',
-            ];
-            $counts = [
-                'all'      => 5842,
-                'pending'  => 560,
-                'approved' => 4982,
-                'rejected' => 300,
-            ];
-        }
-
-        return view('admin.catalog.courses', [
-            'courses'        => $allCourses->values(),
-            'stats'          => $stats,
-            'counts'         => $counts,
-            'currentTab'     => $status,
-            'searchQuery'    => $search,
-            'selectedCat'    => $category,
-            'selectedLevel'  => $level,
-            'selectedLang'   => $language,
-            'status'         => $status,
-        ]);
+        ];
     }
 
     public function approveCourse(int $id): RedirectResponse|JsonResponse
