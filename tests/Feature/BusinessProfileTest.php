@@ -145,11 +145,10 @@ class BusinessProfileTest extends TestCase
         $response = $this->get('/businesses');
         $response->assertStatus(200);
 
-        // Verify Featured and Premium badges render
+        // Verify Featured, Premium and clean home-style business cards render
         $response->assertSee('Featured');
         $response->assertSee('Premium');
-        $response->assertSee('High Support');
-        $response->assertSee('Top Suggestion');
+        $response->assertSee('business-card');
 
         // Check relative ordering in the HTML response
         $content = $response->getContent();

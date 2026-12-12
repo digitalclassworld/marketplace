@@ -378,82 +378,68 @@
         justify-content: space-between;
     }
 
-    /* Luxury Business Card Grid & Cards */
-    .business-grid-card {
+    /* Luxury Business Card (Matches Home Page Card Design) */
+    .business-card {
         background: #ffffff;
         border: 1px solid rgba(226, 232, 240, 0.85);
         border-radius: 18px;
         overflow: hidden;
         transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.3s ease;
+        height: 100%;
         display: flex;
         flex-direction: column;
-        height: 100%;
-        position: relative;
         box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05), 0 2px 6px -1px rgba(15, 23, 42, 0.03);
+        position: relative;
     }
-    .business-grid-card:hover {
+    .business-card:hover {
         transform: translateY(-7px);
         box-shadow: 0 22px 42px -10px rgba(245, 158, 11, 0.2), 0 8px 18px -4px rgba(15, 23, 42, 0.06);
-        border-color: rgba(245, 158, 11, 0.45);
+        border-color: rgba(245, 158, 11, 0.5);
     }
-
-    .card-thumb-wrapper {
+    .business-thumb {
         position: relative;
-        width: 100%;
-        height: 160px;
-        background: #f8fafc;
+        height: 165px;
+        background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
         overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 14px;
+        border-bottom: 1px solid #f1f5f9;
     }
-    .card-thumb-wrapper::after {
-        content: '';
-        position: absolute;
-        inset: 0;
-        background: linear-gradient(180deg, rgba(15, 23, 42, 0.04) 0%, transparent 40%, rgba(15, 23, 42, 0.35) 100%);
-        pointer-events: none;
-    }
-    .card-thumb-wrapper img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
+    .business-thumb img {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
         transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
     }
-    .business-grid-card:hover .card-thumb-wrapper img {
+    .business-card:hover .business-thumb img {
         transform: scale(1.08);
     }
-
-    .card-badge-pill {
-        position: absolute;
-        top: 10px;
-        left: 10px;
-        font-size: 0.68rem;
-        font-weight: 700;
-        padding: 0.25rem 0.65rem;
-        border-radius: 999px;
-        letter-spacing: 0.02em;
-        z-index: 2;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
-        backdrop-filter: blur(8px);
-        border: 1px solid rgba(255, 255, 255, 0.25);
+    .business-body {
+        padding: 1.1rem;
+        display: flex;
+        flex-direction: column;
+        flex: 1;
     }
-    .card-badge-featured {
-        background: linear-gradient(135deg, rgba(245, 158, 11, 0.98) 0%, rgba(217, 119, 6, 1) 100%);
-        color: #ffffff;
-        box-shadow: 0 4px 14px rgba(217, 119, 6, 0.35);
+    .business-name {
+        font-size: 0.98rem;
+        font-weight: 800;
+        color: #0f172a;
+        margin-bottom: 0.3rem;
+        display: -webkit-box;
+        -webkit-line-clamp: 1;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        transition: color 0.2s ease;
     }
-    .card-badge-premium {
-        background: linear-gradient(135deg, rgba(124, 58, 237, 0.98) 0%, rgba(109, 40, 217, 1) 100%);
-        color: #ffffff;
-        box-shadow: 0 4px 14px rgba(109, 40, 217, 0.35);
+    .business-card:hover .business-name {
+        color: #d97706;
     }
-    .card-badge-verified {
-        background: linear-gradient(135deg, rgba(14, 165, 233, 0.98) 0%, rgba(2, 132, 199, 1) 100%);
-        color: #ffffff;
-        box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35);
-    }
-    .card-badge-high-support {
-        background: linear-gradient(135deg, rgba(16, 185, 129, 0.98) 0%, rgba(5, 150, 105, 1) 100%);
-        color: #ffffff;
-        box-shadow: 0 4px 14px rgba(5, 150, 105, 0.35);
+    .business-loc {
+        font-size: 0.78rem;
+        color: #64748b;
+        margin-bottom: 0.5rem;
     }
 
     .card-heart-btn {
@@ -462,161 +448,28 @@
         right: 10px;
         width: 32px;
         height: 32px;
-        background: rgba(255, 255, 255, 0.88);
+        background: rgba(255, 255, 255, 0.92);
         backdrop-filter: blur(8px);
-        border: 1px solid rgba(255, 255, 255, 0.3);
+        border: 1px solid rgba(226, 232, 240, 0.9);
         border-radius: 50%;
         display: flex;
         align-items: center;
         justify-content: center;
         color: #ef4444;
-        font-size: 0.88rem;
+        font-size: 0.85rem;
         cursor: pointer;
         transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-        z-index: 2;
-        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+        z-index: 3;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.08);
     }
     .card-heart-btn:hover {
         background: #ffffff;
-        transform: scale(1.15);
+        transform: scale(1.12);
         color: #dc2626;
-        box-shadow: 0 6px 14px rgba(239, 68, 68, 0.25);
+        box-shadow: 0 6px 14px rgba(239, 68, 68, 0.22);
     }
     .card-heart-btn.active i {
         font-weight: 900;
-    }
-
-    .card-content-body {
-        padding: 1.1rem 1.1rem 0.85rem;
-        flex-grow: 1;
-        display: flex;
-        flex-direction: column;
-    }
-
-    .business-card-title {
-        font-size: 0.98rem;
-        font-weight: 700;
-        color: #0f172a;
-        margin-bottom: 0.4rem;
-        line-height: 1.35;
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-        height: 2.7em;
-        transition: color 0.2s ease;
-    }
-    .business-grid-card:hover .business-card-title a {
-        color: #d97706 !important;
-    }
-
-    .card-rating-row {
-        display: flex;
-        align-items: center;
-        gap: 0.4rem;
-        font-size: 0.78rem;
-        margin-bottom: 0.45rem;
-    }
-
-    .card-location-row {
-        font-size: 0.78rem;
-        color: #64748b;
-        margin-bottom: 0.6rem;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-    }
-
-    .card-tag-pill {
-        background: #f8fafc;
-        color: #475569;
-        font-size: 0.68rem;
-        font-weight: 600;
-        padding: 0.2rem 0.55rem;
-        border-radius: 999px;
-        display: inline-block;
-        max-width: 100%;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        border: 1px solid #e2e8f0;
-        transition: all 0.2s ease;
-    }
-    .card-tag-pill:hover {
-        border-color: #cbd5e1;
-        color: #0f172a;
-    }
-
-    /* Action Buttons Row */
-    .card-actions-row {
-        display: grid;
-        grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.38fr) minmax(0, 0.9fr);
-        gap: 0.35rem;
-        padding: 0.72rem 0.85rem 0.88rem;
-        background: #ffffff;
-        border-top: 1px solid #f1f5f9;
-        width: 100%;
-        box-sizing: border-box;
-    }
-
-    .btn-card-action {
-        min-width: 0;
-        font-size: 0.72rem;
-        font-weight: 700;
-        padding: 0.46rem 0.3rem;
-        border-radius: 9px;
-        text-align: center;
-        text-decoration: none;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 0.25rem;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        line-height: 1.2;
-        transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    .btn-card-call {
-        background: #f8fafc;
-        border: 1px solid #cbd5e1;
-        color: #1e293b;
-    }
-    .btn-card-call:hover {
-        background: #0066ff;
-        border-color: #0066ff;
-        color: #ffffff;
-        box-shadow: 0 4px 12px rgba(0, 102, 255, 0.28);
-        transform: translateY(-1px);
-    }
-
-    .btn-card-wa {
-        background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
-        border: 1px solid #16a34a;
-        color: #ffffff;
-        box-shadow: 0 2px 8px rgba(34, 197, 94, 0.28);
-    }
-    .btn-card-wa:hover {
-        background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
-        border-color: #15803d;
-        color: #ffffff;
-        box-shadow: 0 6px 14px rgba(34, 197, 94, 0.4);
-        transform: translateY(-1px);
-    }
-
-    .btn-card-view {
-        background: linear-gradient(135deg, #0066ff 0%, #0052cc 100%);
-        border: 1px solid #0052cc;
-        color: #ffffff;
-        box-shadow: 0 2px 8px rgba(0, 102, 255, 0.28);
-    }
-    .btn-card-view:hover {
-        background: linear-gradient(135deg, #0052cc 0%, #004099 100%);
-        border-color: #004099;
-        color: #ffffff;
-        box-shadow: 0 6px 14px rgba(0, 102, 255, 0.4);
-        transform: translateY(-1px);
     }
 
     /* Right Sidebar Widgets */
@@ -1256,109 +1109,73 @@
                 <!-- ==========================================
                      CARDS GRID (4 Cards per row on xl)
                      ========================================== -->
-                <div id="businessesGridContainer" class="row g-3">
+                <div id="businessesGridContainer" class="row g-3 g-xxl-4 row-cols-1 row-cols-sm-2 row-cols-md-2 row-cols-lg-2 row-cols-xl-3 row-cols-xxl-4">
                     @forelse($businesses as $b)
-                        <div class="col-xxl-3 col-xl-4 col-lg-6 col-md-6 col-sm-6 business-card-item">
-                            <div class="business-grid-card">
-                                
-                                <!-- Card Thumbnail & Badges -->
-                                <div class="card-thumb-wrapper">
-                                    <img src="{{ $b->display_image }}" alt="{{ $b->business_name }}" loading="lazy" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=600&auto=format&fit=crop&q=80';">
-                                    
-                                    <div class="d-flex flex-column gap-1 position-absolute" style="top: 10px; left: 10px; z-index: 2;">
+                        <div class="col business-card-item">
+                            <div class="business-card position-relative">
+                                <button type="button" class="card-heart-btn"
+                                        data-listing-id="{{ $b->id ?? '' }}"
+                                        data-business-name="{{ $b->business_name }}"
+                                        data-category="{{ $b->category ?? 'Coaching Institute' }}"
+                                        data-city="{{ $b->city ?? 'India' }}"
+                                        data-phone="{{ $b->phone ?? '' }}"
+                                        data-slug="{{ $b->slug ?? '' }}"
+                                        data-logo="{{ $b->logo ?? '' }}"
+                                        onclick="event.preventDefault(); event.stopPropagation(); toggleFavorite(this, @js($b->business_name))"
+                                        title="Save to Saved Businesses">
+                                    <i class="fa-regular fa-heart"></i>
+                                </button>
+                                <a href="{{ $b->url }}" class="text-decoration-none d-flex flex-column flex-grow-1">
+                                    <div class="business-thumb position-relative">
+                                        <img src="{{ $b->display_image }}"
+                                             alt="{{ $b->business_name }}"
+                                             loading="lazy"
+                                             onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1523050854058-8df90110c9f1?w=500&auto=format&fit=crop&q=80';">
                                         @if($b->badge === 'Featured')
-                                            <span class="card-badge-pill card-badge-featured position-static"><i class="fa-solid fa-crown me-1 text-warning"></i>Featured</span>
+                                            <span class="position-absolute top-0 start-0 m-2 badge rounded-pill text-white shadow-sm" style="background: linear-gradient(135deg, #f59e0b, #d97706); font-size: 0.68rem; padding: 0.35rem 0.65rem;">
+                                                <i class="fa-solid fa-crown me-1"></i>Featured
+                                            </span>
                                         @elseif($b->badge === 'Premium')
-                                            <span class="card-badge-pill card-badge-premium position-static"><i class="fa-solid fa-gem me-1"></i>Premium</span>
+                                            <span class="position-absolute top-0 start-0 m-2 badge rounded-pill text-white shadow-sm" style="background: linear-gradient(135deg, #7c3aed, #6d28d9); font-size: 0.68rem; padding: 0.35rem 0.65rem;">
+                                                <i class="fa-solid fa-gem me-1"></i>Premium
+                                            </span>
                                         @elseif($b->badge === 'Verified')
-                                            <span class="card-badge-pill card-badge-verified position-static"><i class="fa-solid fa-circle-check me-1"></i>Verified</span>
-                                        @endif
-
-                                        @if($b->hasHighSupport())
-                                            <span class="card-badge-pill card-badge-high-support position-static" title="Dedicated High Priority Customer Support"><i class="fa-solid fa-headset me-1"></i>High Support</span>
-                                        @endif
-                                    </div>
-
-                                    <button type="button" class="card-heart-btn"
-                                            data-listing-id="{{ $b->id ?? '' }}"
-                                            data-business-name="{{ $b->business_name }}"
-                                            data-category="{{ $b->category ?? 'Coaching Institute' }}"
-                                            data-city="{{ $b->city ?? 'India' }}"
-                                            data-phone="{{ $b->phone ?? '' }}"
-                                            data-slug="{{ $b->slug ?? '' }}"
-                                            data-logo="{{ $b->logo ?? '' }}"
-                                            onclick="toggleFavorite(this, @js($b->business_name))"
-                                            title="Save to Saved Businesses">
-                                        <i class="fa-regular fa-heart"></i>
-                                    </button>
-                                </div>
-
-                                <!-- Card Body -->
-                                <div class="card-content-body">
-                                    <div class="d-flex align-items-start gap-2 mb-1">
-                                        <img src="{{ $b->logo }}" alt="Logo" class="rounded-circle border" style="width: 24px; height: 24px; object-fit: cover; flex-shrink: 0; margin-top: 1px;" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1546410531-bb4caa6b424d?w=200&auto=format&fit=crop&q=80';">
-                                        <h4 class="business-card-title mb-0" title="{{ $b->business_name }}">
-                                            <a href="{{ $b->url }}" class="text-dark text-decoration-none">
-                                                {{ $b->business_name }}
-                                            </a>
-                                        </h4>
-                                    </div>
-
-                                    <!-- Rating & Top Suggestion Row (concise, zero duplicate High Support badge) -->
-                                    <div class="card-rating-row flex-wrap">
-                                        @if($b->rating > 0 && (int)$b->reviews_count > 0)
-                                            <span class="badge bg-warning text-dark px-1.5 py-0.5 fw-bold" style="font-size: 0.65rem;">
-                                                <i class="fa-solid fa-star text-white"></i> {{ number_format($b->rating, 1) }}
-                                            </span>
-                                            <span class="text-muted" style="font-size: 0.68rem;">({{ $b->reviews_count }})</span>
-                                        @else
-                                            <span class="badge bg-light text-muted border px-1.5 py-0.5" style="font-size: 0.65rem;">
-                                                New Listing
-                                            </span>
-                                        @endif
-
-                                        @if($b->hasHighSupport())
-                                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-1.5 py-0.5 fw-bold" style="font-size: 0.64rem;" title="Suggested First in Search & Directory">
-                                                <i class="fa-solid fa-bolt me-0.5"></i> Top Suggestion
+                                            <span class="position-absolute top-0 start-0 m-2 badge rounded-pill text-white shadow-sm" style="background: linear-gradient(135deg, #0ea5e9, #0284c7); font-size: 0.68rem; padding: 0.35rem 0.65rem;">
+                                                <i class="fa-solid fa-circle-check me-1"></i>Verified
                                             </span>
                                         @endif
                                     </div>
-
-                                    <!-- Location & Distance -->
-                                    <div class="card-location-row d-flex align-items-center justify-content-between">
-                                        <span class="text-truncate" title="{{ $b->area_text }}">
-                                            <i class="fa-solid fa-location-dot text-danger me-1"></i> {{ $b->area_text }}
-                                        </span>
-                                        @if(isset($b->distance_km))
-                                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle ms-1 px-1.5 py-0.5" style="font-size: 0.65rem; font-weight: 700; white-space: nowrap;" title="{{ $b->distance_km }} km away from your selected location">
-                                                <i class="fa-solid fa-location-arrow me-0.5"></i> {{ $b->distance_km }} km
+                                    <div class="business-body">
+                                        <div class="business-name" title="{{ $b->business_name }}">{{ $b->business_name }}</div>
+                                        <div class="business-loc text-truncate d-flex align-items-center justify-content-between" title="{{ $b->city ?: 'India' }}{{ $b->state ? ', ' . $b->state : '' }}">
+                                            <span class="text-truncate">
+                                                <i class="fa-solid fa-location-dot me-1" style="color: #6d28d9;"></i>
+                                                {{ $b->city ?: 'India' }}{{ $b->state ? ', ' . $b->state : '' }}
                                             </span>
-                                        @endif
+                                            @if(isset($b->distance_km))
+                                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle ms-1 px-1.5 py-0.5 flex-shrink-0" style="font-size: 0.62rem; font-weight: 700;">
+                                                    {{ $b->distance_km }} km
+                                                </span>
+                                            @endif
+                                        </div>
+                                        <div class="d-flex align-items-center gap-1 small text-muted mt-auto pt-2 border-top" style="min-width: 0;">
+                                            @if($b->rating > 0 && (int)$b->reviews_count > 0)
+                                                <i class="fa-solid fa-star text-warning flex-shrink-0"></i>
+                                                <span class="fw-bold text-dark flex-shrink-0">{{ number_format($b->rating, 1) }}</span>
+                                                <span class="flex-shrink-0">({{ $b->reviews_count }})</span>
+                                            @else
+                                                <span class="text-muted text-truncate" style="font-size: 0.72rem; min-width: 0;">{{ $b->category ?? 'Verified Business' }}</span>
+                                            @endif
+                                            @if($b->badge === 'Featured')
+                                                <span class="badge rounded-pill ms-auto flex-shrink-0" style="background: #fef3c7; color: #b45309; font-size: 0.65rem;"><i class="fa-solid fa-crown me-0.5"></i>Featured</span>
+                                            @elseif($b->badge === 'Premium')
+                                                <span class="badge rounded-pill ms-auto flex-shrink-0" style="background: #f3e8ff; color: #6d28d9; font-size: 0.65rem;"><i class="fa-solid fa-gem me-0.5"></i>Premium</span>
+                                            @else
+                                                <span class="badge rounded-pill ms-auto flex-shrink-0" style="background: #e0f2fe; color: #0369a1; font-size: 0.65rem;"><i class="fa-solid fa-circle-check me-0.5"></i>Verified</span>
+                                            @endif
+                                        </div>
                                     </div>
-
-                                    <!-- Tags (clean truncated pills) -->
-                                    <div class="mt-auto d-flex flex-wrap gap-1 pt-1">
-                                        @foreach(array_slice($b->tags_list, 0, 2) as $tag)
-                                            <span class="card-tag-pill" title="{{ $tag }}">{{ $tag }}</span>
-                                        @endforeach
-                                    </div>
-                                </div>
-
-                                <!-- Action Buttons Row -->
-                                <div class="card-actions-row">
-                                    <button type="button" class="btn-card-action btn-card-call" onclick="openContactModal('{{ addslashes($b->business_name) }}', '{{ $b->phone }}')">
-                                        <i class="fa-solid fa-phone"></i> Call
-                                    </button>
-                                    <a href="https://wa.me/{{ $b->whatsapp_number ?? '919876543210' }}?text={{ urlencode('Hello, I found your listing ' . $b->business_name . ' on Digital Class. I would like more information.') }}" 
-                                       target="_blank" 
-                                       class="btn-card-action btn-card-wa">
-                                        <i class="fa-brands fa-whatsapp"></i> WhatsApp
-                                    </a>
-                                    <a href="{{ $b->url }}" class="btn-card-action btn-card-view">
-                                        View
-                                    </a>
-                                </div>
-
+                                </a>
                             </div>
                         </div>
                     @empty
