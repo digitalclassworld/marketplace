@@ -225,4 +225,62 @@ class AdminCatalogCoursesPaginationAndImportTest extends TestCase
         $this->assertStringContainsString('Laravel Enterprise Mastery', $exported);
         $this->assertStringContainsString('Free Spoken English Basics', $exported);
     }
+
+    public function test_admin_courses_kpi_cards_link_and_filter_accurately(): void
+    {
+        config(['marketplace.show_dummy_data' => false]);
+        [$admin, $seller] = $this->createAdminAndSeller();
+
+        Course::create([
+            'seller_id'   => $seller->id,
+            'title'       => 'Active Featured Course',
+            'slug'        => 'active-featured-course',
+            'price'       => 1999,
+            'is_featured' => true,
+            'status'      => 'approved',
+        ]);
+        Course::create([
+            'seller_id' => $seller->id,
+            'title'     => 'Pending Review Course',
+            'slug'      => 'pending-review-course',
+            'price'     => 1499,
+            'status'    => 'pending',
+        ]);
+        Course::create([
+            'seller_id' => $seller->id,
+            'title'     => 'Rejected Draft Course',
+            'slug'      => 'rejected-draft-course',
+            'price'     => 999,
+            'status'    => 'rejected',
+        ]);
+
+        $all = $this->actingAs($admin, 'admin')->get('/admin/catalog/courses');
+        $all->assertStatus(200);
+        $all->assertSee('tab=active', false);
+        $all->assertSee('tab=pending', false);
+        $all->assertSee('tab=rejected', false);
+        $all->assertSee('tab=featured', false);
+        $all->assertSee('tab=top_selling', false);
+
+        $this->actingAs($admin, 'admin')->get('/admin/catalog/courses?tab=pending')
+            ->assertStatus(200)
+            ->assertSee('Pending Review Course')
+            ->assertDontSee('Active Featured Course')
+            ->assertDontSee('Rejected Draft Course');
+
+        $this->actingAs($admin, 'admin')->get('/admin/catalog/courses?tab=rejected')
+            ->assertStatus(200)
+            ->assertSee('Rejected Draft Course')
+            ->assertDontSee('Pending Review Course');
+
+        $this->actingAs($admin, 'admin')->get('/admin/catalog/courses?tab=featured')
+            ->assertStatus(200)
+            ->assertSee('Active Featured Course')
+            ->assertDontSee('Pending Review Course');
+
+        $this->actingAs($admin, 'admin')->get('/admin/catalog/courses?tab=top_selling')
+            ->assertStatus(200)
+            ->assertSee('Active Featured Course')
+            ->assertDontSee('Pending Review Course');
+    }
 }

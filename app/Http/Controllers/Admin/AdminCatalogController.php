@@ -189,6 +189,14 @@ class AdminCatalogController extends Controller
             $rejectedCount = $modernRejectedCount + $eRejectedCount;
             $featuredCount = $modernFeaturedCount + $eFeaturedCount;
             $newCount = $modernNewCount + $eNewCount;
+
+            $eTrendingCount = (Schema::hasTable('dc_elearn_course') && Schema::hasColumn('dc_elearn_course', 'is_trending'))
+                ? ElearnCourse::where('status', 'active')->where('is_trending', 1)->count()
+                : 0;
+            $topPerformingCount = ($eTrendingCount + $modernFeaturedCount) > 0
+                ? ($eTrendingCount + $modernFeaturedCount)
+                : $approvedCount;
+
             $coursesThisMonth = $newCount;
             $coursesGrowth = $totalCount > 0 ? round(($coursesThisMonth / $totalCount) * 100) : 0;
             $activePct = $totalCount > 0 ? round(($approvedCount / $totalCount) * 100) : 0;
@@ -214,8 +222,8 @@ class AdminCatalogController extends Controller
                 'featured_growth'=> $featuredPct . '%',
                 'featured_sub'   => $featuredPct . '% of total',
 
-                'top_performing' => number_format($approvedCount),
-                'top_sub'        => $approvedCount > 0 ? 'Active in catalog' : 'No courses',
+                'top_performing' => number_format($topPerformingCount),
+                'top_sub'        => ($eTrendingCount + $modernFeaturedCount) > 0 ? 'Trending & top rated' : ($approvedCount > 0 ? 'Active in catalog' : 'No courses'),
             ];
             $counts = [
                 'all'         => $totalCount,
@@ -223,7 +231,7 @@ class AdminCatalogController extends Controller
                 'approved'    => $approvedCount,
                 'rejected'    => $rejectedCount,
                 'featured'    => $featuredCount,
-                'top_selling' => $approvedCount,
+                'top_selling' => $topPerformingCount,
                 'new'         => $newCount,
             ];
         } else {
@@ -590,7 +598,14 @@ class AdminCatalogController extends Controller
         } elseif ($statusLower === 'featured') {
             $query->where('is_featured', true);
         } elseif ($statusLower === 'top_selling') {
-            $query->whereIn('status', ['approved', 'active']);
+            $hasFeaturedModern = Course::where('is_featured', true)->exists();
+            $hasTrendingElearn = Schema::hasTable('dc_elearn_course') && Schema::hasColumn('dc_elearn_course', 'is_trending')
+                && ElearnCourse::where('status', 'active')->where('is_trending', 1)->exists();
+            if ($hasFeaturedModern || $hasTrendingElearn) {
+                $query->where('is_featured', true)->whereIn('status', ['approved', 'active']);
+            } else {
+                $query->whereIn('status', ['approved', 'active']);
+            }
         } elseif ($statusLower === 'new') {
             $query->where('created_at', '>=', now()->startOfMonth());
         }
@@ -685,8 +700,20 @@ class AdminCatalogController extends Controller
     protected function applyElearnCourseSqlFilters($query, ?string $status, ?string $search, ?string $category, ?string $level, ?string $language): void
     {
         $statusLower = strtolower((string) $status);
-        if ($statusLower === 'active' || $statusLower === 'approved' || $statusLower === 'top_selling') {
+        if ($statusLower === 'active' || $statusLower === 'approved') {
             $query->where('status', 'active');
+        } elseif ($statusLower === 'top_selling') {
+            $hasFeaturedModern = Schema::hasTable('courses') && Course::where('is_featured', true)->exists();
+            $hasTrendingElearn = Schema::hasColumn('dc_elearn_course', 'is_trending')
+                && ElearnCourse::where('status', 'active')->where('is_trending', 1)->exists();
+            $query->where('status', 'active');
+            if ($hasFeaturedModern || $hasTrendingElearn) {
+                if (Schema::hasColumn('dc_elearn_course', 'is_trending')) {
+                    $query->where('is_trending', 1);
+                } else {
+                    $query->whereRaw('1 = 0');
+                }
+            }
         } elseif ($statusLower === 'pending') {
             $query->where('status', 'pending');
         } elseif ($statusLower === 'rejected') {

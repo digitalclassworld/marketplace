@@ -13,6 +13,9 @@
     }
 
     .course-stat-card {
+        display: block;
+        text-decoration: none;
+        cursor: pointer;
         background: #ffffff;
         border: 1px solid #e2e8f0;
         border-radius: 12px;
@@ -24,7 +27,13 @@
     .course-stat-card:hover {
         transform: translateY(-2px);
         box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-        border-color: #cbd5e1;
+        border-color: #93c5fd;
+    }
+
+    .course-stat-card.active-kpi {
+        border-color: #2563eb;
+        background: #f8fbff;
+        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.12);
     }
 
     .stat-card-header {
@@ -403,11 +412,11 @@
 </div>
 
 <!-- ============================================== -->
-<!-- 6 METRIC CARDS ROW                             -->
+<!-- 6 METRIC CARDS ROW (ALL WORKABLE FILTER LINKS) -->
 <!-- ============================================== -->
 <div class="metric-cards-scroll-wrap">
     <!-- 1. Total Courses -->
-    <div class="course-stat-card">
+    <a href="{{ route('admin.catalog.courses', ['per_page' => $perPage ?? 10]) }}" class="course-stat-card {{ empty($currentTab) || $currentTab === 'all' ? 'active-kpi' : '' }}">
         <div class="stat-card-header">
             <div class="stat-card-icon icon-blue">
                 <i class="fa-solid fa-graduation-cap"></i>
@@ -419,10 +428,10 @@
             <span class="stat-trend-tag trend-up"><i class="fa-solid fa-arrow-up"></i> {{ $stats['total_growth'] ?? '0%' }}</span>
         </div>
         <div class="stat-sub-text">{{ $stats['total_sub'] ?? '+0 this month' }}</div>
-    </div>
+    </a>
 
     <!-- 2. Active Courses -->
-    <div class="course-stat-card">
+    <a href="{{ route('admin.catalog.courses', ['tab' => 'active', 'per_page' => $perPage ?? 10]) }}" class="course-stat-card {{ $currentTab === 'active' || $currentTab === 'approved' ? 'active-kpi' : '' }}">
         <div class="stat-card-header">
             <div class="stat-card-icon icon-green">
                 <i class="fa-solid fa-circle-check"></i>
@@ -434,10 +443,10 @@
             <span class="stat-trend-tag trend-up"><i class="fa-solid fa-arrow-up"></i> {{ $stats['active_growth'] ?? '0%' }}</span>
         </div>
         <div class="stat-sub-text">{{ $stats['active_sub'] ?? '0% of total' }}</div>
-    </div>
+    </a>
 
     <!-- 3. Pending Approval -->
-    <div class="course-stat-card">
+    <a href="{{ route('admin.catalog.courses', ['tab' => 'pending', 'per_page' => $perPage ?? 10]) }}" class="course-stat-card {{ $currentTab === 'pending' ? 'active-kpi' : '' }}">
         <div class="stat-card-header">
             <div class="stat-card-icon icon-orange">
                 <i class="fa-regular fa-clock"></i>
@@ -448,10 +457,10 @@
             <span class="stat-main-number">{{ $stats['pending'] }}</span>
         </div>
         <div class="stat-sub-text">{{ $stats['pending_sub'] ?? 'All reviewed' }}</div>
-    </div>
+    </a>
 
     <!-- 4. Rejected -->
-    <div class="course-stat-card">
+    <a href="{{ route('admin.catalog.courses', ['tab' => 'rejected', 'per_page' => $perPage ?? 10]) }}" class="course-stat-card {{ $currentTab === 'rejected' ? 'active-kpi' : '' }}">
         <div class="stat-card-header">
             <div class="stat-card-icon icon-red">
                 <i class="fa-solid fa-ban"></i>
@@ -462,10 +471,10 @@
             <span class="stat-main-number">{{ $stats['rejected'] }}</span>
         </div>
         <div class="stat-sub-text">{{ $stats['rejected_sub'] ?? 'None rejected' }}</div>
-    </div>
+    </a>
 
     <!-- 5. Featured -->
-    <div class="course-stat-card">
+    <a href="{{ route('admin.catalog.courses', ['tab' => 'featured', 'per_page' => $perPage ?? 10]) }}" class="course-stat-card {{ $currentTab === 'featured' ? 'active-kpi' : '' }}">
         <div class="stat-card-header">
             <div class="stat-card-icon icon-purple">
                 <i class="fa-regular fa-eye"></i>
@@ -477,10 +486,10 @@
             <span class="stat-trend-tag trend-up"><i class="fa-solid fa-arrow-up"></i> {{ $stats['featured_growth'] ?? '0%' }}</span>
         </div>
         <div class="stat-sub-text">{{ $stats['featured_sub'] ?? '0% of total' }}</div>
-    </div>
+    </a>
 
     <!-- 6. Top Performing -->
-    <div class="course-stat-card">
+    <a href="{{ route('admin.catalog.courses', ['tab' => 'top_selling', 'per_page' => $perPage ?? 10]) }}" class="course-stat-card {{ $currentTab === 'top_selling' ? 'active-kpi' : '' }}">
         <div class="stat-card-header">
             <div class="stat-card-icon icon-yellow">
                 <i class="fa-solid fa-star"></i>
@@ -491,7 +500,7 @@
             <span class="stat-main-number">{{ $stats['top_performing'] }}</span>
         </div>
         <div class="stat-sub-text">{{ $stats['top_sub'] ?? 'Active in catalog' }}</div>
-    </div>
+    </a>
 </div>
 
 <!-- ============================================== -->
