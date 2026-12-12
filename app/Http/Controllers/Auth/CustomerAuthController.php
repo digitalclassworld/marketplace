@@ -253,22 +253,27 @@ class CustomerAuthController extends Controller
             }
 
             $thankYouSms = $smsOtp->sendThankYouSms($user, $rawPhone, 'customer');
+            $thankYouEmail = $smsOtp->sendThankYouEmail($user, 'customer');
 
             Auth::guard('web')->login($user, true);
             Auth::shouldUse('web');
 
             $redirectTo = $this->resolveRedirectTarget($request);
             $smsNotice = !empty($thankYouSms['success'])
-                ? ' A thank-you confirmation SMS has been sent to +91 ' . $normPhone . '.'
+                ? ' A thank-you SMS has been sent to +91 ' . $normPhone . '.'
+                : '';
+            $emailNotice = !empty($thankYouEmail['success'])
+                ? ' Thank-you email sent to ' . $user->email . '.'
                 : '';
 
             if ($request->expectsJson() || $request->ajax()) {
                 return response()->json([
-                    'success'       => true,
-                    'message'       => 'Your account is active! You can now explore, learn, and buy directly.' . $smsNotice,
-                    'thank_you_sms' => $thankYouSms,
-                    'csrf_token'    => csrf_token(),
-                    'user'          => [
+                    'success'         => true,
+                    'message'         => 'Your account is active! You can now explore, learn, and buy directly.' . $smsNotice . $emailNotice,
+                    'thank_you_sms'   => $thankYouSms,
+                    'thank_you_email' => $thankYouEmail,
+                    'csrf_token'      => csrf_token(),
+                    'user'            => [
                         'id'         => $user->id,
                         'name'       => $user->name,
                         'email'      => $user->email,
@@ -283,12 +288,15 @@ class CustomerAuthController extends Controller
             if ($thankYouSms['success'] ?? false) {
                 session()->flash('sms_thank_you', $thankYouSms['message']);
             }
-
-            if ($redirectTo !== '') {
-                return redirect($redirectTo)->with('success', 'Welcome to Digital Class Marketplace, ' . $user->name . '! Your account is active.' . $smsNotice . ' You can now complete your purchase.');
+            if ($thankYouEmail['success'] ?? false) {
+                session()->flash('email_thank_you', $thankYouEmail['message']);
             }
 
-            return redirect()->intended(route('home'))->with('success', 'Welcome to Digital Class Marketplace, ' . $user->name . '! Your account is active.' . $smsNotice . ' You can now explore, learn, and buy directly without any waiting or approvals.');
+            if ($redirectTo !== '') {
+                return redirect($redirectTo)->with('success', 'Welcome to Digital Class Marketplace, ' . $user->name . '! Your account is active.' . $smsNotice . $emailNotice . ' You can now complete your purchase.');
+            }
+
+            return redirect()->intended(route('home'))->with('success', 'Welcome to Digital Class Marketplace, ' . $user->name . '! Your account is active.' . $smsNotice . $emailNotice . ' You can now explore, learn, and buy directly without any waiting or approvals.');
 
         } catch (Exception $e) {
             $msg = 'Registration error: ' . $e->getMessage();

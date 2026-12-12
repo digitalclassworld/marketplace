@@ -20,6 +20,8 @@ class SmsOtpController extends Controller
     {
         $validated = $request->validate([
             'phone'   => 'required|string|min:10|max:20',
+            'email'   => 'nullable|email|max:120',
+            'name'    => 'nullable|string|max:100',
             'purpose' => 'nullable|string|in:customer_register,seller_register',
         ]);
 
@@ -32,7 +34,13 @@ class SmsOtpController extends Controller
         }
 
         $purpose = $validated['purpose'] ?? SmsOtpService::PURPOSE_CUSTOMER_REGISTER;
-        $result = $this->smsOtpService->sendOtp($normalized, $purpose, $request->ip());
+        $result = $this->smsOtpService->sendOtp(
+            $normalized,
+            $purpose,
+            $request->ip(),
+            $validated['email'] ?? null,
+            $validated['name'] ?? null
+        );
 
         return response()->json($result);
     }

@@ -127,6 +127,7 @@ class SellerRegistrationController extends Controller
                 $smsOtp->consumeVerification($normPhone, SmsOtpService::PURPOSE_SELLER_REGISTER);
             }
             $thankYouSms = $smsOtp->sendThankYouSms($user, $validated['phone'], 'seller', $seller->seller_code);
+            $thankYouEmail = $smsOtp->sendThankYouEmail($user, 'seller', $seller->seller_code, $businessName);
 
             // Clear any previous session and log in the newly registered seller
             // Authenticate on dedicated seller guard so Customer web session in other tabs is never overwritten
@@ -134,12 +135,15 @@ class SellerRegistrationController extends Controller
 
             // Store success details in session for the Go-Live / confirmation view
             session()->flash('registered_seller', [
-                'seller_id'           => $seller->seller_code,
-                'name'                => $user->name,
-                'phone'               => $validated['phone'],
-                'phone_verified'      => $requireOtp,
-                'thank_you_sms'       => $thankYouSms['message'] ?? null,
-                'thank_you_sms_sent'  => (bool) ($thankYouSms['success'] ?? false),
+                'seller_id'            => $seller->seller_code,
+                'name'                 => $user->name,
+                'email'                => $user->email,
+                'phone'                => $validated['phone'],
+                'phone_verified'       => $requireOtp,
+                'thank_you_sms'        => $thankYouSms['message'] ?? null,
+                'thank_you_sms_sent'   => (bool) ($thankYouSms['success'] ?? false),
+                'thank_you_email_sent' => (bool) ($thankYouEmail['success'] ?? false),
+                'thank_you_email_msg'  => $thankYouEmail['message'] ?? null,
                 'business_name'       => $businessName,
                 'account_type'        => $seller->account_type,
                 'registration_date'   => $seller->registration_date->format('d M, Y H:i A'),

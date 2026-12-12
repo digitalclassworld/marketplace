@@ -647,6 +647,10 @@
                                     <input type="text" name="otp_code" id="sellerOtpInput" class="form-control font-monospace fw-bold" maxlength="6" placeholder="6-digit OTP" value="{{ old('otp_code') }}" inputmode="numeric">
                                     <button type="button" class="btn btn-success fw-bold px-3" id="btnSellerVerifyOtp" onclick="verifySellerRegOtp()">Verify OTP</button>
                                 </div>
+                                <div id="sellerOtpPreviewBanner" class="alert alert-info py-1.5 px-2.5 mt-2 mb-0 d-none align-items-center justify-content-between small border-0" style="font-size: 0.74rem; background: #eff6ff; color: #1e3a8a;">
+                                    <span>Verification OTP: <strong class="font-monospace fs-6" id="sellerOtpPreviewCode"></strong></span>
+                                    <button type="button" class="btn btn-xs btn-primary py-0 px-2" style="font-size: 0.68rem;" onclick="autoFillSellerOtp()">Fill OTP</button>
+                                </div>
                                 <div id="sellerOtpStatusMsg" class="small mt-1" style="font-size: 0.72rem;"></div>
                             </div>
                         </div>
@@ -936,6 +940,8 @@
         const box = document.getElementById('sellerOtpVerifyBox');
         const msgEl = document.getElementById('sellerOtpStatusMsg');
         const phone = (phoneInput?.value || '').trim();
+        const email = (document.querySelector('#sellerRegisterForm input[name="email"]')?.value || '').trim();
+        const name = (document.querySelector('#sellerRegisterForm input[name="name"]')?.value || '').trim();
 
         if (phone.replace(/\D/g, '').length < 10) {
             alert('Please enter a valid 10-digit mobile number first.');
@@ -949,18 +955,22 @@
             const res = await fetch('{{ route("otp.send") }}', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
-                body: JSON.stringify({ phone: phone, purpose: 'seller_register' })
+                body: JSON.stringify({ phone: phone, email: email || null, name: name || null, purpose: 'seller_register' })
             });
             const data = await res.json();
             if (box) box.classList.remove('d-none');
             if (res.ok && data.success) {
-                let text = data.message || 'OTP sent via SMS.';
-                if (data.debug_otp) {
-                    text += ' (Test/Log OTP: ' + data.debug_otp + ')';
-                }
+                const text = data.message || 'OTP sent to your email / mobile.';
                 if (msgEl) {
                     msgEl.className = 'small mt-1 text-primary fw-semibold';
                     msgEl.textContent = text;
+                }
+                const prevBanner = document.getElementById('sellerOtpPreviewBanner');
+                const prevCode = document.getElementById('sellerOtpPreviewCode');
+                if (data.debug_otp && prevBanner && prevCode) {
+                    prevCode.textContent = data.debug_otp;
+                    prevBanner.classList.remove('d-none');
+                    prevBanner.classList.add('d-flex');
                 }
                 document.getElementById('sellerOtpInput')?.focus();
                 startSellerOtpCountdown(30);
@@ -978,6 +988,15 @@
                 msgEl.textContent = 'Network error sending OTP.';
             }
             if (btn) { btn.disabled = false; btn.textContent = 'Send OTP'; }
+        }
+    }
+
+    function autoFillSellerOtp() {
+        const code = document.getElementById('sellerOtpPreviewCode')?.textContent?.trim();
+        const input = document.getElementById('sellerOtpInput');
+        if (code && input) {
+            input.value = code;
+            verifySellerRegOtp();
         }
     }
 

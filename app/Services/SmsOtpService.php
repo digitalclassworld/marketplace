@@ -2,17 +2,72 @@
 
 namespace App\Services;
 
+use App\Mail\AccountThankYouMail;
+use App\Mail\OtpVerificationMail;
 use App\Models\User;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 
 class SmsOtpService
 {
     public const PURPOSE_CUSTOMER_REGISTER = 'customer_register';
     public const PURPOSE_SELLER_REGISTER = 'seller_register';
+
+    protected static bool $tablesEnsured = false;
+
+    /**
+     * Guarantee otp_verifications, sms_logs, and users.phone_verified_at exist even before manual artisan migrate.
+     */
+    public function ensureTablesExist(): void
+    {
+        if (static::$tablesEnsured) {
+            return;
+        }
+        static::$tablesEnsured = true;
+
+        try {
+            if (!Schema::hasTable('otp_verifications')) {
+                Schema::create('otp_verifications', function (Blueprint $table) {
+                    $table->id();
+                    $table->string('phone', 25)->index();
+                    $table->string('purpose', 40)->default('customer_register')->index();
+                    $table->string('otp_hash');
+                    $table->unsignedTinyInteger('attempts')->default(0);
+                    $table->timestamp('expires_at')->index();
+                    $table->timestamp('verified_at')->nullable()->index();
+                    $table->string('ip_address', 45)->nullable();
+                    $table->timestamps();
+                });
+            }
+
+            if (!Schema::hasTable('sms_logs')) {
+                Schema::create('sms_logs', function (Blueprint $table) {
+                    $table->id();
+                    $table->unsignedBigInteger('user_id')->nullable()->index();
+                    $table->string('phone', 25)->index();
+                    $table->string('sms_type', 40)->default('otp')->index();
+                    $table->text('message');
+                    $table->string('provider', 40)->default('log');
+                    $table->string('status', 20)->default('logged');
+                    $table->text('provider_response')->nullable();
+                    $table->timestamps();
+                });
+            }
+
+            if (Schema::hasTable('users') && !Schema::hasColumn('users', 'phone_verified_at')) {
+                Schema::table('users', function (Blueprint $table) {
+                    $table->timestamp('phone_verified_at')->nullable()->after('email_verified_at');
+                });
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Could not auto-ensure OTP/SMS tables: ' . $e->getMessage());
+        }
+    }
 
     /**
      * Normalize mobile input to canonical digits (e.g. last 10 Indian digits when +91 prefix exists).
@@ -39,16 +94,22 @@ class SmsOtpService
     }
 
     /**
-     * Generate a 6-digit OTP, persist its hash, dispatch via configured SMS provider, and log.
+     * Generate a 6-digit OTP, persist its hash, dispatch via SMS and Email (when supplied), and log.
      */
-    public function sendOtp(string $phone, string $purpose = self::PURPOSE_CUSTOMER_REGISTER, ?string $ip = null): array
-    {
+    public function sendOtp(
+        string $phone,
+        string $purpose = self::PURPOSE_CUSTOMER_REGISTER,
+        ?string $ip = null,
+        ?string $email = null,
+        ?string $recipientName = null
+    ): array {
+        $this->ensureTablesExist();
+
         $normalized = $this->normalizePhone($phone);
         $otp = (string) random_int(100000, 999999);
         $expiresAt = now()->addMinutes(10);
 
         if (Schema::hasTable('otp_verifications')) {
-            // Invalidate previous unverified OTPs for same phone + purpose
             DB::table('otp_verifications')
                 ->where('phone', $normalized)
                 ->where('purpose', $purpose)
@@ -67,25 +128,74 @@ class SmsOtpService
             ]);
         }
 
-        // Clear any stale verification flag in session until the new OTP is verified
         session()->forget('otp_verified_' . $purpose);
 
         $smsText = "Your Digital Class verification OTP is {$otp}. It is valid for 10 minutes. Never share your OTP with anyone.";
         $delivery = $this->dispatchSms($normalized, $smsText, 'otp', null, ['otp' => $otp]);
 
-        $driver = (string) config('services.sms.driver', 'log');
-        $exposeDebugOtp = ($driver === 'log' || app()->environment('local', 'testing'));
+        // Also email the OTP when an email address is available
+        $emailSent = false;
+        $mailer = (string) config('mail.default', 'log');
+        $cleanEmail = trim((string) $email);
+        if ($cleanEmail !== '' && filter_var($cleanEmail, FILTER_VALIDATE_EMAIL)) {
+            $purposeLabel = $purpose === self::PURPOSE_SELLER_REGISTER
+                ? 'Seller Account Registration'
+                : 'Customer Account Registration';
+            $emailRes = $this->sendOtpEmail($cleanEmail, $otp, $recipientName ?: 'Learner', $purposeLabel);
+            $emailSent = (bool) ($emailRes['success'] ?? false);
+        }
+
+        $smsDriver = (string) config('services.sms.driver', 'log');
+        $isLiveCarrierSms = ($smsDriver !== 'log' && ($delivery['status'] ?? '') === 'sent');
+        $isLiveEmail = ($mailer !== 'log' && $emailSent);
+        $exposeDebugOtp = (!$isLiveCarrierSms && !$isLiveEmail) || app()->environment('local', 'testing') || $smsDriver === 'log';
+
+        $channels = [];
+        if ($isLiveCarrierSms) {
+            $channels[] = '+91 ' . $this->maskPhone($normalized);
+        }
+        if ($cleanEmail !== '' && $emailSent) {
+            $channels[] = $cleanEmail;
+        }
+
+        $message = !empty($channels)
+            ? 'OTP sent to ' . implode(' and ', $channels) . '.'
+            : 'OTP generated for +91 ' . $this->maskPhone($normalized) . '.';
 
         return [
             'success'      => true,
             'phone'        => $normalized,
             'masked_phone' => '+91 ' . $this->maskPhone($normalized),
+            'email_sent'   => $emailSent,
+            'sms_status'   => $delivery['status'],
             'expires_in'   => 600,
             'provider'     => $delivery['provider'],
             'status'       => $delivery['status'],
             'debug_otp'    => $exposeDebugOtp ? $otp : null,
-            'message'      => "OTP sent via SMS to +91 {$this->maskPhone($normalized)}.",
+            'message'      => $message,
         ];
+    }
+
+    /**
+     * Send 6-digit verification OTP email.
+     */
+    public function sendOtpEmail(string $email, string $otp, string $recipientName = 'Learner', string $purposeLabel = 'Account Registration'): array
+    {
+        try {
+            Mail::to($email)->send(new OtpVerificationMail($otp, $recipientName, $purposeLabel));
+            return [
+                'success' => true,
+                'email'   => $email,
+                'mailer'  => (string) config('mail.default', 'log'),
+            ];
+        } catch (\Throwable $e) {
+            Log::warning('OTP Email failed: ' . $e->getMessage());
+            return [
+                'success' => false,
+                'email'   => $email,
+                'error'   => $e->getMessage(),
+            ];
+        }
     }
 
     /**
@@ -93,6 +203,8 @@ class SmsOtpService
      */
     public function verifyOtp(string $phone, string $otp, string $purpose = self::PURPOSE_CUSTOMER_REGISTER): array
     {
+        $this->ensureTablesExist();
+
         $normalized = $this->normalizePhone($phone);
         $code = trim($otp);
 
@@ -135,7 +247,7 @@ class SmsOtpService
                     'updated_at' => now(),
                 ]);
 
-            return ['success' => false, 'message' => 'Invalid OTP code. Please check the SMS and try again.'];
+            return ['success' => false, 'message' => 'Invalid OTP code. Please check your SMS / Email and try again.'];
         }
 
         DB::table('otp_verifications')
@@ -150,7 +262,7 @@ class SmsOtpService
         return [
             'success' => true,
             'phone'   => $normalized,
-            'message' => 'Mobile number verified via OTP!',
+            'message' => 'Mobile & OTP verified successfully!',
         ];
     }
 
@@ -159,6 +271,8 @@ class SmsOtpService
      */
     public function isPhoneVerified(string $phone, string $purpose, ?string $inlineOtpCode = null): bool
     {
+        $this->ensureTablesExist();
+
         $normalized = $this->normalizePhone($phone);
         if ($normalized === '') {
             return false;
@@ -198,6 +312,8 @@ class SmsOtpService
      */
     public function sendThankYouSms(?User $user, ?string $phone, string $accountKind = 'customer', ?string $sellerCode = null): array
     {
+        $this->ensureTablesExist();
+
         $normalized = $this->normalizePhone($phone ?: ($user?->phone ?? ''));
         if ($normalized === '' || strlen($normalized) < 10) {
             return [
@@ -218,6 +334,37 @@ class SmsOtpService
         return $this->dispatchSms($normalized, $message, 'thank_you', $user?->id);
     }
 
+    /**
+     * Dispatch Thank-You welcome Email after account creation.
+     */
+    public function sendThankYouEmail(?User $user, string $accountKind = 'customer', ?string $sellerCode = null, ?string $businessName = null): array
+    {
+        if (!$user || empty($user->email) || !filter_var($user->email, FILTER_VALIDATE_EMAIL)) {
+            return [
+                'success' => false,
+                'status'  => 'skipped',
+                'message' => 'No valid email provided for thank-you email.',
+            ];
+        }
+
+        try {
+            Mail::to($user->email)->send(new AccountThankYouMail($user, $accountKind, $sellerCode, $businessName));
+            return [
+                'success' => true,
+                'email'   => $user->email,
+                'mailer'  => (string) config('mail.default', 'log'),
+                'message' => "Thank-you welcome email sent to {$user->email}.",
+            ];
+        } catch (\Throwable $e) {
+            Log::warning('Thank-you welcome email failed: ' . $e->getMessage());
+            return [
+                'success' => false,
+                'email'   => $user->email,
+                'error'   => $e->getMessage(),
+            ];
+        }
+    }
+
     private function markSessionVerified(string $normalizedPhone, string $purpose): void
     {
         session([
@@ -233,6 +380,8 @@ class SmsOtpService
      */
     public function dispatchSms(string $normalizedPhone, string $message, string $smsType = 'otp', ?int $userId = null, array $meta = []): array
     {
+        $this->ensureTablesExist();
+
         $driver = strtolower((string) config('services.sms.driver', 'log'));
         $countryCode = (string) config('services.sms.country_code', '91');
         $e164 = '+' . $countryCode . $normalizedPhone;
