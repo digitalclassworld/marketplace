@@ -425,6 +425,61 @@
         color: #ffffff;
     }
 
+    .course-mode-card {
+        background: #ffffff;
+        border: 1.5px solid #e2e8f0;
+        border-radius: 18px;
+        padding: 1.75rem;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        transition: all 0.25s ease;
+        box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+    }
+    .course-mode-card:hover {
+        border-color: #f97316;
+        transform: translateY(-4px);
+        box-shadow: 0 16px 32px rgba(249, 115, 22, 0.12);
+    }
+    .course-mode-icon-wrap {
+        width: 72px;
+        height: 72px;
+        border-radius: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.9rem;
+        margin: 0 auto 1rem;
+    }
+    .btn-proceed-orange {
+        background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+        border: none;
+        color: #ffffff;
+        font-weight: 700;
+        font-size: 0.92rem;
+        padding: 0.72rem 1.4rem;
+        border-radius: 10px;
+        transition: all 0.2s ease;
+        box-shadow: 0 4px 14px rgba(249, 115, 22, 0.3);
+    }
+    .btn-proceed-orange:hover {
+        background: linear-gradient(135deg, #ea580c 0%, #c2410c 100%);
+        color: #ffffff;
+        transform: translateY(-1px);
+    }
+    .mode-compare-list {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        font-size: 0.8rem;
+        line-height: 1.45;
+    }
+    .mode-compare-list li {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.5rem;
+        margin-bottom: 0.42rem;
+    }
     @media (max-width: 991px) {
         .milestone-steps-row {
             grid-template-columns: 1fr;
@@ -441,7 +496,141 @@
 @endsection
 
 @section('content')
+@php
+    $requestedType = request('type');
+    $hasInitialMode = in_array($requestedType, ['build', 'list'], true) || $errors->any() || old('listing_mode');
+    $initialMode = old('listing_mode', $requestedType === 'list' ? 'list_and_sell' : 'build_and_sell');
+@endphp
 <div class="container-fluid px-0">
+
+    <!-- STEP 0: CHOOSE COURSE CREATION / LISTING TYPE -->
+    <div id="courseTypeSelectorStage" class="{{ $hasInitialMode ? 'd-none' : '' }} mb-4">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+            <div>
+                <h1 class="h4 fw-bold text-dark mb-1">Choose How You Want to Add Your Course</h1>
+                <p class="text-muted small mb-0">
+                    Select <strong>Build &amp; Sell</strong> if you have pre-recorded videos for the in-app course player, or <strong>List &amp; Sell</strong> for live classes, workshops, events, test series, PDFs &amp; notes.
+                </p>
+            </div>
+            <a href="{{ route('seller.courses.index') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+                <i class="fa-solid fa-arrow-left me-1"></i> Back to My Courses
+            </a>
+        </div>
+
+        <div class="row g-4">
+            <!-- CARD 1: BUILD & SELL -->
+            <div class="col-lg-6">
+                <div class="course-mode-card">
+                    <div class="text-center mb-3">
+                        <div class="course-mode-icon-wrap" style="background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%); color: #ea580c; border: 1px solid #fed7aa;">
+                            <i class="fa-solid fa-circle-play"></i>
+                        </div>
+                        <span class="badge rounded-pill px-3 py-1 mb-2 fw-bold" style="background: #eff6ff; color: #1d4ed8; font-size: 0.7rem;">PRE-RECORDED VIDEO COURSE PLAYER</span>
+                        <h3 class="fw-bold text-dark mb-2" style="font-size: 1.35rem;">Build &amp; Sell</h3>
+                        <p class="text-muted small mb-0" style="line-height: 1.5;">
+                            <strong>(Note:)</strong> You must have pre-recorded video lectures to build a course or content. Students will view, buy, and learn your courses or content directly inside the Digital Class Website &amp; App.
+                        </p>
+                    </div>
+
+                    <div class="rounded-3 p-3 mb-3 border" style="background: #f0fdf4; border-color: #bbf7d0 !important;">
+                        <div class="fw-bold text-success small mb-2">
+                            <i class="fa-solid fa-circle-check me-1"></i> What Is Included
+                        </div>
+                        <ul class="mode-compare-list text-dark">
+                            <li><i class="fa-solid fa-check text-success mt-1 flex-shrink-0"></i><span>Chapter-wise &amp; lecture-wise course builder with video player on Digital Class Website &amp; App</span></li>
+                            <li><i class="fa-solid fa-check text-success mt-1 flex-shrink-0"></i><span>Attach PDFs, study notes &amp; downloadable resources per lesson</span></li>
+                            <li><i class="fa-solid fa-check text-success mt-1 flex-shrink-0"></i><span>Instant online checkout, auto-enrollment, access validity control &amp; Q&amp;A discussion</span></li>
+                            <li><i class="fa-solid fa-check text-success mt-1 flex-shrink-0"></i><span>Student progress tracking &amp; earned completion certificates upon finishing</span></li>
+                            <li><i class="fa-solid fa-check text-success mt-1 flex-shrink-0"></i><span>0% upfront listing fee &amp; direct payouts to your Seller Wallet</span></li>
+                        </ul>
+                    </div>
+
+                    <div class="rounded-3 p-3 mb-4 border" style="background: #fffbeb; border-color: #fde68a !important;">
+                        <div class="fw-bold text-warning-emphasis small mb-2">
+                            <i class="fa-solid fa-circle-xmark text-danger me-1"></i> What Is Not Included / Requirements
+                        </div>
+                        <ul class="mode-compare-list text-muted">
+                            <li><i class="fa-solid fa-xmark text-danger mt-1 flex-shrink-0"></i><span>Video shooting, editing &amp; studio recording are <strong>not included</strong> &mdash; you must upload or link your pre-recorded videos</span></li>
+                            <li><i class="fa-solid fa-xmark text-danger mt-1 flex-shrink-0"></i><span>Not meant for offline-only batches or live Zoom/classroom links without recorded content</span></li>
+                            <li><i class="fa-solid fa-xmark text-danger mt-1 flex-shrink-0"></i><span>Paid ad spend (Google / Meta Ads) is not included with free listing</span></li>
+                        </ul>
+                    </div>
+
+                    <div class="mt-auto text-center">
+                        <button type="button" class="btn btn-proceed-orange w-100" onclick="selectCourseType('build_and_sell')">
+                            Click To Proceed Next &rarr;
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CARD 2: LIST & SELL -->
+            <div class="col-lg-6">
+                <div class="course-mode-card">
+                    <div class="text-center mb-3">
+                        <div class="course-mode-icon-wrap" style="background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%); color: #0066ff; border: 1px solid #bfdbfe;">
+                            <i class="fa-solid fa-bullhorn"></i>
+                        </div>
+                        <span class="badge rounded-pill px-3 py-1 mb-2 fw-bold" style="background: #f5f3ff; color: #6d28d9; font-size: 0.7rem;">LIVE CLASSES, WORKSHOPS, TEST SERIES, PDF &amp; NOTES</span>
+                        <h3 class="fw-bold text-dark mb-2" style="font-size: 1.35rem;">List &amp; Sell</h3>
+                        <p class="text-muted small mb-0" style="line-height: 1.5;">
+                            <strong>(Note:)</strong> You can list your courses, Live Classes, Workshops, Programs, Events, Test Series, PDFs, Notes or any educational content to sell and capture student enrollments.
+                        </p>
+                    </div>
+
+                    <div class="rounded-3 p-3 mb-3 border" style="background: #f0fdf4; border-color: #bbf7d0 !important;">
+                        <div class="fw-bold text-success small mb-2">
+                            <i class="fa-solid fa-circle-check me-1"></i> What Is Included
+                        </div>
+                        <ul class="mode-compare-list text-dark">
+                            <li><i class="fa-solid fa-check text-success mt-1 flex-shrink-0"></i><span>Marketplace listing page for Live Classes, Offline/Hybrid Batches, Workshops, Events, Programs, Test Series, PDFs &amp; Notes</span></li>
+                            <li><i class="fa-solid fa-check text-success mt-1 flex-shrink-0"></i><span>Showcase pricing, MRP/discount badges, coupons, syllabus outline, batch mode &amp; institute details</span></li>
+                            <li><i class="fa-solid fa-check text-success mt-1 flex-shrink-0"></i><span>Direct online enrollment orders &amp; student inquiries delivered straight to your Seller Dashboard</span></li>
+                            <li><i class="fa-solid fa-check text-success mt-1 flex-shrink-0"></i><span>Search &amp; category discovery across Digital Class Marketplace with 0% upfront fee</span></li>
+                            <li><i class="fa-solid fa-check text-success mt-1 flex-shrink-0"></i><span>Direct student-seller chat &amp; ratings/reviews showcase</span></li>
+                        </ul>
+                    </div>
+
+                    <div class="rounded-3 p-3 mb-4 border" style="background: #fffbeb; border-color: #fde68a !important;">
+                        <div class="fw-bold text-warning-emphasis small mb-2">
+                            <i class="fa-solid fa-circle-xmark text-danger me-1"></i> What Is Not Included / Requirements
+                        </div>
+                        <ul class="mode-compare-list text-muted">
+                            <li><i class="fa-solid fa-xmark text-danger mt-1 flex-shrink-0"></i><span>Built-in recorded video course player is <strong>not included</strong> (pre-recorded video lectures are optional here; choose <strong>Build &amp; Sell</strong> for hosted video streaming)</span></li>
+                            <li><i class="fa-solid fa-xmark text-danger mt-1 flex-shrink-0"></i><span>Live streaming tool (Zoom / Google Meet / classroom venue) is <strong>not bundled</strong> &mdash; deliver via your own live link or offline center</span></li>
+                            <li><i class="fa-solid fa-xmark text-danger mt-1 flex-shrink-0"></i><span>Paid promotional ads and custom video production are not included</span></li>
+                        </ul>
+                    </div>
+
+                    <div class="mt-auto text-center">
+                        <button type="button" class="btn btn-proceed-orange w-100" onclick="selectCourseType('list_and_sell')">
+                            Click To Proceed Next &rarr;
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN 4-STEP WIZARD STAGE -->
+    <div id="courseWizardStage" class="{{ $hasInitialMode ? '' : 'd-none' }}">
+
+    <!-- Active Course Type Banner -->
+    <div class="alert border rounded-3 mb-3 py-2.5 px-3 d-flex flex-wrap align-items-center justify-content-between gap-2 bg-white shadow-xs">
+        <div class="d-flex align-items-center gap-2 small">
+            <span class="badge rounded-pill px-2.5 py-1 fw-bold" id="activeModeBadge" style="background: #eff6ff; color: #1d4ed8;">
+                {{ $initialMode === 'list_and_sell' ? 'List & Sell' : 'Build & Sell' }}
+            </span>
+            <span class="text-dark fw-medium" id="activeModeSummary">
+                {{ $initialMode === 'list_and_sell'
+                    ? 'Listing a Course, Live Class, Workshop, Event, Test Series, PDF or Notes (video upload optional).'
+                    : 'Building a pre-recorded video course hosted for learners on Digital Class Web & App.' }}
+            </span>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold" onclick="backToCourseTypeSelector()">
+            <i class="fa-solid fa-arrow-left-long me-1"></i> Change Course Type
+        </button>
+    </div>
 
     <!-- Top Process Hero Banner (Matching Screenshot) -->
     <div class="process-hero-banner">
@@ -517,6 +706,7 @@
     <!-- Main Course Wizard Form -->
     <form action="{{ route('seller.courses.store') }}" method="POST" id="courseAddForm" enctype="multipart/form-data">
         @csrf
+        <input type="hidden" name="listing_mode" id="inputListingMode" value="{{ $initialMode }}">
 
         <div class="course-form-card">
             <div class="course-form-grid">
@@ -580,6 +770,19 @@
                                       placeholder="Learn digital marketing from basics to advanced with practical examples."
                                       required
                                       oninput="updateLivePreview()">{{ old('short_description', 'Learn digital marketing from basics to advanced with practical examples.') }}</textarea>
+                        </div>
+
+                        <div class="mb-3 {{ $initialMode === 'list_and_sell' ? '' : 'd-none' }}" id="listSellFormatRow">
+                            <label class="field-label">Listing Content Type (List &amp; Sell)</label>
+                            <select id="inputListSellFormat" class="custom-select" onchange="syncListingFormatToAccess()">
+                                <option value="Live Classes">Live Classes / Online Batch</option>
+                                <option value="Workshops & Events">Workshops / Seminars / Events</option>
+                                <option value="Programs & Offline Batch">Programs / Offline Classroom Coaching</option>
+                                <option value="Test Series">Test Series &amp; Mock Exams</option>
+                                <option value="PDF & Study Notes">PDF / E-Books / Study Notes</option>
+                                <option value="Full Course Listing">Complete Course Listing</option>
+                            </select>
+                            <small class="text-muted d-block mt-1" style="font-size: 0.72rem;">Shown in List &amp; Sell mode so students know exactly what format they are enrolling in.</small>
                         </div>
 
                         <div class="mb-3">
@@ -647,7 +850,11 @@
                                 <i class="fa-solid fa-plus me-1"></i> Add Section
                             </button>
                         </div>
-                        <p class="pane-header-sub">Video lectures, PDFs, resources add kare</p>
+                        <p class="pane-header-sub" id="step2Subtext">
+                            {{ $initialMode === 'list_and_sell'
+                                ? 'Add syllabus topics, workshop schedule, PDFs, or test modules (pre-recorded video uploads are optional in List & Sell mode).'
+                                : 'Upload your pre-recorded video lectures, PDFs, and study resources chapter by chapter.' }}
+                        </p>
 
                         <!-- Sections Container -->
                         <div id="sectionsContainer">
@@ -961,12 +1168,68 @@
             </div>
         </div>
     </form>
+    </div>
 </div>
 @endsection
 
 @section('scripts')
 <script>
     let currentStep = 1;
+
+    function selectCourseType(mode) {
+        const selectorStage = document.getElementById('courseTypeSelectorStage');
+        const wizardStage = document.getElementById('courseWizardStage');
+        const modeInput = document.getElementById('inputListingMode');
+        const badge = document.getElementById('activeModeBadge');
+        const summary = document.getElementById('activeModeSummary');
+        const formatRow = document.getElementById('listSellFormatRow');
+        const step2Sub = document.getElementById('step2Subtext');
+
+        if (modeInput) modeInput.value = mode;
+        const isList = mode === 'list_and_sell';
+
+        if (badge) {
+            badge.textContent = isList ? 'List & Sell' : 'Build & Sell';
+            badge.style.background = isList ? '#f5f3ff' : '#eff6ff';
+            badge.style.color = isList ? '#6d28d9' : '#1d4ed8';
+        }
+        if (summary) {
+            summary.textContent = isList
+                ? 'Listing a Course, Live Class, Workshop, Event, Test Series, PDF or Notes (video upload optional).'
+                : 'Building a pre-recorded video course hosted for learners on Digital Class Web & App.';
+        }
+        if (formatRow) formatRow.classList.toggle('d-none', !isList);
+        if (step2Sub) {
+            step2Sub.textContent = isList
+                ? 'Add syllabus topics, workshop schedule, PDFs, or test modules (pre-recorded video uploads are optional in List & Sell mode).'
+                : 'Upload your pre-recorded video lectures, PDFs, and study resources chapter by chapter.';
+        }
+
+        if (selectorStage) selectorStage.classList.add('d-none');
+        if (wizardStage) wizardStage.classList.remove('d-none');
+        goToStep(1);
+    }
+
+    function backToCourseTypeSelector() {
+        const selectorStage = document.getElementById('courseTypeSelectorStage');
+        const wizardStage = document.getElementById('courseWizardStage');
+        if (wizardStage) wizardStage.classList.add('d-none');
+        if (selectorStage) selectorStage.classList.remove('d-none');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function syncListingFormatToAccess() {
+        const fmt = document.getElementById('inputListSellFormat')?.value;
+        const accessSelect = document.getElementById('inputAccessType');
+        if (!fmt || !accessSelect) return;
+        let opt = Array.from(accessSelect.options).find(o => o.value === fmt);
+        if (!opt) {
+            opt = new Option(fmt, fmt);
+            accessSelect.add(opt, 0);
+        }
+        accessSelect.value = fmt;
+        updateLivePreview();
+    }
 
     function goToStep(step) {
         currentStep = step;

@@ -56,9 +56,18 @@ class CatalogManagementTest extends TestCase
         [$user, $seller] = $this->createApprovedSeller();
 
         $courseRes = $this->actingAs($user)->get(route('seller.courses.create'))->assertStatus(200);
+        $courseRes->assertSee('Build &amp; Sell', false);
+        $courseRes->assertSee('List &amp; Sell', false);
+        $courseRes->assertSee('What Is Included');
+        $courseRes->assertSee('What Is Not Included / Requirements');
+        $courseRes->assertSee('Click To Proceed Next');
         $courseRes->assertSee('step-pane-1');
         $courseRes->assertSee('step-pane-4');
         $courseRes->assertSee('Price (₹)');
+
+        $listModeRes = $this->actingAs($user)->get(route('seller.courses.create', ['type' => 'list']))->assertStatus(200);
+        $listModeRes->assertSee('list_and_sell');
+        $listModeRes->assertSee('Listing Content Type');
 
         $serviceRes = $this->actingAs($user)->get(route('seller.services.create'))->assertStatus(200);
         $serviceRes->assertSee('step-pane-1');

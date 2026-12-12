@@ -447,6 +447,25 @@
                     </div>
                     <i class="fa-solid fa-chevron-down text-secondary" style="font-size: 0.65rem;"></i>
                 </a>
+                @if(request()->routeIs('seller.courses.*'))
+                    <ul class="list-unstyled ps-4 pe-2 pt-1 pb-1 mb-1" style="background: rgba(0, 0, 0, 0.2); border-radius: 8px;">
+                        <li class="py-1">
+                            <a href="{{ route('seller.courses.index') }}" class="text-decoration-none small {{ request()->routeIs('seller.courses.index') ? 'text-white fw-bold' : 'text-secondary' }}">
+                                <i class="fa-solid fa-list me-1.5" style="font-size: 0.7rem;"></i> All Courses
+                            </a>
+                        </li>
+                        <li class="py-1">
+                            <a href="{{ route('seller.courses.create', ['type' => 'build']) }}" class="text-decoration-none small {{ request()->routeIs('seller.courses.create') && request('type') === 'build' ? 'text-white fw-bold' : 'text-secondary' }}">
+                                <i class="fa-solid fa-circle-play me-1.5" style="font-size: 0.7rem;"></i> Build &amp; Sell
+                            </a>
+                        </li>
+                        <li class="py-1">
+                            <a href="{{ route('seller.courses.create', ['type' => 'list']) }}" class="text-decoration-none small {{ request()->routeIs('seller.courses.create') && request('type') === 'list' ? 'text-white fw-bold' : 'text-secondary' }}">
+                                <i class="fa-solid fa-bullhorn me-1.5" style="font-size: 0.7rem;"></i> List &amp; Sell
+                            </a>
+                        </li>
+                    </ul>
+                @endif
             </li>
 
             <!-- 4. Services ▾ -->
