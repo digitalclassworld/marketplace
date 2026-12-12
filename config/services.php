@@ -41,4 +41,19 @@ return [
         'redirect' => env('GOOGLE_REDIRECT_URI', env('APP_URL', 'http://127.0.0.1:8000') . '/auth/google/callback'),
     ],
 
+    'sms' => [
+        'driver'               => env('SMS_DRIVER', 'log'),
+        'sender_id'            => env('SMS_SENDER_ID', 'DIGCLS'),
+        'country_code'         => env('SMS_DEFAULT_COUNTRY_CODE', '91'),
+        'msg91_auth_key'       => env('MSG91_AUTH_KEY'),
+        'msg91_otp_template'   => env('MSG91_OTP_TEMPLATE_ID'),
+        'msg91_thanks_template'=> env('MSG91_THANKS_TEMPLATE_ID'),
+        'fast2sms_api_key'     => env('FAST2SMS_API_KEY'),
+        'twilio_sid'           => env('TWILIO_SID'),
+        'twilio_token'         => env('TWILIO_TOKEN'),
+        'twilio_from'          => env('TWILIO_FROM'),
+        'webhook_url'          => env('SMS_WEBHOOK_URL'),
+        'webhook_token'        => env('SMS_WEBHOOK_TOKEN'),
+    ],
+
 ];

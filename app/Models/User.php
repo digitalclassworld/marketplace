@@ -37,6 +37,7 @@ class User extends Authenticatable
         'role',
         'is_blocked',
         'email_verified_at',
+        'phone_verified_at',
     ];
 
     /**
@@ -70,6 +71,7 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'phone_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_blocked' => 'boolean',
         ];

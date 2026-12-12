@@ -8,6 +8,7 @@ use App\Models\Seller;
 use App\Models\SellerBusinessDetail;
 use App\Models\User;
 use App\Services\SellerIdService;
+use App\Services\SmsOtpService;
 use Exception;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,6 +16,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
 class SellerRegistrationController extends Controller
@@ -45,6 +47,15 @@ class SellerRegistrationController extends Controller
     {
         $validated = $request->validated();
 
+        $requireOtp = $request->boolean('otp_flow') || $request->filled('otp_code');
+        $smsOtp = app(SmsOtpService::class);
+        $normPhone = $smsOtp->normalizePhone($validated['phone']);
+        if ($requireOtp && !$smsOtp->isPhoneVerified($normPhone, SmsOtpService::PURPOSE_SELLER_REGISTER, $request->input('otp_code'))) {
+            return back()
+                ->withErrors(['otp_code' => 'Please verify your mobile number with the 6-digit SMS OTP before creating your Seller account.'])
+                ->withInput();
+        }
+
         DB::beginTransaction();
         try {
             // Handle optional avatar upload or URL
@@ -58,7 +69,7 @@ class SellerRegistrationController extends Controller
             }
 
             // 1. Create User account
-            $user = User::create([
+            $userPayload = [
                 'name'               => $validated['name'],
                 'email'              => $validated['email'],
                 'phone'              => $validated['phone'],
@@ -66,7 +77,11 @@ class SellerRegistrationController extends Controller
                 'encrypted_password' => User::encryptPasswordForAdmin($validated['password']),
                 'avatar'             => $avatarPath,
                 'role'               => 'seller',
-            ]);
+            ];
+            if ($requireOtp && Schema::hasColumn('users', 'phone_verified_at')) {
+                $userPayload['phone_verified_at'] = now();
+            }
+            $user = User::create($userPayload);
 
             // 2. Create Seller record with a temporary unique code
             $seller = new Seller([
@@ -108,6 +123,11 @@ class SellerRegistrationController extends Controller
 
             DB::commit();
 
+            if ($requireOtp) {
+                $smsOtp->consumeVerification($normPhone, SmsOtpService::PURPOSE_SELLER_REGISTER);
+            }
+            $thankYouSms = $smsOtp->sendThankYouSms($user, $validated['phone'], 'seller', $seller->seller_code);
+
             // Clear any previous session and log in the newly registered seller
             // Authenticate on dedicated seller guard so Customer web session in other tabs is never overwritten
             Auth::guard('seller')->login($user, true);
@@ -116,6 +136,10 @@ class SellerRegistrationController extends Controller
             session()->flash('registered_seller', [
                 'seller_id'           => $seller->seller_code,
                 'name'                => $user->name,
+                'phone'               => $validated['phone'],
+                'phone_verified'      => $requireOtp,
+                'thank_you_sms'       => $thankYouSms['message'] ?? null,
+                'thank_you_sms_sent'  => (bool) ($thankYouSms['success'] ?? false),
                 'business_name'       => $businessName,
                 'account_type'        => $seller->account_type,
                 'registration_date'   => $seller->registration_date->format('d M, Y H:i A'),

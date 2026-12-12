@@ -27,6 +27,7 @@ use App\Http\Controllers\Auth\CustomerAuthController;
 use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\Auth\SellerAuthController;
 use App\Http\Controllers\Auth\SellerRegistrationController;
+use App\Http\Controllers\Auth\SmsOtpController;
 use App\Http\Controllers\Customer\CustomerCourseController;
 use App\Http\Controllers\Customer\CustomerDashboardController;
 use App\Http\Controllers\BlogController;
@@ -157,6 +158,9 @@ Route::post('/blog/{slug}/comment', [BlogController::class, 'comment'])->name('b
 // Customer Authentication & Order History
 Route::get('/auth/google', [GoogleAuthController::class, 'redirectToGoogle'])->name('auth.google');
 Route::get('/auth/google/callback', [GoogleAuthController::class, 'handleGoogleCallback'])->name('auth.google.callback');
+
+Route::post('/otp/send', [SmsOtpController::class, 'send'])->name('otp.send');
+Route::post('/otp/verify', [SmsOtpController::class, 'verify'])->name('otp.verify');
 
 Route::get('/login', [CustomerAuthController::class, 'showLoginForm'])->name('login');
 Route::post('/login', [CustomerAuthController::class, 'login'])->name('login.submit');

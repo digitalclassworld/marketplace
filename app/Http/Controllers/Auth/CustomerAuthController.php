@@ -5,12 +5,14 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\User;
+use App\Services\SmsOtpService;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
 
@@ -200,14 +202,37 @@ class CustomerAuthController extends Controller
             return back()->withErrors($validator)->withInput();
         }
 
+        $requireOtp = $request->boolean('otp_flow') || $request->filled('otp_code');
+        $smsOtp = app(SmsOtpService::class);
+        $rawPhone = trim((string) $request->input('phone', ''));
+        $normPhone = $smsOtp->normalizePhone($rawPhone);
+
+        if ($requireOtp) {
+            if (strlen($normPhone) < 10) {
+                $msg = 'Please enter a valid 10-digit mobile number for OTP verification.';
+                if ($request->expectsJson() || $request->ajax()) {
+                    return response()->json(['success' => false, 'message' => $msg], 422);
+                }
+                return back()->withErrors(['phone' => $msg])->withInput();
+            }
+
+            if (!$smsOtp->isPhoneVerified($normPhone, SmsOtpService::PURPOSE_CUSTOMER_REGISTER, $request->input('otp_code'))) {
+                $msg = 'Please verify your mobile number with the 6-digit OTP before creating your account.';
+                if ($request->expectsJson() || $request->ajax()) {
+                    return response()->json(['success' => false, 'message' => $msg], 422);
+                }
+                return back()->withErrors(['otp_code' => $msg])->withInput();
+            }
+        }
+
         try {
             $interestsRaw = $request->input('interests');
             $interestsStr = is_array($interestsRaw) ? implode(', ', $interestsRaw) : (is_string($interestsRaw) ? $interestsRaw : null);
 
-            $user = User::create([
+            $userData = [
                 'name'               => trim($request->input('name')),
                 'email'              => strtolower(trim($request->input('email'))),
-                'phone'              => trim((string)$request->input('phone')),
+                'phone'              => $rawPhone,
                 'profession'         => trim((string)$request->input('profession')),
                 'city'               => trim((string)$request->input('city', 'Ahmedabad')),
                 'state'              => trim((string)$request->input('state', 'Gujarat')),
@@ -216,19 +241,34 @@ class CustomerAuthController extends Controller
                 'encrypted_password' => User::encryptPasswordForAdmin($request->input('password')),
                 'role'               => 'customer',
                 'email_verified_at'  => now(),
-            ]);
+            ];
+            if ($requireOtp && Schema::hasColumn('users', 'phone_verified_at')) {
+                $userData['phone_verified_at'] = now();
+            }
+
+            $user = User::create($userData);
+
+            if ($requireOtp) {
+                $smsOtp->consumeVerification($normPhone, SmsOtpService::PURPOSE_CUSTOMER_REGISTER);
+            }
+
+            $thankYouSms = $smsOtp->sendThankYouSms($user, $rawPhone, 'customer');
 
             Auth::guard('web')->login($user, true);
             Auth::shouldUse('web');
 
             $redirectTo = $this->resolveRedirectTarget($request);
+            $smsNotice = !empty($thankYouSms['success'])
+                ? ' A thank-you confirmation SMS has been sent to +91 ' . $normPhone . '.'
+                : '';
 
             if ($request->expectsJson() || $request->ajax()) {
                 return response()->json([
-                    'success'    => true,
-                    'message'    => 'Your account is active! You can now explore, learn, and buy directly.',
-                    'csrf_token' => csrf_token(),
-                    'user'       => [
+                    'success'       => true,
+                    'message'       => 'Your account is active! You can now explore, learn, and buy directly.' . $smsNotice,
+                    'thank_you_sms' => $thankYouSms,
+                    'csrf_token'    => csrf_token(),
+                    'user'          => [
                         'id'         => $user->id,
                         'name'       => $user->name,
                         'email'      => $user->email,
@@ -240,11 +280,15 @@ class CustomerAuthController extends Controller
                 ]);
             }
 
-            if ($redirectTo !== '') {
-                return redirect($redirectTo)->with('success', 'Welcome to Digital Class Marketplace, ' . $user->name . '! Your account is active. You can now complete your purchase.');
+            if ($thankYouSms['success'] ?? false) {
+                session()->flash('sms_thank_you', $thankYouSms['message']);
             }
 
-            return redirect()->intended(route('home'))->with('success', 'Welcome to Digital Class Marketplace, ' . $user->name . '! Your account is active. You can now explore, learn, and buy directly without any waiting or approvals.');
+            if ($redirectTo !== '') {
+                return redirect($redirectTo)->with('success', 'Welcome to Digital Class Marketplace, ' . $user->name . '! Your account is active.' . $smsNotice . ' You can now complete your purchase.');
+            }
+
+            return redirect()->intended(route('home'))->with('success', 'Welcome to Digital Class Marketplace, ' . $user->name . '! Your account is active.' . $smsNotice . ' You can now explore, learn, and buy directly without any waiting or approvals.');
 
         } catch (Exception $e) {
             $msg = 'Registration error: ' . $e->getMessage();

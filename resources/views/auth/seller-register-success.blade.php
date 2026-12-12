@@ -70,6 +70,17 @@
                         </div>
                     </div>
 
+                    <!-- SMS Confirmation Notice -->
+                    @if(!empty($seller['thank_you_sms_sent']) && !empty($seller['thank_you_sms']))
+                        <div class="alert alert-success border-0 rounded-3 text-start small mb-3 d-flex align-items-start gap-2">
+                            <i class="fa-solid fa-comment-sms fs-5 mt-0.5 text-success"></i>
+                            <div>
+                                <strong>Thank-You SMS Dispatched{{ !empty($seller['phone']) ? ' to ' . $seller['phone'] : '' }}:</strong>
+                                <div class="text-dark mt-0.5">{{ $seller['thank_you_sms'] }}</div>
+                            </div>
+                        </div>
+                    @endif
+
                     <!-- Next steps alert -->
                     <div class="alert alert-info border-0 rounded-3 text-start small mb-4 d-flex align-items-start gap-2">
                         <i class="fa-solid fa-circle-info fs-5 mt-1 text-primary"></i>

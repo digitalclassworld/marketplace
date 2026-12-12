@@ -387,6 +387,8 @@
 
                             <!-- Redirect URL pass-through -->
                             <input type="hidden" name="redirect_to" value="{{ old('redirect_to', request('redirect_to', request('return_url'))) }}">
+                            <input type="hidden" name="otp_flow" value="1">
+                            <input type="hidden" id="custOtpVerifiedFlag" value="{{ session('otp_verified_customer_register') ? '1' : '0' }}">
 
                             <!-- ROW 1: FULL NAME & EMAIL -->
                             <div class="row g-3 mb-3">
@@ -413,17 +415,36 @@
                                 </div>
                             </div>
 
-                            <!-- ROW 2: MOBILE NUMBER & PROFESSION DROPDOWN -->
+                            <!-- ROW 2: MOBILE NUMBER (WITH SMS OTP) & PROFESSION DROPDOWN -->
                             <div class="row g-3 mb-3">
                                 <div class="col-md-5">
-                                    <label class="form-label small fw-bold text-dark mb-1">
-                                        Mobile Number <span class="text-muted fw-normal">(Optional)</span>
+                                    <label class="form-label small fw-bold text-dark mb-1 d-flex align-items-center justify-content-between">
+                                        <span>Mobile Number <span class="text-danger">*</span></span>
+                                        <span class="badge bg-success-subtle text-success rounded-pill px-2 py-0.5 {{ session('otp_verified_customer_register') ? '' : 'd-none' }}" id="custPhoneVerifiedBadge" style="font-size: 0.68rem;">
+                                            <i class="fa-solid fa-circle-check me-0.5"></i> Verified
+                                        </span>
                                     </label>
                                     <div class="input-group custom-auth-input-group">
                                         <span class="input-group-text fw-bold text-dark" style="font-size: 0.85rem;">+91</span>
-                                        <input type="tel" name="phone" class="form-control font-monospace" placeholder="9876543210" value="{{ old('phone') }}" maxlength="15">
+                                        <input type="tel" name="phone" id="custPhoneInput" class="form-control font-monospace" placeholder="9876543210" value="{{ old('phone') }}" maxlength="15" required oninput="resetCustomerOtpVerification()">
+                                        <button type="button" class="btn btn-sm btn-primary fw-semibold px-2.5 text-nowrap" id="btnCustSendOtp" onclick="sendCustomerRegOtp()" style="font-size: 0.76rem; border-radius: 0 10px 10px 0;">
+                                            Send OTP
+                                        </button>
                                     </div>
-                                    <div class="form-text small text-muted" style="font-size: 0.72rem;">For order updates & instant delivery SMS</div>
+                                    <div class="form-text small text-muted" style="font-size: 0.72rem;">Required for OTP verification &amp; thank-you SMS</div>
+
+                                    <!-- Inline SMS OTP Verification Panel -->
+                                    <div class="mt-2 p-2.5 rounded-3 border bg-light {{ old('otp_code') ? '' : 'd-none' }}" id="custOtpVerifyBox">
+                                        <div class="d-flex align-items-center justify-content-between mb-1.5">
+                                            <label class="small fw-bold text-dark mb-0" style="font-size: 0.74rem;"><i class="fa-solid fa-comment-sms text-primary me-1"></i> Enter 6-Digit SMS OTP</label>
+                                            <span class="small text-muted font-monospace" id="custOtpTimerText" style="font-size: 0.7rem;"></span>
+                                        </div>
+                                        <div class="input-group input-group-sm">
+                                            <input type="text" name="otp_code" id="custOtpInput" class="form-control font-monospace fw-bold" maxlength="6" placeholder="6-digit OTP" value="{{ old('otp_code') }}" inputmode="numeric">
+                                            <button type="button" class="btn btn-success fw-bold px-3" id="btnCustVerifyOtp" onclick="verifyCustomerRegOtp()">Verify OTP</button>
+                                        </div>
+                                        <div id="custOtpStatusMsg" class="small mt-1.5" style="font-size: 0.73rem;"></div>
+                                    </div>
                                 </div>
 
                                 <div class="col-md-7">
@@ -623,5 +644,151 @@
             icon.classList.add('fa-eye');
         }
     }
+
+    let custOtpTimerInterval = null;
+    function startCustOtpCountdown(seconds) {
+        clearInterval(custOtpTimerInterval);
+        let remaining = seconds;
+        const timerEl = document.getElementById('custOtpTimerText');
+        const sendBtn = document.getElementById('btnCustSendOtp');
+        if (sendBtn) sendBtn.disabled = true;
+        const tick = () => {
+            if (remaining <= 0) {
+                clearInterval(custOtpTimerInterval);
+                if (timerEl) timerEl.textContent = 'Resend available';
+                if (sendBtn) {
+                    sendBtn.disabled = false;
+                    sendBtn.textContent = 'Resend OTP';
+                }
+                return;
+            }
+            if (timerEl) timerEl.textContent = 'Resend in ' + remaining + 's';
+            remaining--;
+        };
+        tick();
+        custOtpTimerInterval = setInterval(tick, 1000);
+    }
+
+    function resetCustomerOtpVerification() {
+        const flag = document.getElementById('custOtpVerifiedFlag');
+        const badge = document.getElementById('custPhoneVerifiedBadge');
+        if (flag) flag.value = '0';
+        if (badge) badge.classList.add('d-none');
+    }
+
+    async function sendCustomerRegOtp() {
+        const phoneInput = document.getElementById('custPhoneInput');
+        const btn = document.getElementById('btnCustSendOtp');
+        const box = document.getElementById('custOtpVerifyBox');
+        const msgEl = document.getElementById('custOtpStatusMsg');
+        const phone = (phoneInput?.value || '').trim();
+
+        if (phone.replace(/\D/g, '').length < 10) {
+            alert('Please enter a valid 10-digit mobile number first.');
+            phoneInput?.focus();
+            return;
+        }
+
+        if (btn) {
+            btn.disabled = true;
+            btn.textContent = 'Sending...';
+        }
+        try {
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const res = await fetch('{{ route("otp.send") }}', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
+                body: JSON.stringify({ phone: phone, purpose: 'customer_register' })
+            });
+            const data = await res.json();
+            if (box) box.classList.remove('d-none');
+            if (res.ok && data.success) {
+                let text = data.message || 'OTP sent to your mobile number.';
+                if (data.debug_otp) {
+                    text += ' (Test/Log OTP: ' + data.debug_otp + ')';
+                }
+                if (msgEl) {
+                    msgEl.className = 'small mt-1.5 text-primary fw-semibold';
+                    msgEl.textContent = text;
+                }
+                document.getElementById('custOtpInput')?.focus();
+                startCustOtpCountdown(30);
+            } else {
+                if (msgEl) {
+                    msgEl.className = 'small mt-1.5 text-danger fw-semibold';
+                    msgEl.textContent = data.message || 'Unable to send OTP.';
+                }
+                if (btn) { btn.disabled = false; btn.textContent = 'Send OTP'; }
+            }
+        } catch (err) {
+            if (box) box.classList.remove('d-none');
+            if (msgEl) {
+                msgEl.className = 'small mt-1.5 text-danger fw-semibold';
+                msgEl.textContent = 'Network error sending OTP. Please try again.';
+            }
+            if (btn) { btn.disabled = false; btn.textContent = 'Send OTP'; }
+        }
+    }
+
+    async function verifyCustomerRegOtp() {
+        const phone = (document.getElementById('custPhoneInput')?.value || '').trim();
+        const otp = (document.getElementById('custOtpInput')?.value || '').trim();
+        const msgEl = document.getElementById('custOtpStatusMsg');
+        const btn = document.getElementById('btnCustVerifyOtp');
+
+        if (!/^\d{6}$/.test(otp)) {
+            if (msgEl) {
+                msgEl.className = 'small mt-1.5 text-danger fw-semibold';
+                msgEl.textContent = 'Please enter the exact 6-digit OTP.';
+            }
+            return;
+        }
+
+        if (btn) { btn.disabled = true; btn.textContent = 'Checking...'; }
+        try {
+            const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const res = await fetch('{{ route("otp.verify") }}', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
+                body: JSON.stringify({ phone: phone, otp: otp, purpose: 'customer_register' })
+            });
+            const data = await res.json();
+            if (res.ok && data.success) {
+                document.getElementById('custOtpVerifiedFlag').value = '1';
+                document.getElementById('custPhoneVerifiedBadge')?.classList.remove('d-none');
+                if (msgEl) {
+                    msgEl.className = 'small mt-1.5 text-success fw-bold';
+                    msgEl.textContent = 'Mobile verified! Click Create Account below to finish.';
+                }
+            } else {
+                if (msgEl) {
+                    msgEl.className = 'small mt-1.5 text-danger fw-semibold';
+                    msgEl.textContent = data.message || 'Invalid OTP.';
+                }
+            }
+        } catch (err) {
+            if (msgEl) {
+                msgEl.className = 'small mt-1.5 text-danger fw-semibold';
+                msgEl.textContent = 'Network error verifying OTP.';
+            }
+        } finally {
+            if (btn) { btn.disabled = false; btn.textContent = 'Verify OTP'; }
+        }
+    }
+
+    document.getElementById('customerFullRegisterForm')?.addEventListener('submit', function (e) {
+        const verified = document.getElementById('custOtpVerifiedFlag')?.value === '1';
+        const typedOtp = (document.getElementById('custOtpInput')?.value || '').trim();
+        if (!verified && !/^\d{6}$/.test(typedOtp)) {
+            e.preventDefault();
+            document.getElementById('custOtpVerifyBox')?.classList.remove('d-none');
+            const msgEl = document.getElementById('custOtpStatusMsg');
+            if (msgEl) {
+                msgEl.className = 'small mt-1.5 text-danger fw-semibold';
+                msgEl.textContent = 'Please click Send OTP and verify your mobile number first.';
+            }
+            document.getElementById('custPhoneInput')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+    });
 </script>
 @endsection
