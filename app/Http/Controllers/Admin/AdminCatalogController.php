@@ -257,18 +257,29 @@ class AdminCatalogController extends Controller
         } catch (\Throwable $e) {
         }
 
+        $filterCategories = collect(array_values(ElearnCourse::$categoryMap));
+        try {
+            if (Schema::hasTable('courses')) {
+                $dbCats = Course::whereNotNull('category')->where('category', '!=', '')->distinct()->pluck('category');
+                $filterCategories = $filterCategories->merge($dbCats);
+            }
+        } catch (\Throwable $e) {
+        }
+        $filterCategories = $filterCategories->map(fn ($v) => trim((string) $v))->filter()->unique()->sort()->values();
+
         return view('admin.catalog.courses', [
-            'courses'        => $coursesPaginator,
-            'stats'          => $stats,
-            'counts'         => $counts,
-            'perPage'        => $perPage,
-            'importSellers'  => $importSellers,
-            'currentTab'     => $status,
-            'searchQuery'    => $search,
-            'selectedCat'    => $category,
-            'selectedLevel'  => $level,
-            'selectedLang'   => $language,
-            'status'         => $status,
+            'courses'          => $coursesPaginator,
+            'stats'            => $stats,
+            'counts'           => $counts,
+            'perPage'          => $perPage,
+            'importSellers'    => $importSellers,
+            'filterCategories' => $filterCategories,
+            'currentTab'       => $status,
+            'searchQuery'      => $search,
+            'selectedCat'      => $category,
+            'selectedLevel'    => $level,
+            'selectedLang'     => $language,
+            'status'           => $status,
         ]);
     }
 
@@ -628,6 +639,12 @@ class AdminCatalogController extends Controller
                 ? (str_starts_with($c->seller->businessDetail->logo, 'http') ? $c->seller->businessDetail->logo : '/' . ltrim($c->seller->businessDetail->logo, '/'))
                 : ('https://ui-avatars.com/api/?name=' . urlencode($sellerName) . '&background=0066ff&color=fff'));
 
+        $origPrice = (float) $c->price;
+        $discPrice = (float) ($c->discount_price ?? 0);
+        $sellingPrice = $c->is_free
+            ? 0.0
+            : (($discPrice > 0 && $discPrice < $origPrice) ? $discPrice : $origPrice);
+
         return [
             'id'              => $c->id,
             'source'          => 'modern',
@@ -643,8 +660,8 @@ class AdminCatalogController extends Controller
             'category'        => $c->category ?: 'Marketing',
             'sub_category'    => $c->category ?: 'Online Course',
             'level'           => $c->level ?: 'Beginner',
-            'price'           => (float) $c->price,
-            'discount_price'  => (float) ($c->discount_price ?: $c->price * 1.5),
+            'price'           => $sellingPrice,
+            'discount_price'  => $origPrice > $sellingPrice ? $origPrice : 0.0,
             'enrollments'     => 120,
             'rating'          => 4.8,
             'reviews_count'   => 35,
@@ -653,7 +670,7 @@ class AdminCatalogController extends Controller
             'mode'            => 'Online',
             'certificate'     => $c->certificate_included === false ? 'No' : 'Yes',
             'language'        => $c->language ?: 'Hindi, English',
-            'total_revenue'   => '₹' . number_format((float) $c->price * 120),
+            'total_revenue'   => '₹' . number_format($sellingPrice * 120),
             'course_views'    => '2,500',
             'instructor_name' => $c->seller?->user?->name ?? 'Instructor',
             'thumbnail'       => $c->thumbnail ?: 'https://images.unsplash.com/photo-1533750349088-cd871a92f312?w=400&auto=format&fit=crop&q=80',
@@ -753,12 +770,12 @@ class AdminCatalogController extends Controller
             'sub_category'    => $ec->course_selling_for ?: $ec->category,
             'level'           => $ec->level,
             'price'           => $sellingPrice,
-            'discount_price'  => $origPrice > $sellingPrice ? $origPrice : round($sellingPrice * 1.3),
+            'discount_price'  => $origPrice > $sellingPrice ? $origPrice : 0.0,
             'enrollments'     => $enrolls,
             'rating'          => 4.8,
             'reviews_count'   => 24,
             'status'          => $displayStatus,
-            'duration'        => $ec->course_duration ?: 'Self-paced',
+            'duration'        => !empty($ec->course_hours) ? $ec->course_hours : (!empty($ec->course_month) ? $ec->course_month : 'Self-paced'),
             'mode'            => 'Online',
             'certificate'     => $ec->course_certification ?: 'Yes',
             'language'        => $ec->course_language ?: 'English, Hindi',

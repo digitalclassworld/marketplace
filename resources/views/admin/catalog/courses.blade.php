@@ -538,15 +538,9 @@
     <!-- Category -->
     <select name="category" class="form-select form-select-sm" style="width: auto;" onchange="this.form.submit()">
         <option value="All" {{ empty($selectedCat) || $selectedCat === 'All' ? 'selected' : '' }}>All Categories</option>
-        <option value="Marketing" {{ $selectedCat === 'Marketing' ? 'selected' : '' }}>Marketing</option>
-        <option value="Development" {{ $selectedCat === 'Development' ? 'selected' : '' }}>Development</option>
-        <option value="Accounting" {{ $selectedCat === 'Accounting' ? 'selected' : '' }}>Accounting</option>
-        <option value="AI & Tools" {{ $selectedCat === 'AI & Tools' ? 'selected' : '' }}>AI &amp; Tools</option>
-        <option value="Design" {{ $selectedCat === 'Design' ? 'selected' : '' }}>Design</option>
-        <option value="Language" {{ $selectedCat === 'Language' ? 'selected' : '' }}>Language</option>
-        <option value="Data Science" {{ $selectedCat === 'Data Science' ? 'selected' : '' }}>Data Science</option>
-        <option value="Computer" {{ $selectedCat === 'Computer' ? 'selected' : '' }}>Computer</option>
-        <option value="Photography" {{ $selectedCat === 'Photography' ? 'selected' : '' }}>Photography</option>
+        @foreach(($filterCategories ?? []) as $catOption)
+            <option value="{{ $catOption }}" {{ strtolower((string) $selectedCat) === strtolower((string) $catOption) ? 'selected' : '' }}>{{ $catOption }}</option>
+        @endforeach
     </select>
 
     <!-- Level -->
@@ -555,6 +549,7 @@
         <option value="Beginner" {{ $selectedLevel === 'Beginner' ? 'selected' : '' }}>Beginner</option>
         <option value="Intermediate" {{ $selectedLevel === 'Intermediate' ? 'selected' : '' }}>Intermediate</option>
         <option value="Advanced" {{ $selectedLevel === 'Advanced' ? 'selected' : '' }}>Advanced</option>
+        <option value="All level" {{ $selectedLevel === 'All level' ? 'selected' : '' }}>All level</option>
     </select>
 
     <!-- Language -->
@@ -594,8 +589,8 @@
                         <th>Seller / Institute</th>
                         <th>Category</th>
                         <th>Level</th>
-                        <th>Price</th>
-                        <th>Price</th>
+                        <th>Sale Price</th>
+                        <th>Original Price</th>
                         <th>Enrollments</th>
                         <th>Rating</th>
                         <th>Status</th>
@@ -659,10 +654,14 @@
                                 <span class="badge bg-light text-secondary border fs-8">{{ $c['level'] }}</span>
                             </td>
                             <td>
-                                <span class="fw-bold text-dark">₹{{ number_format($c['price']) }}</span>
+                                <span class="fw-bold text-dark">{{ ($c['price'] ?? 0) <= 0 ? 'Free' : '₹' . number_format($c['price']) }}</span>
                             </td>
                             <td>
-                                <span class="text-muted text-decoration-line-through small">{{ number_format($c['discount_price']) }}</span>
+                                @if(($c['discount_price'] ?? 0) > ($c['price'] ?? 0))
+                                    <span class="text-muted text-decoration-line-through small">₹{{ number_format($c['discount_price']) }}</span>
+                                @else
+                                    <span class="text-muted small">&mdash;</span>
+                                @endif
                             </td>
                             <td>
                                 <span class="fw-semibold text-dark">{{ number_format($c['enrollments']) }}</span>
@@ -846,12 +845,12 @@
                     <span class="fw-semibold text-dark" id="infoLanguage">{{ $firstCourse['language'] }}</span>
                 </div>
                 <div class="d-flex justify-content-between py-1 border-bottom">
-                    <span class="text-muted">Price</span>
-                    <span class="fw-bold text-dark" id="infoPrice">₹{{ number_format($firstCourse['price']) }}</span>
+                    <span class="text-muted">Sale Price</span>
+                    <span class="fw-bold text-dark" id="infoPrice">{{ ($firstCourse['price'] ?? 0) <= 0 ? 'Free' : '₹' . number_format($firstCourse['price']) }}</span>
                 </div>
                 <div class="d-flex justify-content-between py-1 border-bottom">
-                    <span class="text-muted">Discount Price</span>
-                    <span class="text-muted text-decoration-line-through" id="infoDiscPrice">₹{{ number_format($firstCourse['discount_price']) }}</span>
+                    <span class="text-muted">Original Price</span>
+                    <span class="text-muted text-decoration-line-through" id="infoDiscPrice">{{ ($firstCourse['discount_price'] ?? 0) > ($firstCourse['price'] ?? 0) ? '₹' . number_format($firstCourse['discount_price']) : '—' }}</span>
                 </div>
                 <div class="d-flex justify-content-between py-1 border-bottom">
                     <span class="text-muted">Duration</span>
@@ -1012,8 +1011,8 @@
         document.getElementById('infoSubCategory').innerText = c.sub_category || c.category;
         document.getElementById('infoLevel').innerText = c.level;
         document.getElementById('infoLanguage').innerText = c.language;
-        document.getElementById('infoPrice').innerText = '₹' + parseInt(c.price).toLocaleString();
-        document.getElementById('infoDiscPrice').innerText = '₹' + parseInt(c.discount_price).toLocaleString();
+        document.getElementById('infoPrice').innerText = parseFloat(c.price || 0) <= 0 ? 'Free' : ('₹' + parseInt(c.price, 10).toLocaleString());
+        document.getElementById('infoDiscPrice').innerText = parseFloat(c.discount_price || 0) > parseFloat(c.price || 0) ? ('₹' + parseInt(c.discount_price, 10).toLocaleString()) : '—';
         document.getElementById('infoDuration').innerText = c.duration;
         document.getElementById('infoCertificate').innerText = c.certificate;
         document.getElementById('infoMode').innerText = c.mode;
