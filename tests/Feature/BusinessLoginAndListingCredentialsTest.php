@@ -133,6 +133,7 @@ class BusinessLoginAndListingCredentialsTest extends TestCase
         $owner = User::factory()->create([
             'name'               => 'Kiran Institute Owner',
             'email'              => 'kiran@institute.in',
+            'avatar'             => '/uploads/kiran-real-profile.png',
             'role'               => 'seller',
             'password'           => Hash::make('OldPwd@123'),
             'encrypted_password' => User::encryptPasswordForAdmin('OldPwd@123'),
@@ -166,6 +167,8 @@ class BusinessLoginAndListingCredentialsTest extends TestCase
         $viewRes->assertSee('listingFormModal');
         $viewRes->assertSee('View Login &amp; Password', false);
         $viewRes->assertSee('OldPwd@123');
+        $viewRes->assertSee('/uploads/kiran-real-profile.png');
+        $viewRes->assertDontSee('photo-1534528741775-53994a69daeb');
 
         $formUpdateRes = $this->actingAs($admin)->postJson(route('admin.catalog.listings.update', $listing->id), [
             'business_name'    => 'Kiran Coding & AI Classes',

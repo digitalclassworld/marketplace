@@ -609,9 +609,10 @@
 
         <!-- Right: Interactive Business Listing Inspector Panel matching Screenshot 2 -->
         <div class="col-12 col-xl-4">
+            @php $firstInspListing = $listings->first(); @endphp
             <div class="inspector-panel p-3 shadow-sm" id="listingInspector">
                 <!-- Cover Photo Banner with Overlay Logo & Edit Button -->
-                <div class="inspector-cover mb-3 shadow-sm" id="inspCover" style="background-image: url('https://images.unsplash.com/photo-1541339907198-e08756dedf3f?w=800&auto=format&fit=crop&q=80');">
+                <div class="inspector-cover mb-3 shadow-sm" id="inspCover" style="background-image: url('{{ $firstInspListing['cover_image'] ?? 'https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=800&auto=format&fit=crop&q=80' }}');">
                     <div class="d-flex justify-content-between p-2">
                         <span class="status-pill active" id="inspStatus">Active</span>
                         <div class="d-flex gap-1">
@@ -624,8 +625,8 @@
                         </div>
                     </div>
                     <div class="position-absolute bottom-0 start-0 m-2 bg-white rounded p-1 shadow-sm d-flex align-items-center gap-1">
-                        <img id="inspLogo" src="https://ui-avatars.com/api/?name=VCEC&background=0066ff&color=fff" alt="Logo" style="width: 38px; height: 38px; object-fit: contain;">
-                        <span class="fw-bold text-dark font-monospace small px-1" id="inspLogoText">VCEC</span>
+                        <img id="inspLogo" src="{{ $firstInspListing['logo'] ?? 'https://ui-avatars.com/api/?name=DC&background=0066ff&color=fff' }}" alt="Logo" style="width: 38px; height: 38px; object-fit: contain;" onerror="this.onerror=null;this.src='https://ui-avatars.com/api/?name=Business&background=0066ff&color=fff';">
+                        <span class="fw-bold text-dark font-monospace small px-1" id="inspLogoText">{{ strtoupper(substr($firstInspListing['business_name'] ?? 'DC', 0, 4)) }}</span>
                     </div>
                 </div>
 
@@ -743,7 +744,7 @@
                             </div>
                             <div class="border rounded-2 p-2 bg-white d-flex align-items-center justify-content-between mb-2">
                                 <div class="d-flex align-items-center gap-2">
-                                    <img id="inspOwnerAvatar" src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80" alt="Owner" class="rounded-circle border" style="width: 42px; height: 42px; object-fit: cover;">
+                                    <img id="inspOwnerAvatar" src="{{ $firstInspListing['owner_avatar'] ?? ($firstInspListing['logo'] ?? 'https://ui-avatars.com/api/?name=Owner&background=0066ff&color=fff') }}" alt="Owner" class="rounded-circle border" style="width: 42px; height: 42px; object-fit: cover; background: #f8fafc;" onerror="this.onerror=null;this.src='https://ui-avatars.com/api/?name=Owner&background=0066ff&color=fff';">
                                     <div>
                                         <div class="fw-bold text-dark small" id="inspOwnerName">Hitesh Mohkar</div>
                                         <div class="text-muted font-monospace" style="font-size: 0.68rem;" id="inspOwnerId">ID: UDC00125</div>
@@ -1054,13 +1055,17 @@
         if (inspector) inspector.classList.remove('d-none');
 
         // Cover & Logo update
+        const fallbackUiAvatar = `https://ui-avatars.com/api/?name=${encodeURIComponent(l.business_name || 'Business')}&background=0066ff&color=fff`;
         const cover = document.getElementById('inspCover');
-        if (cover && l.cover_image) {
-            cover.style.backgroundImage = `url('${l.cover_image}')`;
+        if (cover) {
+            cover.style.backgroundImage = `url('${l.cover_image || l.logo || fallbackUiAvatar}')`;
         }
 
         const logo = document.getElementById('inspLogo');
-        if (logo) logo.src = l.logo || `https://ui-avatars.com/api/?name=${encodeURIComponent(l.business_name)}&background=0066ff&color=fff`;
+        if (logo) {
+            logo.onerror = function () { this.onerror = null; this.src = fallbackUiAvatar; };
+            logo.src = l.logo || fallbackUiAvatar;
+        }
 
         const logoText = document.getElementById('inspLogoText');
         if (logoText) logoText.innerText = l.business_name.substring(0, 4).toUpperCase();
@@ -1140,6 +1145,13 @@
         }
 
         // Owner Information Box
+        const oAvatar = document.getElementById('inspOwnerAvatar');
+        if (oAvatar) {
+            const ownerFallback = `https://ui-avatars.com/api/?name=${encodeURIComponent(l.owner_name || l.business_name || 'Owner')}&background=0066ff&color=fff`;
+            oAvatar.onerror = function () { this.onerror = null; this.src = ownerFallback; };
+            oAvatar.src = l.owner_avatar || l.logo || ownerFallback;
+        }
+
         const oName = document.getElementById('inspOwnerName');
         if (oName) oName.innerText = l.owner_name || 'Hitesh Mohkar';
 

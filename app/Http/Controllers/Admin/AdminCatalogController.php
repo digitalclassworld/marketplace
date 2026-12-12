@@ -1790,6 +1790,20 @@ class AdminCatalogController extends Controller
             $city = $l->city ?: 'Ahmedabad';
             $code = 'BL' . str_pad((string) $l->id, 5, '0', STR_PAD_LEFT);
             $sellerCode = $l->seller?->seller_code ?: ('DC-SELL-' . str_pad((string) ($l->seller_id ?? $l->id), 6, '0', STR_PAD_LEFT));
+            $listingLogo = $l->logo ?: ('https://ui-avatars.com/api/?name=' . urlencode($l->business_name) . '&background=0066ff&color=fff');
+            $businessDetailLogo = $l->seller?->businessDetail?->logo;
+            if (!empty($businessDetailLogo) && !str_contains($businessDetailLogo, 'camera_placeholder')) {
+                $businessDetailLogo = preg_replace('/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//', '/', $businessDetailLogo);
+                if (!str_starts_with($businessDetailLogo, 'http://') && !str_starts_with($businessDetailLogo, 'https://')) {
+                    $businessDetailLogo = '/' . ltrim($businessDetailLogo, '/');
+                }
+            } else {
+                $businessDetailLogo = null;
+            }
+            $ownerAvatar = ($ownerUser && !empty($ownerUser->avatar))
+                ? $ownerUser->avatar_url
+                : ($businessDetailLogo ?: $listingLogo);
+
             return [
                 'id' => $l->id,
                 'code' => $code,
@@ -1807,6 +1821,7 @@ class AdminCatalogController extends Controller
                 'category_slug' => $l->category_slug,
                 'url' => $l->url,
                 'owner_name' => $ownerName,
+                'owner_avatar' => $ownerAvatar,
                 'owner_id' => 'UDC' . str_pad((string) ($ownerUser?->id ?? $l->id), 5, '0', STR_PAD_LEFT),
                 'owner_phone' => $l->phone ?: ($ownerUser?->phone ?? '+91 98765 43210'),
                 'owner_email' => $ownerUser?->email ?: ($l->email ?: 'contact@digitalclass.in'),
@@ -1846,8 +1861,8 @@ class AdminCatalogController extends Controller
                 'is_verified' => true,
                 'is_popular' => in_array(strtolower($l->status), ['approved', 'active']),
                 'is_new' => $l->created_at && $l->created_at >= now()->startOfMonth(),
-                'logo' => $l->logo ?: ('https://ui-avatars.com/api/?name=' . urlencode($l->business_name) . '&background=0066ff&color=fff'),
-                'cover_image' => $l->cover_image ?: 'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?w=800&auto=format&fit=crop&q=80',
+                'logo' => $listingLogo,
+                'cover_image' => $l->display_image,
                 'listed_on' => $l->created_at ? $l->created_at->format('d M Y') : '12 Jan 2024',
             ];
         });
