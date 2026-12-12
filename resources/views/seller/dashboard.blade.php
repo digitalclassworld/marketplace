@@ -310,59 +310,39 @@
             </div>
         </div>
 
-        <!-- Submitted Profile Details & Super Admin Approval Workflow -->
+        <!-- Submitted Profile Details -->
         <div class="row g-4 mb-4">
-            <div class="col-lg-7">
+            <div class="col-12">
                 <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
                     <h5 class="display-heading text-dark mb-3">
                         <i class="fa-solid fa-store text-primary me-2"></i>Submitted Seller Details
                     </h5>
                     <div class="row g-3 small">
-                        <div class="col-sm-6">
+                        <div class="col-sm-6 col-lg-4">
                             <span class="text-muted d-block">Permanent Seller ID</span>
                             <span class="font-mono-code text-primary fs-5">{{ $seller->seller_code }}</span>
                         </div>
-                        <div class="col-sm-6">
+                        <div class="col-sm-6 col-lg-4">
                             <span class="text-muted d-block">Store / Business Name</span>
                             <strong class="text-dark fs-6">{{ $seller->businessDetail?->business_name ?? $user->name }}</strong>
                         </div>
-                        <div class="col-sm-6">
+                        <div class="col-sm-6 col-lg-4">
                             <span class="text-muted d-block">Account Type</span>
                             <span class="fw-semibold text-dark">{{ $seller->account_type }}</span>
                         </div>
-                        <div class="col-sm-6">
+                        <div class="col-sm-6 col-lg-4">
                             <span class="text-muted d-block">Registered Email</span>
                             <span class="fw-semibold text-dark">{{ $user->email }}</span>
                         </div>
-                        <div class="col-sm-6">
+                        <div class="col-sm-6 col-lg-4">
                             <span class="text-muted d-block">Contact Phone</span>
                             <span class="fw-semibold text-dark">{{ $user->phone ?? 'Not provided' }}</span>
                         </div>
-                        <div class="col-sm-6">
+                        <div class="col-sm-6 col-lg-4">
                             <span class="text-muted d-block">Location</span>
                             <span class="fw-semibold text-dark">{{ $seller->businessDetail?->city ?? 'Ahmedabad' }}, {{ $seller->businessDetail?->state ?? 'Gujarat' }}</span>
                         </div>
                     </div>
-                </div>
-            </div>
-
-            <div class="col-lg-5">
-                <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100 border-start border-4 border-primary">
-                    <div class="d-flex align-items-center gap-2 mb-2">
-                        <i class="fa-solid fa-user-shield text-primary fs-5"></i>
-                        <h6 class="display-heading text-dark mb-0">Super Admin Approval Workflow</h6>
-                    </div>
-                    <p class="text-muted small mb-3">
-                        To activate this seller and unlock their full working dashboard:
-                    </p>
-                    <ol class="small text-muted ps-3 mb-3">
-                        <li class="mb-1">Log in to the <strong>Super Admin Portal</strong>.</li>
-                        <li class="mb-1">Open <strong>Sellers &rarr; Pending Approvals</strong>.</li>
-                        <li>Click <strong>Approve</strong> on seller <code>{{ $seller->seller_code }}</code>.</li>
-                    </ol>
-                    <a href="{{ $superAdminUrl ?? (config('app.super_admin_url') ?: url('/super/admin/login')) }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-dark fw-semibold mt-auto" style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); border: none;">
-                        <i class="fa-solid fa-shield-halved me-1 text-warning"></i> Open Super Admin Portal &rarr;
-                    </a>
                 </div>
             </div>
         </div>

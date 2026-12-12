@@ -251,11 +251,14 @@ class SellerModuleTest extends TestCase
             'seller_status' => Seller::STATUS_PENDING_APPROVAL,
         ]);
 
-        // 1. Pending Approval displays "Under Process"
+        // 1. Pending Approval displays "Under Process" without internal admin workflow instructions
         $responsePending = $this->actingAs($user)->get('/seller/dashboard');
         $responsePending->assertStatus(200);
         $responsePending->assertSee($user->seller->seller_code);
         $responsePending->assertSee('Under Process');
+        $responsePending->assertDontSee('Super Admin Approval Workflow');
+        $responsePending->assertDontSee('unlock their full working dashboard');
+        $responsePending->assertDontSee('Open Super Admin Portal');
 
         // 2. Active displays Working Dashboard with stats and listings
         $user->seller->update(['seller_status' => Seller::STATUS_ACTIVE]);
