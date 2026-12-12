@@ -1186,7 +1186,6 @@
                 </div>
             </div>
             @endif
-            </div>
 
             <!-- Meta details bar -->
             <div class="meta-details-bar">
@@ -1196,11 +1195,10 @@
                 <div>Availability: <strong class="{{ ($product->stock_quantity ?? 0) > 0 ? 'text-success' : 'text-danger' }}"><i class="fa-solid fa-circle-check"></i> {{ ($product->stock_quantity ?? 0) > 0 ? 'In Stock (' . $product->stock_quantity . ' available)' : 'Out of Stock' }}</strong></div>
             </div>
         </div>
-        </div>
 
         <!-- 3. RIGHT STICKY PURCHASE CARD -->
         <div class="col-lg-3 col-md-5">
-            <div class="purchase-card-box sticky-top" style="top: 20px;">
+            <div class="purchase-card-box sticky-top" style="top: 84px;">
                 <!-- Discount & Tax Label -->
                 <div class="d-flex justify-content-between align-items-center mb-1">
                     <span class="price-discount-badge">{{ $product->discount_percentage ?? 33 }}% OFF</span>
