@@ -6,8 +6,11 @@ use App\Models\Course;
 use App\Models\Seller;
 use App\Models\SellerBusinessDetail;
 use App\Models\User;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
 class AdminCatalogCoursesPaginationAndImportTest extends TestCase
@@ -68,6 +71,8 @@ class AdminCatalogCoursesPaginationAndImportTest extends TestCase
         $page1 = $this->actingAs($admin, 'admin')->get('/admin/catalog/courses?per_page=10&page=1');
         $page1->assertStatus(200);
         $page1->assertSee('Showing 1 to 10 of 15 courses');
+        $page1->assertDontSee('of 15 results');
+        $page1->assertSee('aria-label="Move to page"', false);
         $page1->assertSee('page=2');
         $page1->assertSee('Course Item 15');
         $page1->assertDontSee('Course Item 01');
@@ -78,6 +83,78 @@ class AdminCatalogCoursesPaginationAndImportTest extends TestCase
         $page2->assertSee('Course Item 05');
         $page2->assertSee('Course Item 01');
         $page2->assertDontSee('Course Item 15');
+    }
+
+    public function test_admin_courses_includes_legacy_elearn_courses_across_pages(): void
+    {
+        config(['marketplace.show_dummy_data' => false]);
+        [$admin, $seller] = $this->createAdminAndSeller();
+
+        if (!Schema::hasTable('dc_elearn_tutor')) {
+            Schema::create('dc_elearn_tutor', function (Blueprint $table) {
+                $table->id();
+                $table->string('name')->nullable();
+                $table->string('company_name')->nullable();
+                $table->string('city')->nullable();
+                $table->string('profile_pic')->nullable();
+            });
+        }
+        if (!Schema::hasTable('dc_elearn_course')) {
+            Schema::create('dc_elearn_course', function (Blueprint $table) {
+                $table->id();
+                $table->unsignedBigInteger('tutor_id')->nullable();
+                $table->string('course_name');
+                $table->integer('category_id')->nullable();
+                $table->string('course_selling_for')->nullable();
+                $table->string('course_price')->nullable();
+                $table->string('course_final_amount')->nullable();
+                $table->string('course_language')->nullable();
+                $table->string('status')->default('active');
+                $table->integer('is_featured')->default(0);
+                $table->integer('is_trending')->default(0);
+                $table->timestamp('created_at')->nullable();
+            });
+        }
+
+        $tutorId = DB::table('dc_elearn_tutor')->insertGetId([
+            'name'         => 'Legacy Tutor',
+            'company_name' => 'Legacy Academy',
+            'city'         => 'Surat',
+        ]);
+
+        for ($i = 1; $i <= 5; $i++) {
+            Course::create([
+                'seller_id' => $seller->id,
+                'title'     => 'Modern Course ' . $i,
+                'slug'      => 'modern-course-' . $i,
+                'price'     => 1000,
+                'status'    => 'approved',
+            ]);
+        }
+
+        for ($j = 1; $j <= 18; $j++) {
+            DB::table('dc_elearn_course')->insert([
+                'tutor_id'            => $tutorId,
+                'course_name'         => sprintf('Legacy Elearn Course %02d', $j),
+                'category_id'         => 2,
+                'course_price'        => 2999,
+                'course_final_amount' => 1499,
+                'course_language'     => 'English',
+                'status'              => 'active',
+                'created_at'          => now(),
+            ]);
+        }
+
+        $page1 = $this->actingAs($admin, 'admin')->get('/admin/catalog/courses?per_page=10&page=1');
+        $page1->assertStatus(200);
+        $page1->assertSee('Showing 1 to 10 of 23 courses');
+        $page1->assertSee('Modern Course 5');
+        $page1->assertSee('Legacy Elearn Course 18');
+
+        $page3 = $this->actingAs($admin, 'admin')->get('/admin/catalog/courses?per_page=10&page=3');
+        $page3->assertStatus(200);
+        $page3->assertSee('Showing 21 to 23 of 23 courses');
+        $page3->assertSee('Legacy Elearn Course 01');
     }
 
     public function test_admin_can_download_template_import_courses_via_csv_and_export(): void

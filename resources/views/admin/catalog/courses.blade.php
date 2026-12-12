@@ -632,7 +632,7 @@
                             <td class="text-muted small">{{ ($courses instanceof \Illuminate\Pagination\LengthAwarePaginator ? ($courses->firstItem() ?? 1) : 1) + $idx }}</td>
                             <td>
                                 <div class="d-flex align-items-center gap-2">
-                                    <img src="{{ $c['thumbnail'] }}" alt="{{ $c['title'] }}" class="course-thumb-xs">
+                                    <img src="{{ $c['thumbnail'] }}" alt="{{ $c['title'] }}" class="course-thumb-xs" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=400&auto=format&fit=crop&q=80';">
                                     <div>
                                         <div class="fw-bold text-dark fs-7 text-truncate" style="max-width: 170px;">{{ $c['title'] }}</div>
                                         <div class="text-muted fs-8">ID: {{ $c['code'] }}</div>
@@ -641,9 +641,13 @@
                             </td>
                             <td>
                                 <div class="d-flex align-items-center gap-2">
-                                    <img src="{{ $c['seller_logo'] }}" class="rounded-circle" style="width: 20px; height: 20px;">
+                                    <img src="{{ $c['seller_logo'] }}" class="rounded-circle" style="width: 20px; height: 20px; object-fit: cover;" onerror="this.onerror=null;this.src='https://ui-avatars.com/api/?name={{ urlencode($c['seller_name']) }}&background=0066ff&color=fff';">
                                     <div>
-                                        <a href="{{ route('admin.sellers.show', $c['seller_id'] ?? 101) }}" class="fw-semibold text-dark text-decoration-none hover-primary fs-7" title="View Seller Profile">{{ $c['seller_name'] }}</a>
+                                        @if(!empty($c['seller_id']))
+                                            <a href="{{ route('admin.sellers.show', $c['seller_id']) }}" class="fw-semibold text-dark text-decoration-none hover-primary fs-7" title="View Seller Profile">{{ $c['seller_name'] }}</a>
+                                        @else
+                                            <span class="fw-semibold text-dark fs-7">{{ $c['seller_name'] }}</span>
+                                        @endif
                                         <div class="text-muted fs-8">{{ $c['seller_city'] }}</div>
                                     </div>
                                 </div>
@@ -678,18 +682,20 @@
                                         <i class="fa-solid fa-ellipsis"></i>
                                     </button>
                                     <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 small">
-                                        <li><a class="dropdown-item" href="{{ route('course.show', $c['slug']) }}" target="_blank"><i class="fa-regular fa-eye me-2 text-primary"></i> View Course Page</a></li>
+                                        <li><a class="dropdown-item" href="{{ $c['view_url'] ?? route('course.show', $c['slug']) }}" target="_blank"><i class="fa-regular fa-eye me-2 text-primary"></i> View Course Page</a></li>
                                         <li><a class="dropdown-item" href="javascript:void(0)" onclick="inspectCourse({{ json_encode($c) }})"><i class="fa-solid fa-sliders me-2 text-info"></i> Course Details</a></li>
                                         @if(strtolower($c['status']) === 'pending')
                                             <li>
                                                 <form action="{{ route('admin.catalog.courses.approve', $c['id']) }}" method="POST">
                                                     @csrf
+                                                    <input type="hidden" name="source" value="{{ $c['source'] ?? 'modern' }}">
                                                     <button type="submit" class="dropdown-item text-success"><i class="fa-solid fa-check me-2"></i> Approve Listing</button>
                                                 </form>
                                             </li>
                                             <li>
                                                 <form action="{{ route('admin.catalog.courses.reject', $c['id']) }}" method="POST">
                                                     @csrf
+                                                    <input type="hidden" name="source" value="{{ $c['source'] ?? 'modern' }}">
                                                     <button type="submit" class="dropdown-item text-danger"><i class="fa-solid fa-xmark me-2"></i> Reject Listing</button>
                                                 </form>
                                             </li>
@@ -721,10 +727,16 @@
             <div class="d-flex flex-wrap align-items-center gap-2">
                 @if($courses instanceof \Illuminate\Pagination\LengthAwarePaginator && $courses->hasPages())
                     <div class="courses-pagination-links">
-                        {{ $courses->links('pagination::bootstrap-5') }}
+                        {{ $courses->onEachSide(2)->links('vendor.pagination.admin-compact') }}
                     </div>
+                    <form onsubmit="event.preventDefault(); adminCoursesJumpToPage(this.querySelector('input[name=page]').value, {{ $courses->lastPage() }});" class="d-flex align-items-center gap-1 ms-1">
+                        <span class="text-muted">Go to</span>
+                        <input type="number" name="page" min="1" max="{{ $courses->lastPage() }}" value="{{ $courses->currentPage() }}" class="form-control form-control-sm text-center" style="width: 64px;" aria-label="Move to page">
+                        <span class="text-muted">/ {{ number_format($courses->lastPage()) }}</span>
+                        <button type="submit" class="btn btn-outline-primary btn-sm px-2 py-1 fw-semibold">Go</button>
+                    </form>
                 @endif
-                <div class="d-flex align-items-center gap-1 text-muted ms-2">
+                <div class="d-flex align-items-center gap-1 text-muted ms-1">
                     <span>Show</span>
                     <select class="form-select form-select-sm" style="width: 75px;" onchange="const url = new URL(window.location.href); url.searchParams.set('per_page', this.value); url.searchParams.set('page', 1); window.location.href = url.toString();">
                         <option value="10" {{ ($perPage ?? 10) == 10 ? 'selected' : '' }}>10</option>
@@ -746,7 +758,7 @@
     <div class="course-inspector-panel" id="courseInspectorBox">
         @if($firstCourse)
             <div class="course-banner-preview">
-                <img id="inspBanner" src="{{ $firstCourse['banner'] ?? '' }}" alt="{{ $firstCourse['title'] ?? '' }}">
+                <img id="inspBanner" src="{{ $firstCourse['banner'] ?? '' }}" alt="{{ $firstCourse['title'] ?? '' }}" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800&auto=format&fit=crop&q=80';">
                 <span class="bestseller-ribbon">Best Seller</span>
                 <button type="button" class="btn btn-sm btn-dark position-absolute top-2 end-2 p-1 px-2 border-0 opacity-75 fs-8" onclick="alert('Edit course banner')">
                     <i class="fa-solid fa-pen"></i> Edit
@@ -761,7 +773,7 @@
             <div class="text-muted fs-8 mb-2" id="inspCourseMeta">ID: {{ $firstCourse['code'] }} | Listed by: {{ $firstCourse['seller_name'] }}</div>
 
             <div class="d-flex gap-2">
-                <a id="inspViewCourseBtn" href="{{ route('course.show', $firstCourse['slug'] ?? 'digital-marketing-mastery') }}" target="_blank" class="btn btn-primary btn-sm flex-grow-1 fw-bold fs-8">
+                <a id="inspViewCourseBtn" href="{{ $firstCourse['view_url'] ?? route('course.show', $firstCourse['slug'] ?? 'digital-marketing-mastery') }}" target="_blank" class="btn btn-primary btn-sm flex-grow-1 fw-bold fs-8">
                     View Course
                 </a>
                 <button type="button" class="btn btn-outline-secondary btn-sm flex-grow-1 fw-bold fs-8" onclick="alert('Course editor opened.')">
@@ -869,12 +881,14 @@
                 <div class="btn-group w-100">
                     <form id="inspCourseApproveForm" method="POST" action="{{ route('admin.catalog.courses.approve', $firstCourse['id'] ?? 1) }}" class="d-inline flex-fill">
                         @csrf
+                        <input type="hidden" name="source" id="inspApproveSource" value="{{ $firstCourse['source'] ?? 'modern' }}">
                         <button type="submit" class="btn btn-sm btn-outline-success fw-bold w-100 rounded-end-0">
                             <i class="fa-solid fa-check me-1"></i> Approve
                         </button>
                     </form>
                     <form id="inspCourseRejectForm" method="POST" action="{{ route('admin.catalog.courses.reject', $firstCourse['id'] ?? 1) }}" class="d-inline flex-fill">
                         @csrf
+                        <input type="hidden" name="source" id="inspRejectSource" value="{{ $firstCourse['source'] ?? 'modern' }}">
                         <button type="submit" class="btn btn-sm btn-outline-danger fw-bold w-100 rounded-start-0">
                             <i class="fa-solid fa-xmark me-1"></i> Reject
                         </button>
@@ -968,6 +982,15 @@
 
 @section('scripts')
 <script>
+    function adminCoursesJumpToPage(rawVal, maxPages) {
+        let p = parseInt(rawVal, 10);
+        if (isNaN(p) || p < 1) p = 1;
+        if (maxPages && p > maxPages) p = maxPages;
+        const url = new URL(window.location.href);
+        url.searchParams.set('page', p);
+        window.location.href = url.toString();
+    }
+
     function inspectCourse(c, rowEl) {
         if (rowEl) {
             document.querySelectorAll('.course-table-row').forEach(r => r.classList.remove('active-row'));
@@ -978,7 +1001,7 @@
         document.getElementById('inspCourseTitle').innerText = c.title;
         document.getElementById('inspCourseStatus').innerText = c.status;
         document.getElementById('inspCourseMeta').innerText = 'ID: ' + c.code + ' | Listed by: ' + c.seller_name;
-        document.getElementById('inspViewCourseBtn').href = '/course/' + c.slug;
+        document.getElementById('inspViewCourseBtn').href = c.view_url || ('/course/' + c.slug);
         document.getElementById('inspEnrollments').innerText = parseInt(c.enrollments).toLocaleString();
         document.getElementById('inspRevenue').innerText = c.total_revenue || '₹0';
         document.getElementById('inspRating').innerHTML = '<i class="fa-solid fa-star fs-8"></i> ' + parseFloat(c.rating).toFixed(1) + ' (' + c.reviews_count + ')';
@@ -1008,8 +1031,12 @@
 
         const approveForm = document.getElementById('inspCourseApproveForm');
         if (approveForm) approveForm.action = `/admin/catalog/courses/${c.id}/approve`;
+        const approveSource = document.getElementById('inspApproveSource');
+        if (approveSource) approveSource.value = c.source || 'modern';
         const rejectForm = document.getElementById('inspCourseRejectForm');
         if (rejectForm) rejectForm.action = `/admin/catalog/courses/${c.id}/reject`;
+        const rejectSource = document.getElementById('inspRejectSource');
+        if (rejectSource) rejectSource.value = c.source || 'modern';
     }
 </script>
 @endsection
