@@ -9,6 +9,7 @@ use App\Models\Seller;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -63,11 +64,17 @@ class AdminReportController extends Controller
             ];
         }
 
-        // Top 5 courses by sales
-        $topCourses = Course::whereIn('status', ['approved', 'active'])
-            ->latest('views')
-            ->take(5)
-            ->get();
+        // Top 5 courses
+        $topCourses = collect();
+        if (Schema::hasTable('courses')) {
+            $topCourseQuery = Course::whereIn('status', ['approved', 'active']);
+            if (Schema::hasColumn('courses', 'views')) {
+                $topCourseQuery->orderByDesc('views');
+            } elseif (Schema::hasColumn('courses', 'is_featured')) {
+                $topCourseQuery->orderByDesc('is_featured');
+            }
+            $topCourses = $topCourseQuery->orderByDesc('id')->take(5)->get();
+        }
 
         // Top 5 sellers
         $topSellers = Seller::with('businessDetail', 'user')
@@ -75,14 +82,15 @@ class AdminReportController extends Controller
             ->get();
 
         $stats = [
-            'gross_revenue'   => '₹' . number_format($grossRevenue, 2),
-            'total_orders'    => number_format($totalOrdersCount),
-            'net_commission'  => '₹' . number_format($netCommission, 2),
-            'seller_earnings' => '₹' . number_format($sellerEarnings, 2),
-            'avg_order_value' => '₹' . number_format($avgOrderValue, 2),
-            'total_users'     => number_format(User::count()),
-            'total_sellers'   => number_format(Seller::count()),
-            'range'           => $range,
+            'gross_revenue'     => '₹' . number_format($grossRevenue, 2),
+            'raw_gross_revenue' => $grossRevenue,
+            'total_orders'      => number_format($totalOrdersCount),
+            'net_commission'    => '₹' . number_format($netCommission, 2),
+            'seller_earnings'   => '₹' . number_format($sellerEarnings, 2),
+            'avg_order_value'   => '₹' . number_format($avgOrderValue, 2),
+            'total_users'       => number_format(User::count()),
+            'total_sellers'     => number_format(Seller::count()),
+            'range'             => $range,
         ];
 
         return view('admin.reports.index', [

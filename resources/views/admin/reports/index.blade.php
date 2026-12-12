@@ -132,8 +132,8 @@
                     @forelse($typeStats as $ts)
                         @php
                             $rev = (float)$ts->revenue;
-                            $gross = (float)$stats['gross_revenue'];
-                            $typePct = $gross > 0 ? round(($rev / $gross) * 100, 1) : 0;
+                            $gross = (float) ($stats['raw_gross_revenue'] ?? 0);
+                            $typePct = $gross > 0 ? min(100, round(($rev / $gross) * 100, 1)) : 0;
                         @endphp
                         <div>
                             <div class="d-flex justify-content-between align-items-center mb-1">

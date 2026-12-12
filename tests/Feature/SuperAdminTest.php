@@ -1111,6 +1111,36 @@ class SuperAdminTest extends TestCase
         $sitemapResp = $this->actingAs($admin)->post('/admin/seo/sitemap');
         $sitemapResp->assertRedirect();
     }
+
+    public function test_super_admin_can_view_reports_and_export(): void
+    {
+        $admin = $this->createSuperAdmin();
+
+        $seller = Seller::create([
+            'user_id'             => $admin->id,
+            'seller_code'         => 'DC-SELL-009991',
+            'account_type'        => Seller::ACCOUNT_TYPE_INSTITUTE,
+            'seller_status'       => Seller::STATUS_ACTIVE,
+            'verification_status' => Seller::VERIFICATION_VERIFIED,
+            'registration_date'   => now(),
+        ]);
+
+        \App\Models\Course::create([
+            'seller_id' => $seller->id,
+            'title'     => 'Analytics Top Course',
+            'slug'      => 'analytics-top-course',
+            'price'     => 2500,
+            'status'    => 'approved',
+        ]);
+
+        $this->actingAs($admin, 'admin')->get('/admin/reports')
+            ->assertOk()
+            ->assertSee('Reports &amp; Analytics Studio', false);
+
+        $this->actingAs($admin, 'admin')->get('/admin/reports?range=7days')->assertOk();
+        $this->actingAs($admin, 'admin')->get('/admin/reports?range=this_year')->assertOk();
+        $this->actingAs($admin, 'admin')->get('/admin/reports/export')->assertOk();
+    }
 }
 
 
