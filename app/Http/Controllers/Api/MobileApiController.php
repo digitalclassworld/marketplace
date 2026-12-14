@@ -96,7 +96,12 @@ class MobileApiController extends Controller
     {
         $platform = $request->query('platform', 'android');
         $setting = AppSetting::where('platform', $platform)->first() ?: AppSetting::first();
-        $features = AppFeature::where('is_enabled', true)->orderBy('order_index')->get();
+        $extra = $setting ? $setting->resolvedExtraConfig() : AppSetting::defaultExtraConfig();
+        $features = AppFeature::where('is_enabled', true)
+            ->orderBy('order_index')
+            ->get()
+            ->filter(fn ($f) => !is_array($f->platforms) || $f->platforms === [] || in_array($platform, $f->platforms, true))
+            ->values();
 
         return response()->json([
             'success' => true,
@@ -104,24 +109,46 @@ class MobileApiController extends Controller
                 'app_name'          => $setting ? $setting->app_name : 'Digital Class',
                 'platform'          => $platform,
                 'package_name'      => $setting ? $setting->package_name : 'com.digitalclass.app',
+                'bundle_id'         => $setting ? $setting->bundle_id : 'com.digitalclass.app',
                 'current_version'   => $setting ? $setting->current_version : 'v2.4.0',
-                'min_supported_ver' => 'v1.0.0',
-                'force_update'      => false,
+                'min_supported_ver' => $extra['min_supported_ver'] ?? 'v1.0.0',
+                'force_update'      => (bool) ($extra['force_update'] ?? false),
+                'maintenance_mode'  => (bool) ($extra['maintenance_mode'] ?? false),
                 'status'            => $setting ? $setting->status : 'Live',
                 'description'       => $setting ? $setting->description : 'Digital Class Marketplace',
                 'short_description' => $setting ? $setting->short_description : 'Learn. Teach. Grow.',
                 'rating'            => $setting ? (float) $setting->rating : 4.6,
-                'features'          => $features->map(fn($f) => [
-                    'key'         => $f->feature_key,
+                'assets'            => [
+                    'icon_url'         => $setting?->icon_url,
+                    'splash_url'       => $setting?->splash_url,
+                    'login_screen_url' => $setting?->login_screen_url,
+                    'home_screen_url'  => $setting?->home_screen_url,
+                ],
+                'branding'          => [
+                    'primary_color'     => $extra['primary_color'] ?? '#0066ff',
+                    'accent_color'      => $extra['accent_color'] ?? '#f59e0b',
+                    'hero_banner_title' => $extra['hero_banner_title'] ?? 'Learn New Skills, Build a Better Future',
+                    'hero_banner_cta'   => $extra['hero_banner_cta'] ?? 'Explore Courses',
+                    'announcement_text' => $extra['announcement_text'] ?? '',
+                ],
+                'store_urls'        => [
+                    'play_store_url' => $extra['play_store_url'] ?? 'https://play.google.com/store',
+                    'app_store_url'  => $extra['app_store_url'] ?? 'https://apps.apple.com',
+                    'pwa_url'        => $extra['pwa_url'] ?? url('/'),
+                ],
+                'features'          => $features->map(fn ($f) => [
+                    'key'         => $f->key,
                     'name'        => $f->name,
+                    'icon'        => $f->icon,
+                    'color'       => $f->color,
                     'is_enabled'  => (bool) $f->is_enabled,
                     'description' => $f->description,
                 ]),
                 'support_contact'   => [
-                    'email'    => 'support@digitalclassworld.com',
-                    'phone'    => '+91 9999999999',
-                    'whatsapp' => '+91 9999999999',
-                    'website'  => 'https://digitalclassworld.com',
+                    'email'    => $extra['support_email'] ?? 'support@digitalclassworldin.com',
+                    'phone'    => $extra['support_phone'] ?? '+91 91738 60404',
+                    'whatsapp' => $extra['support_whatsapp'] ?? '+91 91738 60404',
+                    'website'  => $extra['support_website'] ?? url('/'),
                 ],
             ],
         ]);

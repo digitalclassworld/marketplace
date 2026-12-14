@@ -529,7 +529,12 @@ Route::prefix('admin')->name('admin.')->middleware(['superadmin'])->group(functi
     Route::prefix('app')->name('app.')->group(function () {
         Route::get('/', [AdminAppController::class, 'index'])->name('index');
         Route::post('/info', [AdminAppController::class, 'updateInfo'])->name('update-info');
+        Route::post('/assets', [AdminAppController::class, 'updateAssets'])->name('update-assets');
+        Route::post('/config', [AdminAppController::class, 'updateConfig'])->name('update-config');
+        Route::post('/features', [AdminAppController::class, 'storeFeature'])->name('features.store');
+        Route::post('/features/{id}/update', [AdminAppController::class, 'updateFeature'])->name('features.update');
         Route::post('/features/{id}/toggle', [AdminAppController::class, 'toggleFeature'])->name('features.toggle');
+        Route::delete('/features/{id}', [AdminAppController::class, 'destroyFeature'])->name('features.destroy');
         Route::post('/publish', [AdminAppController::class, 'publishVersion'])->name('publish');
     });
 
