@@ -364,6 +364,7 @@ Route::prefix('admin')->name('admin.')->middleware(['superadmin'])->group(functi
     // Users & Members Management
     Route::prefix('users')->name('users.')->group(function () {
         Route::get('/', [AdminUserController::class, 'index'])->name('index');
+        Route::get('/kpi-details', [AdminUserController::class, 'kpiDetails'])->name('kpi-details');
         Route::post('/', [AdminUserController::class, 'store'])->name('store');
         Route::put('/{id}', [AdminUserController::class, 'update'])->name('update');
         Route::post('/{id}/resolve-password', [AdminUserController::class, 'resolvePassword'])->name('resolve-password');

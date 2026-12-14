@@ -19,12 +19,29 @@
         padding: 0.85rem 0.95rem;
         box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
         transition: all 0.2s ease;
+        cursor: pointer;
+        position: relative;
+        text-align: left;
     }
 
     .user-stat-card:hover {
         transform: translateY(-2px);
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
-        border-color: #cbd5e1;
+        box-shadow: 0 6px 16px rgba(37, 99, 235, 0.1);
+        border-color: #93c5fd;
+    }
+    .user-stat-card.active-kpi {
+        border-color: #2563eb;
+        box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+        background: #f8faff;
+    }
+    .kpi-open-hint {
+        margin-left: auto;
+        font-size: 0.68rem;
+        color: #94a3b8;
+        transition: color 0.2s;
+    }
+    .user-stat-card:hover .kpi-open-hint {
+        color: #2563eb;
     }
 
     .stat-card-header {
@@ -497,12 +514,13 @@
 <!-- ============================================== -->
 <div class="metric-cards-scroll-wrap">
     <!-- 1. Total Users -->
-    <div class="user-stat-card">
+    <div class="user-stat-card {{ ($currentTab === 'all' && empty($selectedStatus)) ? 'active-kpi' : '' }}" role="button" tabindex="0" data-kpi-category="all" onclick="openUsersKpiModal('all')" onkeydown="if(event.key==='Enter') openUsersKpiModal('all')">
         <div class="stat-card-header">
             <div class="stat-card-icon icon-blue">
                 <i class="fa-solid fa-users"></i>
             </div>
             <div class="stat-card-title">Total Users</div>
+            <i class="fa-solid fa-up-right-from-square kpi-open-hint" title="View related data"></i>
         </div>
         <div class="stat-card-num-row">
             <span class="stat-main-number">{{ $stats['total_users'] }}</span>
@@ -512,12 +530,13 @@
     </div>
 
     <!-- 2. Students -->
-    <div class="user-stat-card">
+    <div class="user-stat-card {{ $currentTab === 'students' ? 'active-kpi' : '' }}" role="button" tabindex="0" data-kpi-category="students" onclick="openUsersKpiModal('students')" onkeydown="if(event.key==='Enter') openUsersKpiModal('students')">
         <div class="stat-card-header">
             <div class="stat-card-icon icon-purple">
                 <i class="fa-solid fa-graduation-cap"></i>
             </div>
             <div class="stat-card-title">Students</div>
+            <i class="fa-solid fa-up-right-from-square kpi-open-hint" title="View related data"></i>
         </div>
         <div class="stat-card-num-row">
             <span class="stat-main-number">{{ $stats['students'] }}</span>
@@ -527,12 +546,13 @@
     </div>
 
     <!-- 3. Professionals -->
-    <div class="user-stat-card">
+    <div class="user-stat-card {{ $currentTab === 'professionals' ? 'active-kpi' : '' }}" role="button" tabindex="0" data-kpi-category="professionals" onclick="openUsersKpiModal('professionals')" onkeydown="if(event.key==='Enter') openUsersKpiModal('professionals')">
         <div class="stat-card-header">
             <div class="stat-card-icon icon-orange">
                 <i class="fa-solid fa-briefcase"></i>
             </div>
             <div class="stat-card-title">Professionals</div>
+            <i class="fa-solid fa-up-right-from-square kpi-open-hint" title="View related data"></i>
         </div>
         <div class="stat-card-num-row">
             <span class="stat-main-number">{{ $stats['professionals'] }}</span>
@@ -542,12 +562,13 @@
     </div>
 
     <!-- 4. Institutes -->
-    <div class="user-stat-card">
+    <div class="user-stat-card {{ $currentTab === 'institutes' ? 'active-kpi' : '' }}" role="button" tabindex="0" data-kpi-category="institutes" onclick="openUsersKpiModal('institutes')" onkeydown="if(event.key==='Enter') openUsersKpiModal('institutes')">
         <div class="stat-card-header">
             <div class="stat-card-icon icon-cyan">
                 <i class="fa-solid fa-file-lines"></i>
             </div>
             <div class="stat-card-title">Institutes</div>
+            <i class="fa-solid fa-up-right-from-square kpi-open-hint" title="View related data"></i>
         </div>
         <div class="stat-card-num-row">
             <span class="stat-main-number">{{ $stats['institutes'] }}</span>
@@ -557,12 +578,13 @@
     </div>
 
     <!-- 5. Sellers -->
-    <div class="user-stat-card">
+    <div class="user-stat-card {{ $currentTab === 'sellers' ? 'active-kpi' : '' }}" role="button" tabindex="0" data-kpi-category="sellers" onclick="openUsersKpiModal('sellers')" onkeydown="if(event.key==='Enter') openUsersKpiModal('sellers')">
         <div class="stat-card-header">
             <div class="stat-card-icon icon-green">
                 <i class="fa-solid fa-store"></i>
             </div>
             <div class="stat-card-title">Sellers</div>
+            <i class="fa-solid fa-up-right-from-square kpi-open-hint" title="View related data"></i>
         </div>
         <div class="stat-card-num-row">
             <span class="stat-main-number">{{ $stats['sellers'] }}</span>
@@ -572,12 +594,13 @@
     </div>
 
     <!-- 6. Active Users -->
-    <div class="user-stat-card">
+    <div class="user-stat-card {{ strtolower((string)$selectedStatus) === 'active' ? 'active-kpi' : '' }}" role="button" tabindex="0" data-kpi-category="active" onclick="openUsersKpiModal('active')" onkeydown="if(event.key==='Enter') openUsersKpiModal('active')">
         <div class="stat-card-header">
             <div class="stat-card-icon icon-emerald">
                 <i class="fa-solid fa-user-check"></i>
             </div>
             <div class="stat-card-title">Active Users</div>
+            <i class="fa-solid fa-up-right-from-square kpi-open-hint" title="View related data"></i>
         </div>
         <div class="stat-card-num-row">
             <span class="stat-main-number">{{ $stats['active_users'] }}</span>
@@ -587,12 +610,13 @@
     </div>
 
     <!-- 7. Inactive Users -->
-    <div class="user-stat-card">
+    <div class="user-stat-card {{ $currentTab === 'inactive' ? 'active-kpi' : '' }}" role="button" tabindex="0" data-kpi-category="inactive" onclick="openUsersKpiModal('inactive')" onkeydown="if(event.key==='Enter') openUsersKpiModal('inactive')">
         <div class="stat-card-header">
             <div class="stat-card-icon icon-pink">
                 <i class="fa-solid fa-user-xmark"></i>
             </div>
             <div class="stat-card-title">Inactive Users</div>
+            <i class="fa-solid fa-up-right-from-square kpi-open-hint" title="View related data"></i>
         </div>
         <div class="stat-card-num-row">
             <span class="stat-main-number">{{ $stats['inactive_users'] }}</span>
@@ -1195,6 +1219,81 @@
 
     <script type="application/json" id="usersDataMapJson">@json($usersById ?? [])</script>
     <script type="application/json" id="firstUserJson">@json($firstUser)</script>
+</div>
+
+<!-- ============================================== -->
+<!-- KPI RELATED DATA POPUP MODAL                   -->
+<!-- ============================================== -->
+<div class="modal fade" id="kpiUsersModal" tabindex="-1" aria-labelledby="kpiUsersModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header bg-dark text-white p-3 px-4">
+                <div>
+                    <h5 class="modal-title fw-bold fs-6 mb-0" id="kpiUsersModalLabel">
+                        <i class="fa-solid fa-users me-2 text-info"></i><span id="kpiModalTitle">Users Breakdown</span>
+                    </h5>
+                    <div class="text-white-50 small" id="kpiModalSubtitle">Loading related records...</div>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4 bg-light bg-opacity-50">
+                <!-- Summary Strip + In-Modal Search -->
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 p-3 bg-white rounded-3 border">
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <span class="badge bg-primary-subtle text-primary px-2.5 py-1.5 rounded-pill fw-bold" id="kpiModalTotalBadge">0 Total</span>
+                        <span class="badge bg-success-subtle text-success px-2.5 py-1.5 rounded-pill fw-bold" id="kpiModalMonthBadge">+0 This Month</span>
+                        <div class="d-flex flex-wrap gap-1" id="kpiModalCitiesWrap"></div>
+                    </div>
+                    <div class="input-group input-group-sm" style="max-width: 280px;">
+                        <span class="input-group-text bg-light border-end-0"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
+                        <input type="text" id="kpiModalSearchInput" class="form-control border-start-0" placeholder="Search name, email, city, code..." oninput="debouncedKpiModalSearch()">
+                    </div>
+                </div>
+
+                <!-- Users Data Table -->
+                <div class="bg-white rounded-3 border overflow-hidden">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle small mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Member</th>
+                                    <th>Contact</th>
+                                    <th>Role / Business</th>
+                                    <th>City</th>
+                                    <th>Status</th>
+                                    <th>Joined</th>
+                                    <th class="text-end">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="kpiModalTableBody">
+                                <tr>
+                                    <td colspan="7" class="text-center py-5 text-muted">
+                                        <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+                                        Loading related users...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer bg-white border-top d-flex flex-wrap align-items-center justify-content-between gap-2 px-4 py-3">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="small text-muted" id="kpiModalPageInfo">Showing 0 results</span>
+                    <div class="btn-group btn-group-sm">
+                        <button type="button" class="btn btn-outline-secondary" id="kpiModalPrevBtn" onclick="changeKpiModalPage(-1)" disabled>&larr; Prev</button>
+                        <button type="button" class="btn btn-outline-secondary" id="kpiModalNextBtn" onclick="changeKpiModalPage(1)" disabled>Next &rarr;</button>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <a href="{{ route('admin.users.index') }}" id="kpiModalFilterLink" class="btn btn-sm btn-primary fw-semibold px-3">
+                        <i class="fa-solid fa-filter me-1"></i> Open in Main Table
+                    </a>
+                    <button type="button" class="btn btn-sm btn-light border px-3" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
 </div>
 
 <!-- ============================================== -->
@@ -2252,7 +2351,134 @@
     function escapeHtml(text) {
         if (!text) return '';
         const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
-        return text.replace(/[&<>"']/g, m => map[m]);
+        return String(text).replace(/[&<>"']/g, m => map[m]);
+    }
+
+    let currentKpiCategory = 'all';
+    let currentKpiPage = 1;
+    let kpiSearchTimer = null;
+
+    function openUsersKpiModal(category) {
+        currentKpiCategory = category || 'all';
+        currentKpiPage = 1;
+        const sInput = document.getElementById('kpiModalSearchInput');
+        if (sInput) sInput.value = '';
+
+        const modalEl = document.getElementById('kpiUsersModal');
+        if (modalEl) {
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        }
+        loadKpiModalData();
+    }
+
+    function debouncedKpiModalSearch() {
+        clearTimeout(kpiSearchTimer);
+        kpiSearchTimer = setTimeout(() => {
+            currentKpiPage = 1;
+            loadKpiModalData();
+        }, 280);
+    }
+
+    function changeKpiModalPage(delta) {
+        currentKpiPage = Math.max(1, currentKpiPage + delta);
+        loadKpiModalData();
+    }
+
+    async function loadKpiModalData() {
+        const tbody = document.getElementById('kpiModalTableBody');
+        const searchVal = (document.getElementById('kpiModalSearchInput')?.value || '').trim();
+        if (tbody) {
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center py-5 text-muted"><div class="spinner-border spinner-border-sm text-primary me-2"></div>Loading related users...</td></tr>';
+        }
+
+        try {
+            const url = `{{ route('admin.users.kpi-details') }}?category=${encodeURIComponent(currentKpiCategory)}&page=${currentKpiPage}&search=${encodeURIComponent(searchVal)}`;
+            const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+            const data = await res.json();
+
+            if (!res.ok || !data.success) {
+                throw new Error(data.message || 'Failed to load data');
+            }
+
+            document.getElementById('kpiModalTitle').textContent = data.title || 'Users Breakdown';
+            document.getElementById('kpiModalSubtitle').textContent = data.subtitle || '';
+            document.getElementById('kpiModalTotalBadge').textContent = (data.summary?.total_in_category ?? 0).toLocaleString() + ' Total';
+            document.getElementById('kpiModalMonthBadge').textContent = '+' + (data.summary?.this_month ?? 0).toLocaleString() + ' This Month';
+            document.getElementById('kpiModalFilterLink').href = data.filter_url || '{{ route('admin.users.index') }}';
+
+            const citiesWrap = document.getElementById('kpiModalCitiesWrap');
+            if (citiesWrap) {
+                const cities = data.summary?.top_cities || [];
+                citiesWrap.innerHTML = cities.map(c =>
+                    `<span class="badge bg-light text-dark border rounded-pill px-2 py-1" style="font-size: 0.68rem;">${escapeHtml(c.city)}: ${c.count}</span>`
+                ).join('');
+            }
+
+            const p = data.pagination || {};
+            document.getElementById('kpiModalPageInfo').textContent = p.total > 0
+                ? `Showing ${p.from} to ${p.to} of ${p.total}`
+                : 'Showing 0 results';
+            document.getElementById('kpiModalPrevBtn').disabled = (p.current_page || 1) <= 1;
+            document.getElementById('kpiModalNextBtn').disabled = (p.current_page || 1) >= (p.last_page || 1);
+
+            const users = data.users || [];
+            if (users.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">No matching members found in this category.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = users.map(u => {
+                const badgeClass = u.status === 'Active'
+                    ? 'bg-success-subtle text-success'
+                    : (u.status === 'Pending' ? 'bg-warning-subtle text-warning-emphasis' : 'bg-danger-subtle text-danger');
+                return `
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <img src="${escapeHtml(u.avatar)}" alt="${escapeHtml(u.name)}" class="rounded-circle object-fit-cover flex-shrink-0" style="width: 32px; height: 32px;">
+                                <div>
+                                    <div class="fw-bold text-dark">${escapeHtml(u.name)}</div>
+                                    <div class="text-muted" style="font-size: 0.68rem;">#${escapeHtml(u.code)}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="text-dark">${escapeHtml(u.email)}</div>
+                            <div class="text-muted" style="font-size: 0.7rem;">${escapeHtml(u.phone)}</div>
+                        </td>
+                        <td>
+                            <div class="fw-semibold text-dark">${escapeHtml(u.type)}</div>
+                            ${u.business_name ? `<div class="text-primary" style="font-size: 0.7rem;">${escapeHtml(u.business_name)}</div>` : ''}
+                        </td>
+                        <td class="text-muted">${escapeHtml(u.city)}</td>
+                        <td><span class="badge ${badgeClass} rounded-pill px-2 py-1">${escapeHtml(u.status)}</span></td>
+                        <td class="text-muted">${escapeHtml(u.joined_date)}</td>
+                        <td class="text-end">
+                            <button type="button" class="btn btn-xs btn-outline-primary rounded-2 px-2 py-1 fw-semibold" onclick="inspectUserFromKpiModal(${u.id}, '${escapeHtml(u.inspect_url)}')">
+                                View
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        } catch (err) {
+            if (tbody) {
+                tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-danger">Unable to load category data. Please try again.</td></tr>';
+            }
+        }
+    }
+
+    function inspectUserFromKpiModal(userId, fallbackUrl) {
+        const usersMap = window.usersDataMap || JSON.parse(document.getElementById('usersDataMapJson')?.textContent || '{}');
+        const userObj = usersMap[userId] || usersMap[String(userId)];
+        const modalEl = document.getElementById('kpiUsersModal');
+        if (userObj && typeof inspectUser === 'function') {
+            if (modalEl) bootstrap.Modal.getOrCreateInstance(modalEl).hide();
+            const row = document.querySelector(`.user-table-row[data-user-id="${userId}"]`);
+            inspectUser(userObj, row);
+            return;
+        }
+        window.location.href = fallbackUrl;
     }
 </script>
 @endsection

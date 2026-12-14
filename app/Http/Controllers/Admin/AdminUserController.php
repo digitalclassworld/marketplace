@@ -65,38 +65,9 @@ class AdminUserController extends Controller
         // Base Query with eager loaded seller & businessDetail relationships
         $query = User::with(['seller.businessDetail'])->latest('id');
 
-        // Apply Tab Filter directly in SQL (unless overridden by explicit User Type select)
-        if ($tab === 'students') {
-            $query->where(function ($q) {
-                $q->whereIn('role', ['user', 'student', 'customer'])
-                  ->orWhere('profession', 'like', '%student%');
-            });
-        } elseif ($tab === 'professionals') {
-            $query->where(function ($q) {
-                $q->whereIn('role', ['professional', 'teacher'])
-                  ->orWhere(function ($sub) {
-                      $sub->whereNotNull('profession')
-                          ->where('profession', '!=', '')
-                          ->where('profession', 'not like', '%student%');
-                  });
-            });
-        } elseif ($tab === 'institutes') {
-            $query->whereHas('seller', function ($q) {
-                $q->where('account_type', 'like', '%Institute%')
-                  ->orWhere('account_type', 'like', '%Company%');
-            });
-        } elseif ($tab === 'sellers') {
-            $query->where(function ($q) {
-                $q->where('role', 'seller')
-                  ->orWhereHas('seller');
-            });
-        } elseif ($tab === 'inactive') {
-            $query->where(function ($q) {
-                $q->where('is_blocked', true)
-                  ->orWhereHas('seller', function ($sq) {
-                      $sq->whereIn('seller_status', ['Inactive', 'Suspended', 'inactive', 'suspended']);
-                  });
-            });
+        // Apply Tab Filter directly in SQL using unified KPI/category scope
+        if (in_array($tab, ['students', 'professionals', 'institutes', 'sellers', 'inactive'], true)) {
+            $this->applyKpiCategoryScope($query, $tab);
         }
 
         // Apply Search Filter directly in SQL
@@ -475,36 +446,25 @@ class AdminUserController extends Controller
         $paginatedUsers->setCollection($formattedUsers);
         $firstUser = $formattedUsers->first();
 
-        // Live Real Database KPI Statistics
+        // Live Real Database KPI Statistics (aligned 1:1 with tab & KPI popup queries)
         $totalUsers = User::count();
         $usersThisMonth = User::where('created_at', '>=', now()->startOfMonth())->count();
         $usersGrowth = $totalUsers > 0 ? max(0, round(($usersThisMonth / $totalUsers) * 100)) : 0;
 
-        $studentsCount = User::whereIn('role', ['user', 'student', 'customer'])->count();
+        $studentsCount = (clone $this->applyKpiCategoryScope(User::query(), 'students'))->count();
         $studentsPct = $totalUsers > 0 ? round(($studentsCount / $totalUsers) * 100) : 0;
 
-        $sellersCount = User::where('role', 'seller')->count();
+        $sellersCount = (clone $this->applyKpiCategoryScope(User::query(), 'sellers'))->count();
         $sellersPct = $totalUsers > 0 ? round(($sellersCount / $totalUsers) * 100) : 0;
 
-        $professionalsCount = User::where('role', 'professional')->count();
+        $professionalsCount = (clone $this->applyKpiCategoryScope(User::query(), 'professionals'))->count();
         $professionalsPct = $totalUsers > 0 ? round(($professionalsCount / $totalUsers) * 100) : 0;
 
-        $institutesCount = 0;
-        if (Schema::hasTable('sellers')) {
-            $institutesCount = Seller::where(function ($q) {
-                $q->where('account_type', 'like', '%Institute%')
-                  ->orWhere('account_type', 'like', '%Company%');
-            })->count();
-        }
+        $institutesCount = (clone $this->applyKpiCategoryScope(User::query(), 'institutes'))->count();
         $institutesPct = $totalUsers > 0 ? round(($institutesCount / $totalUsers) * 100) : 0;
 
-        $inactiveCount = User::where('is_blocked', true)->count();
-        if (Schema::hasTable('sellers')) {
-            $inactiveCount += Seller::whereIn('seller_status', ['Inactive', 'Suspended', 'inactive', 'suspended'])
-                ->whereHas('user', fn($q) => $q->where('is_blocked', false)->orWhereNull('is_blocked'))
-                ->count();
-        }
-        $activeCount = max(0, $totalUsers - $inactiveCount);
+        $inactiveCount = (clone $this->applyKpiCategoryScope(User::query(), 'inactive'))->count();
+        $activeCount = (clone $this->applyKpiCategoryScope(User::query(), 'active'))->count();
         $activePct = $totalUsers > 0 ? round(($activeCount / $totalUsers) * 100) : 0;
         $inactivePct = $totalUsers > 0 ? round(($inactiveCount / $totalUsers) * 100) : 0;
 
@@ -935,5 +895,184 @@ class AdminUserController extends Controller
         };
 
         return response()->stream($callback, 200, $headers);
+    }
+
+    /**
+     * Return KPI-related users breakdown & paginated rows for KPI popup modal.
+     */
+    public function kpiDetails(Request $request): JsonResponse
+    {
+        $allowedCategories = ['all', 'students', 'professionals', 'institutes', 'sellers', 'active', 'inactive'];
+        $category = in_array($request->query('category'), $allowedCategories, true)
+            ? $request->query('category')
+            : 'all';
+        $search = trim((string) $request->query('search', ''));
+        $perPage = 12;
+
+        $metaMap = [
+            'all'           => ['title' => 'Total Users', 'subtitle' => 'All registered marketplace members', 'filter_url' => route('admin.users.index', ['tab' => 'all'])],
+            'students'      => ['title' => 'Students & Learners', 'subtitle' => 'Members with student/customer roles or profiles', 'filter_url' => route('admin.users.index', ['tab' => 'students'])],
+            'professionals' => ['title' => 'Professionals & Educators', 'subtitle' => 'Working professionals, teachers & consultants', 'filter_url' => route('admin.users.index', ['tab' => 'professionals'])],
+            'institutes'    => ['title' => 'Coaching Institutes & Companies', 'subtitle' => 'Verified institute & company seller accounts', 'filter_url' => route('admin.users.index', ['tab' => 'institutes'])],
+            'sellers'       => ['title' => 'Registered Sellers', 'subtitle' => 'All sellers publishing courses, services, products or listings', 'filter_url' => route('admin.users.index', ['tab' => 'sellers'])],
+            'active'        => ['title' => 'Active Users', 'subtitle' => 'Active unblocked accounts in good standing', 'filter_url' => route('admin.users.index', ['tab' => 'all', 'status' => 'Active'])],
+            'inactive'      => ['title' => 'Inactive / Blocked Users', 'subtitle' => 'Blocked members or inactive/suspended sellers', 'filter_url' => route('admin.users.index', ['tab' => 'inactive'])],
+        ];
+        $meta = $metaMap[$category];
+
+        $baseQuery = User::with(['seller.businessDetail'])->latest('id');
+        $this->applyKpiCategoryScope($baseQuery, $category);
+
+        $totalInCategory = (clone $baseQuery)->count();
+        $thisMonthCount = (clone $baseQuery)->where('created_at', '>=', now()->startOfMonth())->count();
+        $topCities = (clone $baseQuery)
+            ->whereNotNull('city')
+            ->where('city', '!=', '')
+            ->select('city', DB::raw('COUNT(*) as total'))
+            ->groupBy('city')
+            ->orderByDesc('total')
+            ->limit(4)
+            ->get()
+            ->map(fn ($r) => ['city' => $r->city, 'count' => (int) $r->total])
+            ->values();
+
+        if ($search !== '') {
+            $baseQuery->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('email', 'like', "%{$search}%")
+                  ->orWhere('phone', 'like', "%{$search}%")
+                  ->orWhere('city', 'like', "%{$search}%")
+                  ->orWhere('profession', 'like', "%{$search}%");
+
+                if (is_numeric($search)) {
+                    $q->orWhere('id', (int) $search);
+                }
+
+                if (Schema::hasTable('sellers')) {
+                    $q->orWhereHas('seller', fn ($sq) => $sq->where('seller_code', 'like', "%{$search}%"))
+                      ->orWhereHas('seller.businessDetail', fn ($bq) => $bq->where('business_name', 'like', "%{$search}%"));
+                }
+            });
+        }
+
+        $paginated = $baseQuery->paginate($perPage);
+
+        $users = $paginated->getCollection()->map(function ($u) {
+            $sellerObj = $u->seller;
+            $statusStr = 'Active';
+            if (!empty($u->is_blocked)) {
+                $statusStr = 'Blocked';
+            } elseif ($sellerObj && in_array($sellerObj->seller_status, ['Inactive', 'Suspended', 'inactive', 'suspended'])) {
+                $statusStr = 'Inactive';
+            } elseif ($sellerObj && in_array($sellerObj->seller_status, [Seller::STATUS_PENDING_APPROVAL, 'Pending', 'pending'])) {
+                $statusStr = 'Pending';
+            }
+
+            $city = $u->city ?: ($sellerObj?->businessDetail?->city ?: 'Ahmedabad');
+            $state = $u->state ?: ($sellerObj?->businessDetail?->state ?: 'Gujarat');
+            $type = $sellerObj
+                ? ($sellerObj->account_type ?: 'Seller')
+                : ($u->profession ?: (in_array(strtolower((string) $u->role), ['user', 'student', 'customer']) ? 'Student / Learner' : ucfirst((string) $u->role)));
+
+            return [
+                'id'            => $u->id,
+                'code'          => $sellerObj?->seller_code ?: ('UDC' . str_pad((string) $u->id, 5, '0', STR_PAD_LEFT)),
+                'name'          => $u->name,
+                'email'         => $u->email,
+                'phone'         => $u->phone ?: 'N/A',
+                'type'          => $type,
+                'business_name' => $sellerObj?->businessDetail?->business_name,
+                'city'          => $city,
+                'state'         => $state,
+                'status'        => $statusStr,
+                'joined_date'   => $u->created_at ? $u->created_at->format('d M Y') : '-',
+                'joined_ago'    => $u->created_at ? $u->created_at->diffForHumans() : '',
+                'avatar'        => $u->avatar_url ?: ('https://ui-avatars.com/api/?name=' . urlencode($u->name) . '&background=0066ff&color=fff'),
+                'inspect_url'   => route('admin.users.index', ['search' => $u->email ?: $u->id]),
+            ];
+        })->values();
+
+        return response()->json([
+            'success'    => true,
+            'category'   => $category,
+            'title'      => $meta['title'],
+            'subtitle'   => $meta['subtitle'],
+            'filter_url' => $meta['filter_url'],
+            'summary'    => [
+                'total_in_category' => $totalInCategory,
+                'this_month'        => $thisMonthCount,
+                'top_cities'        => $topCities,
+            ],
+            'pagination' => [
+                'current_page' => $paginated->currentPage(),
+                'last_page'    => $paginated->lastPage(),
+                'per_page'     => $paginated->perPage(),
+                'total'        => $paginated->total(),
+                'from'         => $paginated->firstItem() ?? 0,
+                'to'           => $paginated->lastItem() ?? 0,
+            ],
+            'users' => $users,
+        ]);
+    }
+
+    /**
+     * Apply unified SQL scope for KPI cards, filter tabs, and KPI details popup.
+     */
+    private function applyKpiCategoryScope($query, string $category)
+    {
+        if ($category === 'students') {
+            $query->where(function ($q) {
+                $q->whereIn('role', ['user', 'student', 'customer'])
+                  ->orWhere('profession', 'like', '%student%');
+            });
+        } elseif ($category === 'professionals') {
+            $query->where(function ($q) {
+                $q->whereIn('role', ['professional', 'teacher'])
+                  ->orWhere(function ($sub) {
+                      $sub->whereNotNull('profession')
+                          ->where('profession', '!=', '')
+                          ->where('profession', 'not like', '%student%');
+                  });
+            });
+        } elseif ($category === 'institutes') {
+            if (Schema::hasTable('sellers')) {
+                $query->whereHas('seller', function ($q) {
+                    $q->where('account_type', 'like', '%Institute%')
+                      ->orWhere('account_type', 'like', '%Company%');
+                });
+            } else {
+                $query->whereRaw('1 = 0');
+            }
+        } elseif ($category === 'sellers') {
+            $query->where(function ($q) {
+                $q->where('role', 'seller');
+                if (Schema::hasTable('sellers')) {
+                    $q->orWhereHas('seller');
+                }
+            });
+        } elseif ($category === 'inactive') {
+            $query->where(function ($q) {
+                $q->where('is_blocked', true);
+                if (Schema::hasTable('sellers')) {
+                    $q->orWhereHas('seller', function ($sq) {
+                        $sq->whereIn('seller_status', ['Inactive', 'Suspended', 'inactive', 'suspended']);
+                    });
+                }
+            });
+        } elseif ($category === 'active') {
+            $query->where(function ($q) {
+                $q->where('is_blocked', false)->orWhereNull('is_blocked');
+            });
+            if (Schema::hasTable('sellers')) {
+                $query->where(function ($q) {
+                    $q->whereDoesntHave('seller')
+                      ->orWhereHas('seller', function ($sq) {
+                          $sq->whereNotIn('seller_status', ['Inactive', 'Suspended', 'inactive', 'suspended', 'Pending', Seller::STATUS_PENDING_APPROVAL]);
+                      });
+                });
+            }
+        }
+
+        return $query;
     }
 }
