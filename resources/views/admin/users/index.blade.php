@@ -2392,8 +2392,11 @@
         }
 
         try {
-            const url = `{{ route('admin.users.kpi-details') }}?category=${encodeURIComponent(currentKpiCategory)}&page=${currentKpiPage}&search=${encodeURIComponent(searchVal)}`;
-            const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+            const url = `{{ route('admin.users.kpi-details', [], false) }}?category=${encodeURIComponent(currentKpiCategory)}&page=${currentKpiPage}&search=${encodeURIComponent(searchVal)}`;
+            const res = await fetch(url, {
+                credentials: 'same-origin',
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+            });
             const data = await res.json();
 
             if (!res.ok || !data.success) {

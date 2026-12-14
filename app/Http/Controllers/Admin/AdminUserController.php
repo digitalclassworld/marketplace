@@ -920,21 +920,29 @@ class AdminUserController extends Controller
         ];
         $meta = $metaMap[$category];
 
+        $summaryQuery = $this->applyKpiCategoryScope(User::query(), $category);
+
+        $totalInCategory = (clone $summaryQuery)->count();
+        $thisMonthCount = (clone $summaryQuery)->where('created_at', '>=', now()->startOfMonth())->count();
+        $topCities = collect();
+        try {
+            $topCities = (clone $summaryQuery)
+                ->reorder()
+                ->whereNotNull('city')
+                ->where('city', '!=', '')
+                ->select('city', DB::raw('COUNT(*) as total'))
+                ->groupBy('city')
+                ->orderByRaw('COUNT(*) DESC')
+                ->limit(4)
+                ->get()
+                ->map(fn ($r) => ['city' => $r->city, 'count' => (int) $r->total])
+                ->values();
+        } catch (\Throwable $e) {
+            $topCities = collect();
+        }
+
         $baseQuery = User::with(['seller.businessDetail'])->latest('id');
         $this->applyKpiCategoryScope($baseQuery, $category);
-
-        $totalInCategory = (clone $baseQuery)->count();
-        $thisMonthCount = (clone $baseQuery)->where('created_at', '>=', now()->startOfMonth())->count();
-        $topCities = (clone $baseQuery)
-            ->whereNotNull('city')
-            ->where('city', '!=', '')
-            ->select('city', DB::raw('COUNT(*) as total'))
-            ->groupBy('city')
-            ->orderByDesc('total')
-            ->limit(4)
-            ->get()
-            ->map(fn ($r) => ['city' => $r->city, 'count' => (int) $r->total])
-            ->values();
 
         if ($search !== '') {
             $baseQuery->where(function ($q) use ($search) {
