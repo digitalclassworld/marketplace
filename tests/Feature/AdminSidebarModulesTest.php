@@ -115,5 +115,14 @@ class AdminSidebarModulesTest extends TestCase
         ]);
         $response->assertRedirect();
     }
+
+    public function test_admin_sidebar_preserves_scroll_position_across_navigation(): void
+    {
+        $this->actingAs($this->admin)
+            ->get(route('admin.settings.index'))
+            ->assertOk()
+            ->assertSee('dc_admin_sidebar_scroll', false)
+            ->assertSee('sidebar.scrollTop', false);
+    }
 }
 

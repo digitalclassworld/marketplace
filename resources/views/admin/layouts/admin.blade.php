@@ -658,6 +658,39 @@
             </ul>
         </div>
     </aside>
+    <script>
+        (function () {
+            var sidebar = document.getElementById('adminSidebar');
+            if (!sidebar) return;
+
+            var STORAGE_KEY = 'dc_admin_sidebar_scroll';
+            try {
+                var saved = parseInt(sessionStorage.getItem(STORAGE_KEY) || '', 10);
+                if (!isNaN(saved) && saved >= 0) {
+                    sidebar.scrollTop = saved;
+                }
+
+                var activeLink = sidebar.querySelector('.admin-nav-link.active');
+                if (activeLink) {
+                    var linkTop = activeLink.offsetTop;
+                    var linkBottom = linkTop + activeLink.offsetHeight;
+                    if (linkTop < sidebar.scrollTop || linkBottom > sidebar.scrollTop + sidebar.clientHeight) {
+                        sidebar.scrollTop = Math.max(0, linkTop - Math.floor(sidebar.clientHeight / 2) + Math.floor(activeLink.offsetHeight / 2));
+                    }
+                }
+
+                sidebar.addEventListener('click', function (e) {
+                    if (e.target && e.target.closest('a.admin-nav-link, button.admin-nav-link')) {
+                        sessionStorage.setItem(STORAGE_KEY, String(sidebar.scrollTop));
+                    }
+                });
+
+                sidebar.addEventListener('scroll', function () {
+                    sessionStorage.setItem(STORAGE_KEY, String(sidebar.scrollTop));
+                }, { passive: true });
+            } catch (err) {}
+        })();
+    </script>
 
     <!-- ================= MAIN CONTENT WRAPPER ================= -->
     <div class="admin-main-wrapper">
