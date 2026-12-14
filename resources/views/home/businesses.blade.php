@@ -1,8 +1,18 @@
 @extends('layouts.app')
 
-@section('title', (!empty($selectedCategory) && $selectedCategory !== 'All Businesses' ? $selectedCategory : 'Trusted Coaching Institutes, Training Centers & Local Businesses') . (!empty($selectedCity) && !in_array($selectedCity, ['All Locations', 'all']) ? ' in ' . $selectedCity : ' Near You') . ' - Digital Class')
-@section('meta_description', 'Discover verified ' . (!empty($selectedCategory) && $selectedCategory !== 'All Businesses' ? strtolower($selectedCategory) . ', ' : '') . 'coaching institutes, computer classes, schools, gyms, repair centers & local businesses' . (!empty($selectedCity) && !in_array($selectedCity, ['All Locations', 'all']) ? ' in ' . $selectedCity : ' across India') . '. Compare fees, courses, reviews & direct contact on Digital Class.')
-@section('meta_keywords', 'local business directory India, coaching institutes near me, computer classes, training institutes, schools, fitness centers, verified businesses' . (!empty($selectedCity) && !in_array($selectedCity, ['All Locations', 'all']) ? ', businesses in ' . $selectedCity . ', coaching in ' . $selectedCity : '') . (!empty($selectedCategory) && $selectedCategory !== 'All Businesses' ? ', ' . $selectedCategory : '') . ', Digital Class directory')
+@php
+    $hasCatFilter = !empty($selectedCategory) && !in_array(strtolower((string)$selectedCategory), ['all businesses', 'all'], true);
+    $catSeo = $hasCatFilter
+        ? \App\Services\SeoMetaResolver::forCategory('Businesses', 'businesses', (string)$selectedCategory, ['city' => $selectedCity ?? null, 'total_count' => method_exists($businesses, 'total') ? $businesses->total() : $businesses->count()])
+        : null;
+@endphp
+
+@section('title', $catSeo ? $catSeo['title'] : ((!empty($selectedCategory) && $selectedCategory !== 'All Businesses' ? $selectedCategory : 'Trusted Coaching Institutes, Training Centers & Local Businesses') . (!empty($selectedCity) && !in_array($selectedCity, ['All Locations', 'all']) ? ' in ' . $selectedCity : ' Near You') . ' - Digital Class'))
+@section('meta_description', $catSeo ? $catSeo['description'] : ('Discover verified ' . (!empty($selectedCategory) && $selectedCategory !== 'All Businesses' ? strtolower($selectedCategory) . ', ' : '') . 'coaching institutes, computer classes, schools, gyms, repair centers & local businesses' . (!empty($selectedCity) && !in_array($selectedCity, ['All Locations', 'all']) ? ' in ' . $selectedCity : ' across India') . '. Compare fees, courses, reviews & direct contact on Digital Class.'))
+@section('meta_keywords', $catSeo ? $catSeo['keywords'] : ('local business directory India, coaching institutes near me, computer classes, training institutes, schools, fitness centers, verified businesses' . (!empty($selectedCity) && !in_array($selectedCity, ['All Locations', 'all']) ? ', businesses in ' . $selectedCity . ', coaching in ' . $selectedCity : '') . (!empty($selectedCategory) && $selectedCategory !== 'All Businesses' ? ', ' . $selectedCategory : '') . ', Digital Class directory'))
+@if($catSeo)
+@section('canonical_url', $catSeo['canonical'])
+@endif
 
 @section('styles')
 <style>

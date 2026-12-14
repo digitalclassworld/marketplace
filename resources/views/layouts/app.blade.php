@@ -1,32 +1,39 @@
+@php
+    $globalSeo = \App\Services\SeoMetaResolver::globalDefaults();
+@endphp
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Digital Class — India\'s #1 Educational Marketplace, Courses, Coaching Institutes & Services')</title>
-    <meta name="description" content="@yield('meta_description', 'Digital Class (Digital Class Educational World) is India\'s #1 educational marketplace & local directory. Join 1,000+ certified online courses, compare 50,000+ coaching institutes & computer classes near you, hire verified agencies, and shop study tech.')">
-    <meta name="keywords" content="@yield('meta_keywords', 'Digital Class, Digital Class Educational World, online courses India, best coaching institutes near me, computer classes, digital marketing course, python course, web development, tally prime, spoken english, freelance services India, educational laptops, local business directory India')">
+    <title>@yield('title', $globalSeo['site_title'])</title>
+    <meta name="description" content="@yield('meta_description', $globalSeo['meta_description'])">
+    <meta name="keywords" content="@yield('meta_keywords', $globalSeo['default_keywords'])">
     <meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
     <meta name="googlebot" content="noindex, nofollow, noarchive, nosnippet">
     <meta name="bingbot" content="noindex, nofollow, noarchive, nosnippet">
     <link rel="canonical" href="@yield('canonical_url', url()->current())">
 
+    @if($globalSeo['enable_open_graph'])
     <!-- Open Graph / Facebook / WhatsApp -->
     <meta property="og:site_name" content="Digital Class">
     <meta property="og:type" content="@yield('og_type', 'website')">
-    <meta property="og:title" content="@yield('og_title', View::yieldContent('title', 'Digital Class — India\'s #1 Educational Marketplace & Coaching Directory'))">
-    <meta property="og:description" content="@yield('og_description', View::yieldContent('meta_description', 'Learn certified online courses, discover verified coaching institutes near you, hire top service agencies, and shop study laptops on Digital Class India.'))">
+    <meta property="og:title" content="@yield('og_title', View::yieldContent('title', $globalSeo['site_title']))">
+    <meta property="og:description" content="@yield('og_description', View::yieldContent('meta_description', $globalSeo['meta_description']))">
     <meta property="og:url" content="@yield('canonical_url', url()->current())">
-    <meta property="og:image" content="@yield('og_image', asset('images/digital-class-banner.jpg'))">
+    <meta property="og:image" content="@yield('og_image', $globalSeo['social_image_url'])">
     <meta property="og:locale" content="en_IN">
+    @endif
 
+    @if($globalSeo['enable_twitter_card'])
     <!-- Twitter Card -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:site" content="@DigitalClassWorld">
-    <meta name="twitter:title" content="@yield('og_title', View::yieldContent('title', 'Digital Class — India\'s #1 Educational Marketplace'))">
-    <meta name="twitter:description" content="@yield('og_description', View::yieldContent('meta_description', 'Explore verified coaching institutes, certified online courses, freelance services, and educational products on Digital Class India.'))">
-    <meta name="twitter:image" content="@yield('og_image', asset('images/digital-class-banner.jpg'))">
+    <meta name="twitter:title" content="@yield('og_title', View::yieldContent('title', $globalSeo['site_title']))">
+    <meta name="twitter:description" content="@yield('og_description', View::yieldContent('meta_description', $globalSeo['meta_description']))">
+    <meta name="twitter:image" content="@yield('og_image', $globalSeo['social_image_url'])">
+    @endif
 
     <!-- Geo Metadata for India -->
     <meta name="geo.region" content="IN-GJ">
@@ -34,20 +41,21 @@
     <meta name="geo.position" content="23.0225;72.5714">
     <meta name="ICBM" content="23.0225, 72.5714">
 
+    @if($globalSeo['enable_json_ld'])
     <!-- Global Organization & WebSite JSON-LD Schema -->
     <script type="application/ld+json">
     {!! json_encode([
-      '@context' => 'https://schema.org',
-      '@graph' => [
+      '@' . 'context' => 'https://schema.org',
+      '@' . 'graph' => [
         [
-          '@type' => 'Organization',
-          '@id' => url('/') . '/#organization',
+          '@' . 'type' => 'Organization',
+          '@' . 'id' => url('/') . '/#organization',
           'name' => 'Digital Class',
           'url' => url('/'),
           'telephone' => '+919173860404',
           'email' => 'support@digitalclassworldin.com',
           'logo' => [
-            '@type' => 'ImageObject',
+            '@' . 'type' => 'ImageObject',
             'url' => asset('images/logo.png'),
             'caption' => 'Digital Class Logo'
           ],
@@ -59,12 +67,12 @@
           ]
         ],
         [
-          '@type' => 'WebSite',
-          '@id' => url('/') . '/#website',
+          '@' . 'type' => 'WebSite',
+          '@' . 'id' => url('/') . '/#website',
           'url' => url('/'),
           'name' => 'Digital Class',
           'publisher' => [
-            '@id' => url('/') . '/#organization'
+            '@' . 'id' => url('/') . '/#organization'
           ],
           'potentialAction' => [
             '@type' => 'SearchAction',
@@ -75,6 +83,7 @@
       ]
     ], JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) !!}
     </script>
+    @endif
     @stack('schema')
 
     <!-- Favicon -->

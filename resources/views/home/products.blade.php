@@ -1,8 +1,18 @@
 @extends('layouts.app')
 
-@section('title', 'Shop Laptops, Educational Software, Study Materials & Institute Tech | Digital Class Products')
-@section('meta_description', 'Buy genuine student & business laptops, educational software licenses, study books, smart classroom projectors, printers & institute equipment at best prices in India with GST invoice on Digital Class.')
-@section('meta_keywords', 'student laptops India, educational software licenses, study materials books, classroom projector printer, coding books, coaching institute hardware, bulk order school supplies, buy electronics online India, Digital Class products')
+@php
+    $hasCatFilter = !empty($selectedCategory) && !in_array(strtolower((string)$selectedCategory), ['all products', 'all'], true);
+    $catSeo = $hasCatFilter
+        ? \App\Services\SeoMetaResolver::forCategory('Products', 'products', (string)$selectedCategory, ['total_count' => method_exists($products, 'total') ? $products->total() : $products->count()])
+        : null;
+@endphp
+
+@section('title', $catSeo ? $catSeo['title'] : 'Shop Laptops, Educational Software, Study Materials & Institute Tech | Digital Class Products')
+@section('meta_description', $catSeo ? $catSeo['description'] : 'Buy genuine student & business laptops, educational software licenses, study books, smart classroom projectors, printers & institute equipment at best prices in India with GST invoice on Digital Class.')
+@section('meta_keywords', $catSeo ? $catSeo['keywords'] : 'student laptops India, educational software licenses, study materials books, classroom projector printer, coding books, coaching institute hardware, bulk order school supplies, buy electronics online India, Digital Class products')
+@if($catSeo)
+@section('canonical_url', $catSeo['canonical'])
+@endif
 
 @section('styles')
 <style>

@@ -2739,13 +2739,16 @@ class HomeController extends Controller
             $xml .= "  </url>\n";
         }
 
+        $seoSettings = \App\Models\SeoSetting::current();
+
         // Active Courses
         try {
-            $courses = Course::where('status', 'approved')->select('slug', 'updated_at')->take(1000)->get();
+            $courses = Course::whereIn('status', ['approved', 'active', 'published'])->select('slug', 'updated_at')->take(1000)->get();
             foreach ($courses as $c) {
                 if ($c->slug) {
+                    $path = \App\Services\SeoMetaResolver::renderTemplate((string) $seoSettings->course_url_template, ['{course_slug}' => $c->slug], '/course/' . $c->slug);
                     $xml .= "  <url>\n";
-                    $xml .= "    <loc>" . htmlspecialchars($baseUrl . '/course/' . $c->slug) . "</loc>\n";
+                    $xml .= "    <loc>" . htmlspecialchars($baseUrl . '/' . ltrim($path, '/')) . "</loc>\n";
                     $xml .= "    <lastmod>" . ($c->updated_at ? $c->updated_at->format('Y-m-d') : date('Y-m-d')) . "</lastmod>\n";
                     $xml .= "    <changefreq>weekly</changefreq>\n";
                     $xml .= "    <priority>0.8</priority>\n";
@@ -2754,13 +2757,55 @@ class HomeController extends Controller
             }
         } catch (\Throwable $e) {}
 
+        // Active Services
+        try {
+            if (Schema::hasTable('services')) {
+                $services = \App\Models\Service::whereIn('status', ['approved', 'active', 'published'])->select('slug', 'updated_at')->take(1000)->get();
+                foreach ($services as $s) {
+                    if ($s->slug) {
+                        $path = \App\Services\SeoMetaResolver::renderTemplate((string) $seoSettings->service_url_template, ['{service_slug}' => $s->slug], '/service/' . $s->slug);
+                        $xml .= "  <url>\n";
+                        $xml .= "    <loc>" . htmlspecialchars($baseUrl . '/' . ltrim($path, '/')) . "</loc>\n";
+                        $xml .= "    <lastmod>" . ($s->updated_at ? $s->updated_at->format('Y-m-d') : date('Y-m-d')) . "</lastmod>\n";
+                        $xml .= "    <changefreq>weekly</changefreq>\n";
+                        $xml .= "    <priority>0.8</priority>\n";
+                        $xml .= "  </url>\n";
+                    }
+                }
+            }
+        } catch (\Throwable $e) {}
+
+        // Active Products
+        try {
+            if (Schema::hasTable('products')) {
+                $products = \App\Models\Product::whereIn('status', ['approved', 'active', 'published'])->select('slug', 'updated_at')->take(1000)->get();
+                foreach ($products as $p) {
+                    if ($p->slug) {
+                        $path = \App\Services\SeoMetaResolver::renderTemplate((string) $seoSettings->product_url_template, ['{product_slug}' => $p->slug], '/product/' . $p->slug);
+                        $xml .= "  <url>\n";
+                        $xml .= "    <loc>" . htmlspecialchars($baseUrl . '/' . ltrim($path, '/')) . "</loc>\n";
+                        $xml .= "    <lastmod>" . ($p->updated_at ? $p->updated_at->format('Y-m-d') : date('Y-m-d')) . "</lastmod>\n";
+                        $xml .= "    <changefreq>weekly</changefreq>\n";
+                        $xml .= "    <priority>0.8</priority>\n";
+                        $xml .= "  </url>\n";
+                    }
+                }
+            }
+        } catch (\Throwable $e) {}
+
         // Active Business Listings (Top 2000)
         try {
-            $listings = BusinessListing::whereIn('status', ['approved', 'active', 'published'])->select('slug', 'updated_at')->take(2000)->get();
+            $listings = BusinessListing::whereIn('status', ['approved', 'active', 'published'])->select('slug', 'business_name', 'updated_at')->take(2000)->get();
             foreach ($listings as $l) {
-                if ($l->slug) {
+                $cleanSlug = $l->clean_slug ?? $l->slug;
+                if ($cleanSlug) {
+                    $path = \App\Services\SeoMetaResolver::renderTemplate(
+                        (string) $seoSettings->business_url_template,
+                        ['{category_slug}' => $l->category_slug ?? 'coaching', '{business_slug}' => $cleanSlug],
+                        '/business-listing/coaching/' . $cleanSlug
+                    );
                     $xml .= "  <url>\n";
-                    $xml .= "    <loc>" . htmlspecialchars($baseUrl . '/business/' . $l->slug) . "</loc>\n";
+                    $xml .= "    <loc>" . htmlspecialchars($baseUrl . '/' . ltrim($path, '/')) . "</loc>\n";
                     $xml .= "    <lastmod>" . ($l->updated_at ? $l->updated_at->format('Y-m-d') : date('Y-m-d')) . "</lastmod>\n";
                     $xml .= "    <changefreq>weekly</changefreq>\n";
                     $xml .= "    <priority>0.7</priority>\n";
@@ -3017,6 +3062,7 @@ class HomeController extends Controller
             'institute_name' => $bName,
             'institute_url' => $instUrl,
             'instructor_url' => $instUrl ? ($instUrl . (str_contains($instUrl, '?') ? '&' : '?') . 'view=instructor') : null,
+
             'institute_address' => $bAddress,
             'institute_phone' => $bPhone,
             'institute_city' => $bCity,

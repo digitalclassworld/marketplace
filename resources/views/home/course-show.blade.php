@@ -1,59 +1,50 @@
 @extends('layouts.app')
 
-@section('title', ($course->title ?? 'Digital Marketing Complete Course 2026') . ' — Fees, Syllabus & Online Training | Digital Class')
-@section('meta_description', \Illuminate\Support\Str::limit(strip_tags($course->meta_description ?? ($course->short_description ?: 'Join ' . $course->title . ' on Digital Class. Practical step-by-step curriculum, live projects, expert mentorship, batch details & instant enrollment in India.')), 160))
-@section('meta_keywords', $course->meta_keywords ?? ($course->title . ', ' . ($course->category ?? 'Online Course') . ', ' . ($course->title . ' fees syllabus') . ', best online training India, practical classes, Digital Class'))
-@section('og_image', $course->thumbnail)
+@php
+    $courseSeo = \App\Services\SeoMetaResolver::forCourse($course);
+@endphp
+
+@section('title', $courseSeo['title'])
+@section('meta_description', $courseSeo['description'])
+@section('meta_keywords', $courseSeo['keywords'])
+@section('canonical_url', $courseSeo['canonical'])
+@section('og_title', $courseSeo['og_title'])
+@section('og_description', $courseSeo['og_description'])
+@section('og_image', $courseSeo['og_image'])
 @section('og_type', 'article')
 
 @section('styles')
-<!-- SEO Meta Tags -->
-<meta name="description" content="{{ \Illuminate\Support\Str::limit(strip_tags($course->meta_description ?? ($course->short_description ?: 'Join ' . $course->title . ' on Digital Class. Practical curriculum, real projects, expert mentorship & instant access.')), 160) }}">
-<meta name="keywords" content="{{ $course->meta_keywords ?? ($course->title . ', ' . ($course->category ?? 'Course') . ', syllabus, online course India, practical training, Digital Class') }}">
-<link rel="canonical" href="{{ url()->current() }}">
-
-<!-- Open Graph SEO -->
-<meta property="og:title" content="{{ $course->title }} — Online Course & Syllabus | Digital Class">
-<meta property="og:description" content="{{ \Illuminate\Support\Str::limit(strip_tags($course->short_description ?: 'Master ' . $course->title . ' with step-by-step practical training, projects, and expert instructor guidance on Digital Class.'), 160) }}">
-<meta property="og:image" content="{{ $course->thumbnail }}">
-<meta property="og:url" content="{{ url()->current() }}">
-<meta property="og:type" content="article">
-
-<!-- Twitter Card SEO -->
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="{{ $course->title }} - Digital Class">
-<meta name="twitter:description" content="{{ $course->short_description ?: 'Learn practical skills and get certified.' }}">
-<meta name="twitter:image" content="{{ $course->thumbnail }}">
-
+@if($courseSeo['enable_json_ld'])
 <!-- Google Schema.org Structured Data for Rich Snippets -->
 <script type="application/ld+json">
 {!! json_encode([
-    '@context' => 'https://schema.org',
-    '@type' => 'Course',
+    '@' . 'context' => 'https://schema.org',
+    '@' . 'type' => 'Course',
     'name' => $course->title,
     'description' => $course->short_description ?: $course->description,
     'provider' => [
-        '@type' => 'Organization',
+        '@' . 'type' => 'Organization',
         'name' => 'Digital Class - Educational World',
         'sameAs' => url('/'),
     ],
     'instructor' => [
-        '@type' => 'Person',
+        '@' . 'type' => 'Person',
         'name' => $course->instructor_name,
     ],
     'offers' => [
-        '@type' => 'Offer',
+        '@' . 'type' => 'Offer',
         'price' => (string)($course->discount_price > 0 ? $course->discount_price : $course->price),
         'priceCurrency' => 'INR',
         'availability' => 'https://schema.org/InStock',
     ],
     'aggregateRating' => [
-        '@type' => 'AggregateRating',
+        '@' . 'type' => 'AggregateRating',
         'ratingValue' => '4.8',
         'reviewCount' => '1250',
     ],
 ], JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) !!}
 </script>
+@endif
 
 <style>
     /* Udemy-Style Sticky Scroll Top Header */

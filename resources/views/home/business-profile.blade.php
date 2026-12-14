@@ -1,11 +1,36 @@
 @extends('layouts.app')
 
-@section('title', ($business->business_name ?? 'Institute') . (!empty($business->city) ? ' in ' . $business->city : '') . ' - Courses, Fees, Reviews & Admission | Digital Class')
+@php
+    $businessSeo = \App\Services\SeoMetaResolver::forBusiness($business);
+@endphp
 
-@section('meta_description', Str::limit(strip_tags($business->description ?: ($business->business_name . ' — verified ' . ($business->category ?? 'coaching institute') . (!empty($business->city) ? ' in ' . $business->city : '') . '. Check courses offered, fee structure, student reviews, address, and direct admission inquiry on Digital Class.')), 160))
-@section('meta_keywords', ($business->business_name ?? 'Institute') . ', ' . ($business->category ?? 'Coaching Institute') . (!empty($business->city) ? ', coaching in ' . $business->city . ', ' . ($business->business_name ?? '') . ' ' . $business->city : '') . ', fees, courses, contact number, reviews, Digital Class')
+@section('title', $businessSeo['title'])
+@section('meta_description', $businessSeo['description'])
+@section('meta_keywords', $businessSeo['keywords'])
+@section('canonical_url', $businessSeo['canonical'])
+@section('og_title', $businessSeo['og_title'])
+@section('og_description', $businessSeo['og_description'])
+@section('og_image', $businessSeo['og_image'])
+@section('og_type', $businessSeo['og_type'])
 
 @section('styles')
+@if($businessSeo['enable_json_ld'])
+<script type="application/ld+json">
+{!! json_encode([
+    '@' . 'context' => 'https://schema.org',
+    '@' . 'type' => 'EducationalOrganization',
+    'name' => $business->business_name ?? 'Verified Institute',
+    'description' => $businessSeo['description'],
+    'url' => $businessSeo['canonical'],
+    'address' => [
+        '@' . 'type' => 'PostalAddress',
+        'addressLocality' => $business->city ?? '',
+        'addressRegion' => $business->state ?? '',
+        'addressCountry' => 'IN',
+    ],
+], JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) !!}
+</script>
+@endif
 <style>
     /* Legacy-matched authentic institute profile styling */
     .institute-profile-wrapper {

@@ -1,8 +1,18 @@
 @extends('layouts.app')
 
-@section('title', 'Hire Verified IT, Web Design, Marketing & Business Services in India | Digital Class')
-@section('meta_description', 'Hire verified freelancers and digital agencies on Digital Class India. Website development, mobile apps, SEO, social media marketing, graphic & logo design, video editing, GST accounting & ERP services with milestone protection.')
-@section('meta_keywords', 'hire freelance experts India, website development agency, mobile app development India, digital marketing agency, seo services, logo graphic design, social media marketing, institute website design, accounting gst services, Digital Class services')
+@php
+    $hasCatFilter = !empty($selectedCategory) && !in_array(strtolower((string)$selectedCategory), ['all services', 'all'], true);
+    $catSeo = $hasCatFilter
+        ? \App\Services\SeoMetaResolver::forCategory('Services', 'services', (string)$selectedCategory, ['city' => $selectedCity ?? null, 'total_count' => $services->count()])
+        : null;
+@endphp
+
+@section('title', $catSeo ? $catSeo['title'] : 'Hire Verified IT, Web Design, Marketing & Business Services in India | Digital Class')
+@section('meta_description', $catSeo ? $catSeo['description'] : 'Hire verified freelancers and digital agencies on Digital Class India. Website development, mobile apps, SEO, social media marketing, graphic & logo design, video editing, GST accounting & ERP services with milestone protection.')
+@section('meta_keywords', $catSeo ? $catSeo['keywords'] : 'hire freelance experts India, website development agency, mobile app development India, digital marketing agency, seo services, logo graphic design, social media marketing, institute website design, accounting gst services, Digital Class services')
+@if($catSeo)
+@section('canonical_url', $catSeo['canonical'])
+@endif
 
 @section('styles')
 <link rel="preconnect" href="https://fonts.googleapis.com">

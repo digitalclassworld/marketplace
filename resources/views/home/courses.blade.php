@@ -1,8 +1,18 @@
 @extends('layouts.app')
 
-@section('title', 'Best Online Courses in India — Python, Web Development, Digital Marketing, Tally & Coding | Digital Class')
-@section('meta_description', 'Enroll in 1,000+ job-ready online courses on Digital Class India. Master Python, Data Science, Full Stack Web Development, Digital Marketing, SEO, Tally Prime with GST, Graphic Design, Spoken English, and competitive exams with expert instructors.')
-@section('meta_keywords', 'best online courses India, certified online courses, learn Python online, data science full course, digital marketing course with placement, web development course, tally prime gst course, spoken english online classes, graphic design course, coding courses for beginners, digital class courses')
+@php
+    $hasCatFilter = !empty($selectedCategory) && !in_array(strtolower((string)$selectedCategory), ['all courses', 'all'], true);
+    $catSeo = $hasCatFilter
+        ? \App\Services\SeoMetaResolver::forCategory('Courses', 'courses', (string)$selectedCategory, ['total_count' => method_exists($courses, 'total') ? $courses->total() : $courses->count()])
+        : null;
+@endphp
+
+@section('title', $catSeo ? $catSeo['title'] : 'Best Online Courses in India — Python, Web Development, Digital Marketing, Tally & Coding | Digital Class')
+@section('meta_description', $catSeo ? $catSeo['description'] : 'Enroll in 1,000+ job-ready online courses on Digital Class India. Master Python, Data Science, Full Stack Web Development, Digital Marketing, SEO, Tally Prime with GST, Graphic Design, Spoken English, and competitive exams with expert instructors.')
+@section('meta_keywords', $catSeo ? $catSeo['keywords'] : 'best online courses India, certified online courses, learn Python online, data science full course, digital marketing course with placement, web development course, tally prime gst course, spoken english online classes, graphic design course, coding courses for beginners, digital class courses')
+@if($catSeo)
+@section('canonical_url', $catSeo['canonical'])
+@endif
 
 @section('styles')
 <style>

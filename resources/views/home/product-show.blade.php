@@ -1,61 +1,56 @@
 @extends('layouts.app')
 
-@section('title', ($product->title ?? 'Product Details') . ' — Best Price, Specs & Verified Seller | Digital Class')
-@section('meta_description', Str::limit(strip_tags(($product->description ?? '') ?: ($product->title . ' by ' . ($brand ?? 'Digital Class') . ' on Digital Class India. Best price ₹' . number_format((float)$product->price) . ', GST invoice & verified seller.')), 160))
-@section('meta_keywords', $product->title . ', ' . ($product->category ?? 'Educational Products') . ', ' . ($brand ?? 'Digital Class') . ', buy ' . $product->title . ' online India, best price, GST invoice, Digital Class marketplace')
+@php
+    $productSeo = \App\Services\SeoMetaResolver::forProduct($product, [
+        'brand' => $brand ?? null,
+    ]);
+@endphp
+
+@section('title', $productSeo['title'])
+@section('meta_description', $productSeo['description'])
+@section('meta_keywords', $productSeo['keywords'])
+@section('canonical_url', $productSeo['canonical'])
+@section('og_title', $productSeo['og_title'])
+@section('og_description', $productSeo['og_description'])
+@section('og_image', $productSeo['og_image'])
+@section('og_type', 'product')
 
 @section('styles')
-<!-- SEO Meta Tags -->
-<meta name="description" content="{{ Str::limit(strip_tags(($product->description ?? '') ?: ($product->title . ' by ' . ($brand ?? 'Digital Class') . ' available online on Digital Class India. Best price ₹' . number_format((float)$product->price) . ', verified seller, GST invoice & fast shipping.')), 160) }}">
-<meta name="keywords" content="{{ $product->title }}, {{ $product->category ?? 'Educational Products' }}, {{ $brand ?? 'Digital Class' }}, buy {{ $product->title }} online India, best price, GST invoice, Digital Class marketplace">
-<link rel="canonical" href="{{ url()->current() }}">
-
-<!-- Open Graph SEO -->
-<meta property="og:title" content="{{ $product->title }} - Digital Class">
-<meta property="og:description" content="{{ Str::limit(strip_tags($product->description), 160) }}">
-<meta property="og:image" content="{{ $product->display_thumbnail }}">
-<meta property="og:url" content="{{ url()->current() }}">
-<meta property="og:type" content="product">
-
-<!-- Twitter Card SEO -->
-<meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="{{ $product->title }} - Digital Class">
-<meta name="twitter:description" content="{{ Str::limit(strip_tags($product->description), 160) }}">
-<meta name="twitter:image" content="{{ $product->display_thumbnail }}">
-
+@if($productSeo['enable_json_ld'])
 <!-- Google Schema.org Product Structured Data -->
 <script type="application/ld+json">
 {!! json_encode([
-    '@context' => 'https://schema.org/',
-    '@type' => 'Product',
+    '@' . 'context' => 'https://schema.org/',
+    '@' . 'type' => 'Product',
     'name' => $product->title,
     'image' => [$product->display_thumbnail],
     'description' => strip_tags($product->description),
     'sku' => ($productCode ?? 'DC-PROD-' . $product->id),
     'brand' => [
-        '@type' => 'Brand',
+        '@' . 'type' => 'Brand',
         'name' => ($brand ?? 'Digital Class'),
     ],
     'offers' => [
-        '@type' => 'Offer',
-        'url' => url()->current(),
+        '@' . 'type' => 'Offer',
+        'url' => $productSeo['canonical'],
         'priceCurrency' => 'INR',
         'price' => (string)(float)$product->price,
         'priceValidUntil' => '2027-12-31',
         'itemCondition' => 'https://schema.org/NewCondition',
         'availability' => 'https://schema.org/InStock',
         'seller' => [
-            '@type' => 'Organization',
+            '@' . 'type' => 'Organization',
             'name' => $product->seller_name,
         ],
     ],
     'aggregateRating' => [
-        '@type' => 'AggregateRating',
+        '@' . 'type' => 'AggregateRating',
         'ratingValue' => '4.6',
         'reviewCount' => '1240',
     ],
 ], JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) !!}
 </script>
+@endif
 
 <style>
     :root {

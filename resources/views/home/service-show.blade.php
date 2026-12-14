@@ -1,10 +1,45 @@
 @extends('layouts.app')
 
-@section('title', $title . ' — Packages, Pricing & Verified Agency | Digital Class Services')
-@section('meta_description', \Illuminate\Support\Str::limit(strip_tags(($service->description ?? '') ?: ('Book ' . $title . ' by verified service experts on Digital Class India. Transparent package pricing, fast delivery, milestone protection & custom project quotes.')), 160))
-@section('meta_keywords', $title . ', ' . ($service->category ?? 'Professional Services') . ', hire freelancer India, digital agency service, ' . $title . ' cost price, Digital Class services')
+@php
+    $serviceSeo = \App\Services\SeoMetaResolver::forService($service, [
+        'title'    => $title ?? $service->title,
+        'category' => $category ?? $service->category,
+        'provider' => $provider ?? [],
+        'gallery'  => $gallery ?? [],
+    ]);
+@endphp
+
+@section('title', $serviceSeo['title'])
+@section('meta_description', $serviceSeo['description'])
+@section('meta_keywords', $serviceSeo['keywords'])
+@section('canonical_url', $serviceSeo['canonical'])
+@section('og_title', $serviceSeo['og_title'])
+@section('og_description', $serviceSeo['og_description'])
+@section('og_image', $serviceSeo['og_image'])
+@section('og_type', $serviceSeo['og_type'])
 
 @section('styles')
+@if($serviceSeo['enable_json_ld'])
+<script type="application/ld+json">
+{!! json_encode([
+    '@' . 'context' => 'https://schema.org',
+    '@' . 'type' => 'Service',
+    'name' => $title ?? $service->title,
+    'description' => $serviceSeo['description'],
+    'category' => $category ?? ($service->category ?: 'Professional Services'),
+    'provider' => [
+        '@' . 'type' => 'Organization',
+        'name' => $provider['name'] ?? 'Digital Class',
+    ],
+    'offers' => [
+        '@' . 'type' => 'Offer',
+        'price' => (string) (float) ($service->price ?? 0),
+        'priceCurrency' => 'INR',
+        'availability' => 'https://schema.org/InStock',
+    ],
+], JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT) !!}
+</script>
+@endif
 <style>
     /* Service Detail Page Styles */
     .service-show-container {
