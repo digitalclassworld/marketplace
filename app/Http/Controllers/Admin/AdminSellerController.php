@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
 class AdminSellerController extends Controller
@@ -666,6 +667,211 @@ class AdminSellerController extends Controller
             DB::rollBack();
             return redirect()->back()->with('error', 'Failed to reactivate seller: ' . $e->getMessage());
         }
+    }
+
+    /**
+     * Return KPI-related sellers, revenue, and payout breakdown for KPI popup modal.
+     */
+    public function kpiDetails(Request $request): JsonResponse
+    {
+        $allowedCategories = ['all', 'active', 'pending', 'suspended', 'revenue', 'payout_due'];
+        $category = in_array($request->query('category'), $allowedCategories, true)
+            ? $request->query('category')
+            : 'all';
+        $search = trim((string) $request->query('search', ''));
+        $perPage = 12;
+
+        $metaMap = [
+            'all' => [
+                'title'      => 'Total Sellers Breakdown',
+                'subtitle'   => 'All registered marketplace sellers, institutes & individual partners',
+                'filter_url' => route('admin.sellers.index', ['status' => 'all']),
+            ],
+            'active' => [
+                'title'      => 'Active Sellers Breakdown',
+                'subtitle'   => 'Approved sellers actively selling on the marketplace',
+                'filter_url' => route('admin.sellers.index', ['status' => 'active']),
+            ],
+            'pending' => [
+                'title'      => 'Pending Seller Approvals',
+                'subtitle'   => 'Sellers awaiting KYC verification & admin approval',
+                'filter_url' => route('admin.sellers.index', ['status' => 'pending']),
+            ],
+            'suspended' => [
+                'title'      => 'Suspended Sellers',
+                'subtitle'   => 'Restricted or suspended seller accounts',
+                'filter_url' => route('admin.sellers.index', ['status' => 'suspended']),
+            ],
+            'revenue' => [
+                'title'      => 'Seller Revenue Breakdown',
+                'subtitle'   => 'Marketplace order earnings per seller',
+                'filter_url' => route('admin.financial.payments'),
+            ],
+            'payout_due' => [
+                'title'      => 'Seller Payouts Due (85% Share)',
+                'subtitle'   => 'Estimated seller settlement balances from non-cancelled orders',
+                'filter_url' => route('admin.financial.payouts'),
+            ],
+        ];
+        $meta = $metaMap[$category];
+
+        $applyScope = function ($q) use ($category) {
+            if ($category === 'active') {
+                $q->whereIn('seller_status', [Seller::STATUS_ACTIVE, 'Active', 'active']);
+            } elseif ($category === 'pending') {
+                $q->whereIn('seller_status', [Seller::STATUS_PENDING_APPROVAL, 'Pending Approval', 'Pending', 'pending']);
+            } elseif ($category === 'suspended') {
+                $q->whereIn('seller_status', [Seller::STATUS_SUSPENDED, 'Suspended', 'suspended']);
+            } elseif (in_array($category, ['revenue', 'payout_due'], true) && Schema::hasTable('orders')) {
+                $q->whereHas('orders', fn ($oq) => $oq->where('status', '!=', 'cancelled'));
+            }
+            return $q;
+        };
+
+        $summaryQuery = $applyScope(Seller::query());
+        $totalInCategory = (clone $summaryQuery)->count();
+        $thisMonthCount = (clone $summaryQuery)->where('created_at', '>=', now()->startOfMonth())->count();
+
+        $totalRevenueAmount = 0.0;
+        $revenueThisMonth = 0.0;
+        $ordersTotalCount = 0;
+        try {
+            if (Schema::hasTable('orders')) {
+                $totalRevenueAmount = (float) (Order::where('status', '!=', 'cancelled')->sum('amount') ?? 0);
+                $revenueThisMonth = (float) (Order::where('status', '!=', 'cancelled')->where('created_at', '>=', now()->startOfMonth())->sum('amount') ?? 0);
+                $ordersTotalCount = (int) Order::where('status', '!=', 'cancelled')->count();
+            }
+        } catch (\Throwable $e) {}
+
+        $topCities = collect();
+        try {
+            if (Schema::hasTable('seller_business_details')) {
+                $topCities = (clone $summaryQuery)
+                    ->reorder()
+                    ->join('seller_business_details', 'sellers.id', '=', 'seller_business_details.seller_id')
+                    ->whereNotNull('seller_business_details.city')
+                    ->where('seller_business_details.city', '!=', '')
+                    ->select('seller_business_details.city as city', DB::raw('COUNT(*) as total'))
+                    ->groupBy('seller_business_details.city')
+                    ->orderByRaw('COUNT(*) DESC')
+                    ->limit(4)
+                    ->get()
+                    ->map(fn ($r) => ['city' => $r->city, 'count' => (int) $r->total])
+                    ->values();
+            }
+        } catch (\Throwable $e) {
+            $topCities = collect();
+        }
+
+        $query = Seller::with(['user', 'businessDetail'])
+            ->withCount(['courses', 'services', 'products', 'businessListings', 'orders']);
+        $applyScope($query);
+
+        if ($search !== '') {
+            $query->where(function ($q) use ($search) {
+                $q->where('seller_code', 'LIKE', "%{$search}%")
+                  ->orWhereHas('user', function ($uq) use ($search) {
+                      $uq->where('name', 'LIKE', "%{$search}%")
+                         ->orWhere('email', 'LIKE', "%{$search}%")
+                         ->orWhere('phone', 'LIKE', "%{$search}%")
+                         ->orWhere('city', 'LIKE', "%{$search}%");
+                  })
+                  ->orWhereHas('businessDetail', function ($bq) use ($search) {
+                      $bq->where('business_name', 'LIKE', "%{$search}%")
+                         ->orWhere('city', 'LIKE', "%{$search}%")
+                         ->orWhere('business_category', 'LIKE', "%{$search}%");
+                  });
+            });
+        }
+
+        if (in_array($category, ['revenue', 'payout_due'], true) && Schema::hasTable('orders')) {
+            $query->withSum(['orders as gross_revenue' => fn ($oq) => $oq->where('status', '!=', 'cancelled')], 'amount')
+                  ->orderByDesc('gross_revenue');
+        } else {
+            $query->latest('id');
+        }
+
+        $paginated = $query->paginate($perPage);
+        $sellerIds = $paginated->getCollection()->pluck('id')->values();
+
+        $revenues = collect();
+        if ($sellerIds->isNotEmpty() && Schema::hasTable('orders')) {
+            try {
+                $revenues = Order::whereIn('seller_id', $sellerIds)
+                    ->where('status', '!=', 'cancelled')
+                    ->reorder()
+                    ->groupBy('seller_id')
+                    ->selectRaw('seller_id, SUM(amount) as total_revenue')
+                    ->pluck('total_revenue', 'seller_id');
+            } catch (\Throwable $e) {}
+        }
+
+        $sellers = $paginated->getCollection()->map(function ($s) use ($revenues) {
+            $sellerName = $s->businessDetail?->business_name ?? $s->user?->name ?? 'Store';
+            $city = $s->businessDetail?->city ?? ($s->user?->city ?: 'Ahmedabad');
+            $state = $s->businessDetail?->state ?? ($s->user?->state ?: 'Gujarat');
+            $gross = (float) ($s->gross_revenue ?? $revenues->get($s->id, 0));
+            $payout = round($gross * 0.85, 2);
+            $catalogCount = ($s->courses_count ?? 0) + ($s->services_count ?? 0) + ($s->products_count ?? 0);
+
+            $statusStr = in_array($s->seller_status, ['Active', 'active'])
+                ? 'Active'
+                : (in_array($s->seller_status, ['Suspended', 'suspended'])
+                    ? 'Suspended'
+                    : (in_array($s->seller_status, ['Rejected', 'rejected']) ? 'Rejected' : 'Pending'));
+
+            $logo = !empty($s->user?->avatar)
+                ? $s->user->avatar_url
+                : (!empty($s->businessDetail?->logo) && !str_contains($s->businessDetail->logo, 'camera_placeholder')
+                    ? (str_starts_with($s->businessDetail->logo, 'http') ? $s->businessDetail->logo : '/' . ltrim($s->businessDetail->logo, '/'))
+                    : ('https://ui-avatars.com/api/?name=' . urlencode($sellerName) . '&background=0066ff&color=fff'));
+
+            return [
+                'id'              => $s->id,
+                'name'            => $sellerName,
+                'owner_name'      => $s->user?->name ?? $sellerName,
+                'seller_code'     => $s->seller_code ?: ('DC-SELL-' . str_pad((string) $s->id, 6, '0', STR_PAD_LEFT)),
+                'email'           => $s->user?->email ?? ($s->businessDetail?->business_email ?? 'N/A'),
+                'mobile'          => $s->user?->phone ?? 'N/A',
+                'type'            => ucfirst($s->account_type ?? 'Institute'),
+                'city'            => $city,
+                'state'           => $state,
+                'status'          => $statusStr,
+                'catalog_count'   => $catalogCount,
+                'orders_count'    => (int) ($s->orders_count ?? 0),
+                'revenue'         => '₹' . number_format($gross, 2),
+                'payout_due'      => '₹' . number_format($payout, 2),
+                'joined_on'       => $s->created_at ? $s->created_at->format('d M Y') : '-',
+                'logo'            => $logo,
+                'dossier_url'     => route('admin.sellers.show', $s->id),
+            ];
+        })->values();
+
+        return response()->json([
+            'success'    => true,
+            'category'   => $category,
+            'title'      => $meta['title'],
+            'subtitle'   => $meta['subtitle'],
+            'filter_url' => $meta['filter_url'],
+            'summary'    => [
+                'total_in_category' => $totalInCategory,
+                'this_month'        => $thisMonthCount,
+                'total_revenue'     => '₹' . number_format($totalRevenueAmount, 2),
+                'revenue_month'     => '₹' . number_format($revenueThisMonth, 2),
+                'payout_due_total'  => '₹' . number_format($totalRevenueAmount * 0.85, 2),
+                'orders_count'      => $ordersTotalCount,
+                'top_cities'        => $topCities,
+            ],
+            'pagination' => [
+                'current_page' => $paginated->currentPage(),
+                'last_page'    => $paginated->lastPage(),
+                'per_page'     => $paginated->perPage(),
+                'total'        => $paginated->total(),
+                'from'         => $paginated->firstItem() ?? 0,
+                'to'           => $paginated->lastItem() ?? 0,
+            ],
+            'sellers' => $sellers,
+        ]);
     }
 
     /**

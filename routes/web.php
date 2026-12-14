@@ -380,6 +380,7 @@ Route::prefix('admin')->name('admin.')->middleware(['superadmin'])->group(functi
     Route::prefix('sellers')->name('sellers.')->group(function () {
         Route::get('/', [AdminSellerController::class, 'index'])->name('index');
         Route::get('/pending', [AdminSellerController::class, 'pending'])->name('pending');
+        Route::get('/kpi-details', [AdminSellerController::class, 'kpiDetails'])->name('kpi-details');
         Route::get('/{id}', [AdminSellerController::class, 'show'])->name('show');
         Route::post('/{id}/password', [AdminSellerController::class, 'updatePassword'])->name('password');
         Route::post('/{id}/impersonate', [AdminSellerController::class, 'impersonate'])->name('impersonate');

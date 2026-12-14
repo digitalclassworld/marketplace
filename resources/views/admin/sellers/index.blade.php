@@ -9,12 +9,19 @@
         border: 1px solid #e2e8f0;
         border-radius: 12px;
         padding: 1.1rem 1.25rem;
-        transition: transform 0.15s ease, box-shadow 0.15s ease;
+        transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
         position: relative;
+        cursor: pointer;
     }
     .seller-kpi-card:hover {
         transform: translateY(-2px);
-        box-shadow: 0 4px 14px rgba(0,0,0,0.06);
+        box-shadow: 0 6px 16px rgba(37, 99, 235, 0.1);
+        border-color: #93c5fd;
+    }
+    .seller-kpi-card.active-kpi {
+        border-color: #2563eb;
+        box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+        background: #f8faff;
     }
     .kpi-icon-circle {
         width: 42px;
@@ -156,11 +163,11 @@
         </div>
     </div>
 
-    <!-- 6 KPI Metrics Cards matching Screenshot 2 -->
+    <!-- 6 KPI Metrics Cards (Interactive with Live Breakdown Modal) -->
     <div class="row g-3 mb-4">
         <!-- Card 1: Total Sellers -->
         <div class="col-12 col-sm-6 col-xl-2">
-            <div class="seller-kpi-card h-100">
+            <div class="seller-kpi-card h-100 {{ (!request('status') || request('status') === 'all') && !request('tab') ? 'active-kpi' : '' }}" role="button" tabindex="0" data-kpi-category="all" onclick="openSellersKpiModal('all')" onkeydown="if(event.key==='Enter') openSellersKpiModal('all')">
                 <div class="d-flex align-items-center justify-content-between mb-2">
                     <span class="text-muted small fw-medium">Total Sellers</span>
                     <div class="kpi-icon-circle kpi-icon-blue">
@@ -171,13 +178,16 @@
                     <span class="fs-4 fw-bold text-dark">{{ $stats['total'] ?? '0' }}</span>
                     <span class="badge bg-success-subtle text-success small fw-semibold">↑ {{ $stats['total_growth'] ?? '0%' }}</span>
                 </div>
-                <div class="text-muted" style="font-size: 0.75rem;">{{ $stats['total_sub'] ?? '+0 this month' }}</div>
+                <div class="text-muted d-flex justify-content-between align-items-center" style="font-size: 0.75rem;">
+                    <span>{{ $stats['total_sub'] ?? '+0 this month' }}</span>
+                    <i class="fa-solid fa-up-right-from-square opacity-50"></i>
+                </div>
             </div>
         </div>
 
         <!-- Card 2: Active Sellers -->
         <div class="col-12 col-sm-6 col-xl-2">
-            <div class="seller-kpi-card h-100">
+            <div class="seller-kpi-card h-100 {{ request('status') === 'active' || request('tab') === 'active' ? 'active-kpi' : '' }}" role="button" tabindex="0" data-kpi-category="active" onclick="openSellersKpiModal('active')" onkeydown="if(event.key==='Enter') openSellersKpiModal('active')">
                 <div class="d-flex align-items-center justify-content-between mb-2">
                     <span class="text-muted small fw-medium">Active Sellers</span>
                     <div class="kpi-icon-circle kpi-icon-green">
@@ -188,13 +198,16 @@
                     <span class="fs-4 fw-bold text-dark">{{ $stats['active'] ?? '0' }}</span>
                     <span class="badge bg-success-subtle text-success small fw-semibold">↑ {{ $stats['active_growth'] ?? '0%' }}</span>
                 </div>
-                <div class="text-muted" style="font-size: 0.75rem;">{{ $stats['active_sub'] ?? '0% of total' }}</div>
+                <div class="text-muted d-flex justify-content-between align-items-center" style="font-size: 0.75rem;">
+                    <span>{{ $stats['active_sub'] ?? '0% of total' }}</span>
+                    <i class="fa-solid fa-up-right-from-square opacity-50"></i>
+                </div>
             </div>
         </div>
 
         <!-- Card 3: Pending Approval -->
         <div class="col-12 col-sm-6 col-xl-2">
-            <div class="seller-kpi-card h-100">
+            <div class="seller-kpi-card h-100 {{ request('status') === 'pending' || request('tab') === 'pending' ? 'active-kpi' : '' }}" role="button" tabindex="0" data-kpi-category="pending" onclick="openSellersKpiModal('pending')" onkeydown="if(event.key==='Enter') openSellersKpiModal('pending')">
                 <div class="d-flex align-items-center justify-content-between mb-2">
                     <span class="text-muted small fw-medium">Pending Approval</span>
                     <div class="kpi-icon-circle kpi-icon-amber">
@@ -207,13 +220,16 @@
                         <span class="badge bg-warning-subtle text-warning small fw-semibold">↑ {{ $stats['pending_growth'] ?? '0%' }}</span>
                     @endif
                 </div>
-                <div class="text-muted" style="font-size: 0.75rem;">{{ $stats['pending_sub'] ?? 'Needs review' }}</div>
+                <div class="text-muted d-flex justify-content-between align-items-center" style="font-size: 0.75rem;">
+                    <span>{{ $stats['pending_sub'] ?? 'Needs review' }}</span>
+                    <i class="fa-solid fa-up-right-from-square opacity-50"></i>
+                </div>
             </div>
         </div>
 
         <!-- Card 4: Suspended -->
         <div class="col-12 col-sm-6 col-xl-2">
-            <div class="seller-kpi-card h-100">
+            <div class="seller-kpi-card h-100 {{ request('status') === 'suspended' || request('tab') === 'suspended' ? 'active-kpi' : '' }}" role="button" tabindex="0" data-kpi-category="suspended" onclick="openSellersKpiModal('suspended')" onkeydown="if(event.key==='Enter') openSellersKpiModal('suspended')">
                 <div class="d-flex align-items-center justify-content-between mb-2">
                     <span class="text-muted small fw-medium">Suspended</span>
                     <div class="kpi-icon-circle kpi-icon-rose">
@@ -223,13 +239,16 @@
                 <div class="d-flex align-items-baseline gap-2">
                     <span class="fs-4 fw-bold text-dark">{{ $stats['suspended'] ?? '0' }}</span>
                 </div>
-                <div class="text-muted" style="font-size: 0.75rem;">{{ $stats['suspended_sub'] ?? 'None suspended' }}</div>
+                <div class="text-muted d-flex justify-content-between align-items-center" style="font-size: 0.75rem;">
+                    <span>{{ $stats['suspended_sub'] ?? 'None suspended' }}</span>
+                    <i class="fa-solid fa-up-right-from-square opacity-50"></i>
+                </div>
             </div>
         </div>
 
         <!-- Card 5: Total Revenue -->
         <div class="col-12 col-sm-6 col-xl-2">
-            <div class="seller-kpi-card h-100">
+            <div class="seller-kpi-card h-100" role="button" tabindex="0" data-kpi-category="revenue" onclick="openSellersKpiModal('revenue')" onkeydown="if(event.key==='Enter') openSellersKpiModal('revenue')">
                 <div class="d-flex align-items-center justify-content-between mb-2">
                     <span class="text-muted small fw-medium">Total Revenue</span>
                     <div class="kpi-icon-circle kpi-icon-purple">
@@ -242,13 +261,16 @@
                         <span class="badge bg-success-subtle text-success small fw-semibold">↑ {{ $stats['revenue_growth'] }}</span>
                     @endif
                 </div>
-                <div class="text-muted" style="font-size: 0.75rem;">{{ $stats['revenue_sub'] ?? '+₹0.00 this month' }}</div>
+                <div class="text-muted d-flex justify-content-between align-items-center" style="font-size: 0.75rem;">
+                    <span>{{ $stats['revenue_sub'] ?? '+₹0.00 this month' }}</span>
+                    <i class="fa-solid fa-up-right-from-square opacity-50"></i>
+                </div>
             </div>
         </div>
 
         <!-- Card 6: Payout Due -->
         <div class="col-12 col-sm-6 col-xl-2">
-            <div class="seller-kpi-card h-100">
+            <div class="seller-kpi-card h-100" role="button" tabindex="0" data-kpi-category="payout_due" onclick="openSellersKpiModal('payout_due')" onkeydown="if(event.key==='Enter') openSellersKpiModal('payout_due')">
                 <div class="d-flex align-items-center justify-content-between mb-2">
                     <span class="text-muted small fw-medium">Payout Due</span>
                     <div class="kpi-icon-circle kpi-icon-blue">
@@ -258,7 +280,10 @@
                 <div class="d-flex align-items-baseline gap-2">
                     <span class="fs-4 fw-bold text-dark">{{ $stats['payout_due'] ?? '₹0.00' }}</span>
                 </div>
-                <div class="text-muted" style="font-size: 0.75rem;">Pending settlements</div>
+                <div class="text-muted d-flex justify-content-between align-items-center" style="font-size: 0.75rem;">
+                    <span>Pending settlements</span>
+                    <i class="fa-solid fa-up-right-from-square opacity-50"></i>
+                </div>
             </div>
         </div>
     </div>
@@ -831,6 +856,79 @@
         <script type="application/json" id="sellersDataMapJson">@json($sellersPayloadMap ?? [])</script>
     </div>
 </div>
+
+<!-- KPI Related Data Popup Modal -->
+<div class="modal fade" id="kpiSellersModal" tabindex="-1" aria-labelledby="kpiSellersModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header bg-dark text-white p-3 px-4">
+                <div>
+                    <h5 class="modal-title fw-bold fs-6 mb-0" id="kpiSellersModalLabel">
+                        <i class="fa-solid fa-store me-2 text-info"></i><span id="kpiSellerModalTitle">Sellers Breakdown</span>
+                    </h5>
+                    <div class="text-white-50 small" id="kpiSellerModalSubtitle">Loading related records...</div>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4 bg-light bg-opacity-50">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 p-3 bg-white rounded-3 border">
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <span class="badge bg-primary-subtle text-primary px-2.5 py-1.5 rounded-pill fw-bold" id="kpiSellerTotalBadge">0 Sellers</span>
+                        <span class="badge bg-success-subtle text-success px-2.5 py-1.5 rounded-pill fw-bold" id="kpiSellerMonthBadge">+0 This Month</span>
+                        <span class="badge bg-purple-subtle text-dark border px-2.5 py-1.5 rounded-pill fw-bold d-none" id="kpiSellerFinancialBadge"></span>
+                        <div class="d-flex flex-wrap gap-1" id="kpiSellerCitiesWrap"></div>
+                    </div>
+                    <div class="input-group input-group-sm" style="max-width: 280px;">
+                        <span class="input-group-text bg-light border-end-0"><i class="fa-solid fa-magnifying-glass text-muted"></i></span>
+                        <input type="text" id="kpiSellerSearchInput" class="form-control border-start-0" placeholder="Search seller, code, city, email..." oninput="debouncedSellerKpiSearch()">
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-3 border overflow-hidden">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle small mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Seller / Store</th>
+                                    <th>Contact</th>
+                                    <th>City</th>
+                                    <th class="text-center">Catalog / Orders</th>
+                                    <th>Revenue</th>
+                                    <th>Payout (85%)</th>
+                                    <th>Status</th>
+                                    <th class="text-end">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="kpiSellerTableBody">
+                                <tr>
+                                    <td colspan="8" class="text-center py-5 text-muted">
+                                        <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+                                        Loading related sellers...
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer bg-white border-top d-flex flex-wrap align-items-center justify-content-between gap-2 px-4 py-3">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="small text-muted" id="kpiSellerPageInfo">Showing 0 results</span>
+                    <div class="btn-group btn-group-sm">
+                        <button type="button" class="btn btn-outline-secondary" id="kpiSellerPrevBtn" onclick="changeSellerKpiPage(-1)" disabled>&larr; Prev</button>
+                        <button type="button" class="btn btn-outline-secondary" id="kpiSellerNextBtn" onclick="changeSellerKpiPage(1)" disabled>Next &rarr;</button>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <a href="{{ route('admin.sellers.index') }}" id="kpiSellerFilterLink" class="btn btn-sm btn-primary fw-semibold px-3">
+                        <i class="fa-solid fa-filter me-1"></i> Open in Main View
+                    </a>
+                    <button type="button" class="btn btn-sm btn-light border px-3" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 @endsection
 
 @section('scripts')
@@ -1104,5 +1202,152 @@
             firstRow.click();
         }
     });
+
+    function escapeSellerHtml(text) {
+        if (text === null || text === undefined) return '';
+        const map = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' };
+        return String(text).replace(/[&<>"']/g, m => map[m]);
+    }
+
+    let currentSellerKpiCategory = 'all';
+    let currentSellerKpiPage = 1;
+    let sellerKpiSearchTimer = null;
+
+    function openSellersKpiModal(category) {
+        currentSellerKpiCategory = category || 'all';
+        currentSellerKpiPage = 1;
+        const sInput = document.getElementById('kpiSellerSearchInput');
+        if (sInput) sInput.value = '';
+
+        const modalEl = document.getElementById('kpiSellersModal');
+        if (modalEl) {
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        }
+        loadSellerKpiModalData();
+    }
+
+    function debouncedSellerKpiSearch() {
+        clearTimeout(sellerKpiSearchTimer);
+        sellerKpiSearchTimer = setTimeout(() => {
+            currentSellerKpiPage = 1;
+            loadSellerKpiModalData();
+        }, 280);
+    }
+
+    function changeSellerKpiPage(delta) {
+        currentSellerKpiPage = Math.max(1, currentSellerKpiPage + delta);
+        loadSellerKpiModalData();
+    }
+
+    async function loadSellerKpiModalData() {
+        const tbody = document.getElementById('kpiSellerTableBody');
+        const searchVal = (document.getElementById('kpiSellerSearchInput')?.value || '').trim();
+        if (tbody) {
+            tbody.innerHTML = '<tr><td colspan="8" class="text-center py-5 text-muted"><div class="spinner-border spinner-border-sm text-primary me-2"></div>Loading related sellers...</td></tr>';
+        }
+
+        try {
+            const url = `{{ route('admin.sellers.kpi-details', [], false) }}?category=${encodeURIComponent(currentSellerKpiCategory)}&page=${currentSellerKpiPage}&search=${encodeURIComponent(searchVal)}`;
+            const res = await fetch(url, {
+                credentials: 'same-origin',
+                headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+            });
+            const data = await res.json();
+
+            if (!res.ok || !data.success) {
+                throw new Error(data.message || 'Failed to load data');
+            }
+
+            document.getElementById('kpiSellerModalTitle').textContent = data.title || 'Sellers Breakdown';
+            document.getElementById('kpiSellerModalSubtitle').textContent = data.subtitle || '';
+            document.getElementById('kpiSellerTotalBadge').textContent = (data.summary?.total_in_category ?? 0).toLocaleString() + ' Sellers';
+            document.getElementById('kpiSellerMonthBadge').textContent = '+' + (data.summary?.this_month ?? 0).toLocaleString() + ' This Month';
+            document.getElementById('kpiSellerFilterLink').href = data.filter_url || '{{ route('admin.sellers.index') }}';
+
+            const finBadge = document.getElementById('kpiSellerFinancialBadge');
+            if (finBadge) {
+                if (currentSellerKpiCategory === 'revenue') {
+                    finBadge.textContent = 'Gross: ' + (data.summary?.total_revenue || '₹0.00') + ' (' + (data.summary?.orders_count || 0) + ' orders)';
+                    finBadge.classList.remove('d-none');
+                } else if (currentSellerKpiCategory === 'payout_due') {
+                    finBadge.textContent = 'Payout Due: ' + (data.summary?.payout_due_total || '₹0.00');
+                    finBadge.classList.remove('d-none');
+                } else {
+                    finBadge.classList.add('d-none');
+                }
+            }
+
+            const citiesWrap = document.getElementById('kpiSellerCitiesWrap');
+            if (citiesWrap) {
+                const cities = data.summary?.top_cities || [];
+                citiesWrap.innerHTML = cities.map(c =>
+                    `<span class="badge bg-light text-dark border rounded-pill px-2 py-1" style="font-size: 0.68rem;">${escapeSellerHtml(c.city)}: ${c.count}</span>`
+                ).join('');
+            }
+
+            const p = data.pagination || {};
+            document.getElementById('kpiSellerPageInfo').textContent = p.total > 0
+                ? `Showing ${p.from} to ${p.to} of ${p.total}`
+                : 'Showing 0 results';
+            document.getElementById('kpiSellerPrevBtn').disabled = (p.current_page || 1) <= 1;
+            document.getElementById('kpiSellerNextBtn').disabled = (p.current_page || 1) >= (p.last_page || 1);
+
+            const sellers = data.sellers || [];
+            if (sellers.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4 text-muted">No matching sellers found in this category.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = sellers.map(s => {
+                const badgeClass = s.status === 'Active'
+                    ? 'bg-success-subtle text-success'
+                    : (s.status === 'Pending' ? 'bg-warning-subtle text-warning-emphasis' : 'bg-danger-subtle text-danger');
+                return `
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <img src="${escapeSellerHtml(s.logo)}" alt="${escapeSellerHtml(s.name)}" class="rounded border object-fit-contain bg-light flex-shrink-0" style="width: 34px; height: 34px;">
+                                <div>
+                                    <div class="fw-bold text-dark">${escapeSellerHtml(s.name)}</div>
+                                    <div class="text-muted font-monospace" style="font-size: 0.68rem;">${escapeSellerHtml(s.seller_code)} &bull; ${escapeSellerHtml(s.type)}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="text-dark">${escapeSellerHtml(s.email)}</div>
+                            <div class="text-muted" style="font-size: 0.7rem;">${escapeSellerHtml(s.mobile)}</div>
+                        </td>
+                        <td class="text-muted">${escapeSellerHtml(s.city)}</td>
+                        <td class="text-center">
+                            <span class="fw-semibold text-dark">${s.catalog_count}</span> items &bull;
+                            <span class="text-primary fw-semibold">${s.orders_count}</span> orders
+                        </td>
+                        <td class="fw-bold text-dark">${escapeSellerHtml(s.revenue)}</td>
+                        <td class="fw-bold text-success">${escapeSellerHtml(s.payout_due)}</td>
+                        <td><span class="badge ${badgeClass} rounded-pill px-2 py-1">${escapeSellerHtml(s.status)}</span></td>
+                        <td class="text-end text-nowrap">
+                            <button type="button" class="btn btn-xs btn-outline-primary rounded-2 px-2 py-1 fw-semibold" onclick="inspectSellerFromKpiModal(${s.id}, '${escapeSellerHtml(s.dossier_url)}')">
+                                View
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        } catch (err) {
+            if (tbody) {
+                tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4 text-danger">Unable to load category data. Please try again.</td></tr>';
+            }
+        }
+    }
+
+    function inspectSellerFromKpiModal(sellerId, dossierUrl) {
+        const map = window.sellersDataMap || JSON.parse(document.getElementById('sellersDataMapJson')?.textContent || '{}');
+        if (map && (map[sellerId] || map[String(sellerId)]) && typeof inspectSellerById === 'function') {
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('kpiSellersModal')).hide();
+            inspectSellerById(sellerId, null);
+            return;
+        }
+        window.location.href = dossierUrl;
+    }
 </script>
 @endsection
