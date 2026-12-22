@@ -730,8 +730,11 @@
                                     @endif
                                 </span>
                             </td>
-                            <td class="text-muted" style="font-size: 0.75rem;">
-                                {{ $userItem['joined_on'] }}
+                            <td style="font-size: 0.74rem;">
+                                <div class="text-dark"><span class="text-muted">Reg:</span> {{ $userItem['joined_on'] }}</div>
+                                @if(!empty($userItem['approved_at']))
+                                    <div class="text-success fw-semibold"><span class="text-muted fw-normal">App:</span> {{ $userItem['approved_at'] }}</div>
+                                @endif
                             </td>
                             <td class="text-end">
                                 <div class="d-inline-flex gap-1">
@@ -828,7 +831,7 @@
                                 <th>#</th>
                                 <th>Store Name</th>
                                 <th>Type</th>
-                                <th>Joined</th>
+                                <th>Reg / Approved</th>
                                 <th class="text-end">Status</th>
                             </tr>
                         </thead>
@@ -840,15 +843,23 @@
                                     <td>
                                         <div class="d-flex align-items-center gap-1.5">
                                             <img src="{{ $seller['store_thumb'] }}" class="rounded-circle" style="width: 24px; height: 24px; object-fit: cover;">
-                                            <a href="{{ $sellerShowUrl }}" class="fw-semibold text-dark text-decoration-none text-truncate" style="max-width: 110px;" title="{{ $seller['store_name'] }}">
-                                                {{ $seller['store_name'] }}
-                                            </a>
+                                            <div>
+                                                <a href="{{ $sellerShowUrl }}" class="fw-semibold text-dark text-decoration-none text-truncate d-block" style="max-width: 115px;" title="{{ $seller['store_name'] }}">
+                                                    {{ $seller['store_name'] }}
+                                                </a>
+                                                @if(!empty($seller['seller_code']))
+                                                    <span class="text-muted font-monospace" style="font-size: 0.64rem;">{{ $seller['seller_code'] }}</span>
+                                                @endif
+                                            </div>
                                         </div>
                                     </td>
                                     <td>
                                         <span class="badge bg-primary-subtle text-primary px-2 py-0.5 rounded-pill" style="font-size: 0.65rem;">{{ $seller['type'] }}</span>
                                     </td>
-                                    <td class="text-muted">{{ $seller['joined_on'] }}</td>
+                                    <td style="font-size: 0.7rem; white-space: nowrap;">
+                                        <div class="text-dark"><span class="text-muted">Reg:</span> {{ $seller['joined_on'] }}</div>
+                                        <div class="{{ ($seller['approved_on'] ?? '—') !== '—' ? 'text-success fw-semibold' : 'text-muted' }}"><span class="text-muted fw-normal">App:</span> {{ $seller['approved_on'] ?? '—' }}</div>
+                                    </td>
                                     <td class="text-end">
                                         @if($seller['status'] === 'Active')
                                             <span class="badge bg-success-subtle text-success px-2 py-0.5 rounded-pill" style="font-size: 0.65rem;">Active</span>
@@ -988,6 +999,7 @@
                                                     <td><input type="checkbox" class="form-check-input bulk-row-check-sellers" value="{{ $ps->id }}" onchange="refreshBulkApproveState('sellers', '.bulk-row-check-sellers')"></td>
                                                     <td>
                                                         <div class="fw-bold">{{ $ps->user?->name ?? 'Unknown' }}</div>
+                                                        <small class="text-muted font-monospace d-block" style="font-size: 0.72rem;">{{ $ps->seller_code }}</small>
                                                         <small class="text-muted">{{ $ps->user?->email }}</small>
                                                     </td>
                                                     <td>{{ $ps->businessDetail?->business_name ?? 'N/A' }}</td>

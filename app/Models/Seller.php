@@ -64,6 +64,20 @@ class Seller extends Model
         return $this->belongsTo(User::class, 'user_id');
     }
 
+    public function getSellerCodeAttribute(?string $value): string
+    {
+        $clean = trim((string) $value);
+        if ($clean !== '' && !str_starts_with(strtoupper($clean), 'TMP-')) {
+            return $clean;
+        }
+
+        if ($this->id) {
+            return \App\Services\SellerIdService::format((int) $this->id);
+        }
+
+        return $clean;
+    }
+
     public function getStoreNameAttribute(): string
     {
         return $this->businessDetail?->business_name 

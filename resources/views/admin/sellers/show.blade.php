@@ -295,7 +295,11 @@
                             <span class="fw-bold text-dark">{{ $stats['rating'] ?? '5.0' }}</span>
                             <span>({{ $stats['reviews_count'] ?? 0 }} reviews)</span>
                             <span>•</span>
-                            <span>Joined: {{ $seller->created_at ? $seller->created_at->format('d M Y') : 'Recent' }} ({{ $seller->created_at ? $seller->created_at->diffForHumans() : '' }})</span>
+                            <span>Registered: {{ ($seller->registration_date ?: $seller->created_at) ? ($seller->registration_date ?: $seller->created_at)->format('d M Y, h:i A') : 'Recent' }}</span>
+                            <span>•</span>
+                            <span class="{{ $seller->approved_at ? 'text-success fw-semibold' : '' }}">
+                                Approved: {{ $seller->approved_at ? $seller->approved_at->format('d M Y, h:i A') : ($seller->isPendingApproval() ? 'Pending Approval' : 'Not Approved') }}
+                            </span>
                         </div>
 
                         <!-- Tag Pills -->

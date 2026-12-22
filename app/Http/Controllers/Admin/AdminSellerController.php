@@ -34,7 +34,7 @@ class AdminSellerController extends Controller
             $perPage = 20;
         }
 
-        $query = Seller::with(['user', 'businessDetail'])
+        $query = Seller::with(['user', 'businessDetail', 'approvedBy'])
             ->withCount(['courses', 'services', 'products', 'businessListings', 'orders'])
             ->latest('id');
 
@@ -109,8 +109,13 @@ class AdminSellerController extends Controller
 
         // Search query across Seller ID, User Name/Email/Phone/City, Business Name/Email/City/Category
         if (!empty($search)) {
-            $query->where(function ($q) use ($search) {
+            $sellerCodeDigits = null;
+            if (preg_match('/^DC-SELL-0*(\d+)$/i', $search, $sm)) {
+                $sellerCodeDigits = (int) $sm[1];
+            }
+            $query->where(function ($q) use ($search, $sellerCodeDigits) {
                 $q->where('seller_code', 'LIKE', "%{$search}%")
+                  ->when($sellerCodeDigits !== null && $sellerCodeDigits > 0, fn ($sq) => $sq->orWhere('id', $sellerCodeDigits))
                   ->orWhereHas('user', function ($uq) use ($search) {
                       $uq->where('name', 'LIKE', "%{$search}%")
                          ->orWhere('email', 'LIKE', "%{$search}%")
@@ -150,6 +155,8 @@ class AdminSellerController extends Controller
             $revenueAmount = (float) ($revenues->get($s->id, 0));
             $productsCount = ($s->courses_count ?? 0) + ($s->services_count ?? 0) + ($s->products_count ?? 0);
 
+            $regDate = $s->registration_date ?: $s->created_at;
+
             return [
                 'id' => $s->id,
                 'user_id' => $s->user_id,
@@ -172,7 +179,11 @@ class AdminSellerController extends Controller
                 'listings_count' => (int) ($s->business_listings_count ?? 0),
                 'status' => in_array($s->seller_status, ['Active', 'active']) ? 'Active' : (in_array($s->seller_status, ['Suspended', 'suspended']) ? 'Suspended' : (in_array($s->seller_status, ['Rejected', 'rejected']) ? 'Rejected' : 'Pending')),
                 'verification_status' => $s->verification_status ?? 'Not Verified',
-                'joined_on' => $s->created_at ? $s->created_at->format('d M Y') : 'Recent',
+                'joined_on' => $regDate ? $regDate->format('d M Y, h:i A') : 'Recent',
+                'registered_short' => $regDate ? $regDate->format('d M Y') : 'Recent',
+                'approved_at' => $s->approved_at ? $s->approved_at->format('d M Y, h:i A') : (in_array($s->seller_status, ['Active', 'active']) ? 'Approved' : 'Pending / Not Approved'),
+                'approved_short' => $s->approved_at ? $s->approved_at->format('d M Y') : '—',
+                'approved_by_name' => $s->approvedBy?->name ?? '',
                 'revenue' => '₹' . number_format($revenueAmount),
                 'total_orders' => $ordersCount,
                 'rating' => 5.0,
@@ -841,7 +852,8 @@ class AdminSellerController extends Controller
                 'orders_count'    => (int) ($s->orders_count ?? 0),
                 'revenue'         => '₹' . number_format($gross, 2),
                 'payout_due'      => '₹' . number_format($payout, 2),
-                'joined_on'       => $s->created_at ? $s->created_at->format('d M Y') : '-',
+                'joined_on'       => ($s->registration_date ?: $s->created_at) ? ($s->registration_date ?: $s->created_at)->format('d M Y') : '-',
+                'approved_at'     => $s->approved_at ? $s->approved_at->format('d M Y') : '—',
                 'logo'            => $logo,
                 'dossier_url'     => route('admin.sellers.show', $s->id),
             ];

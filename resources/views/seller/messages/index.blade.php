@@ -521,11 +521,6 @@
             <h1 class="h3 fw-bold text-dark mb-1" style="letter-spacing: -0.02em;">Messages</h1>
             <p class="text-secondary small mb-0">Chat with customers, share PDF brochures or images, and click any profile to open their chat directly.</p>
         </div>
-        @if(session('success'))
-            <div class="alert alert-success py-1 px-3 mb-0 small rounded-pill shadow-sm">
-                <i class="fa-solid fa-circle-check me-1"></i> {{ session('success') }}
-            </div>
-        @endif
         @if($errors->any())
             <div class="alert alert-danger py-1 px-3 mb-0 small rounded-pill shadow-sm">
                 <i class="fa-solid fa-circle-exclamation me-1"></i> {{ $errors->first() }}

@@ -245,13 +245,6 @@
         </a>
     </div>
 
-    @if(session('success'))
-        <div class="alert alert-success border-0 shadow-sm rounded-3 d-flex align-items-center gap-2 mb-4">
-            <i class="fa-solid fa-circle-check fs-5"></i>
-            <div>{{ session('success') }}</div>
-        </div>
-    @endif
-
     <!-- TAB 1: CREATE PROMOTION WIZARD & LIVE PREVIEW -->
     @if($currentTab === 'create')
     <div class="row g-4">

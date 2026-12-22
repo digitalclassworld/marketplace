@@ -723,7 +723,7 @@
                         <th>Type</th>
                         <th>Contact</th>
                         <th>Location</th>
-                        <th>Joined On</th>
+                        <th>Registered / Approved</th>
                         <th>Status</th>
                         <th>Orders/Activity</th>
                         <th class="text-end">Actions</th>
@@ -772,8 +772,12 @@
                                 <div class="fs-7 text-secondary">{{ $u['location'] }}</div>
                             </td>
                             <td>
-                                <div class="fs-7 text-dark">{{ $u['joined_date'] }}</div>
-                                <div class="text-muted fs-8">({{ $u['joined_ago'] }})</div>
+                                <div class="fs-8 text-dark"><span class="text-muted">Reg:</span> {{ $u['joined_date'] }}</div>
+                                @if(!empty($u['seller_id']))
+                                    <div class="fs-8 {{ !empty($u['approved_at_short']) ? 'text-success fw-semibold' : 'text-muted' }}"><span class="text-muted fw-normal">App:</span> {{ $u['approved_at_short'] ?? 'Pending' }}</div>
+                                @else
+                                    <div class="text-muted fs-8">({{ $u['joined_ago'] }})</div>
+                                @endif
                             </td>
                             <td>
                                 <span class="badge-status-pill {{ $statusClass }}">{{ $u['status'] }}</span>
@@ -1002,6 +1006,14 @@
                         <div class="info-field-row">
                             <span class="lbl">Verification</span>
                             <span class="val" id="inspVerificationStatus">{{ $firstUser['verification_status'] ?? '-' }}</span>
+                        </div>
+                        <div class="info-field-row">
+                            <span class="lbl">Registered Date</span>
+                            <span class="val" id="inspSellerRegisteredAt">{{ $firstUser['registered_at'] ?? ($firstUser['joined_date'] ?? '-') }}</span>
+                        </div>
+                        <div class="info-field-row">
+                            <span class="lbl">Approved Date</span>
+                            <span class="val text-success" id="inspSellerApprovedAt">{{ $firstUser['approved_at'] ?? 'Pending / Not Approved' }}</span>
                         </div>
                         <div class="info-field-row">
                             <span class="lbl">Business Contact</span>
@@ -1507,6 +1519,8 @@
                         <div class="col-md-6"><span class="text-muted">Seller Code:</span> <strong class="text-dark font-monospace" id="vdSellerCode">-</strong></div>
                         <div class="col-md-6"><span class="text-muted">Account Type:</span> <strong class="text-dark" id="vdAccType">-</strong></div>
                         <div class="col-md-6"><span class="text-muted">Verification:</span> <strong class="text-dark" id="vdVerification">-</strong></div>
+                        <div class="col-md-6"><span class="text-muted">Registered Date:</span> <strong class="text-dark" id="vdRegisteredAt">-</strong></div>
+                        <div class="col-md-6"><span class="text-muted">Approved Date:</span> <strong class="text-success" id="vdApprovedAt">-</strong></div>
                         <div class="col-md-6"><span class="text-muted">Business Email:</span> <strong class="text-dark text-break" id="vdBizEmail">-</strong></div>
                         <div class="col-md-6"><span class="text-muted">Business Phone:</span> <strong class="text-dark" id="vdBizPhone">-</strong></div>
                         <div class="col-md-6"><span class="text-muted">Website:</span> <strong class="text-dark text-break" id="vdWebsite">-</strong></div>
@@ -1664,6 +1678,8 @@
                 document.getElementById('vdSellerCode').textContent = u.seller_code || u.code || '-';
                 document.getElementById('vdAccType').textContent = u.account_type || '-';
                 document.getElementById('vdVerification').textContent = u.verification_status || '-';
+                document.getElementById('vdRegisteredAt').textContent = u.registered_at || u.joined_date || '-';
+                document.getElementById('vdApprovedAt').textContent = u.approved_at || 'Pending / Not Approved';
                 document.getElementById('vdBizEmail').textContent = u.business_email || u.email || '-';
                 document.getElementById('vdBizPhone').textContent = u.business_phone || u.phone || '-';
                 document.getElementById('vdWebsite').textContent = u.website || 'Not provided';
@@ -1847,6 +1863,12 @@
                 document.getElementById('inspAccountType').innerText = u.account_type || '-';
                 document.getElementById('inspSellerStatus').innerText = u.seller_status || '-';
                 document.getElementById('inspVerificationStatus').innerText = u.verification_status || '-';
+                document.getElementById('inspSellerRegisteredAt').innerText = u.registered_at || u.joined_date || '-';
+                const sAppEl = document.getElementById('inspSellerApprovedAt');
+                if (sAppEl) {
+                    sAppEl.innerText = u.approved_at || 'Pending / Not Approved';
+                    sAppEl.className = 'val ' + (u.approved_at_short ? 'text-success fw-semibold' : 'text-muted');
+                }
                 document.getElementById('inspBusinessContact').innerText = u.business_phone || u.business_email || u.phone || '-';
                 document.getElementById('inspCatalogCounts').innerText = `${u.courses_count || 0} Courses • ${u.services_count || 0} Services • ${u.products_count || 0} Products • ${u.listings_count || 0} Listings`;
             } else {

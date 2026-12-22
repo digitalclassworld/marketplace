@@ -243,11 +243,13 @@ class AdminDashboardController extends Controller
                 return [
                     'id'          => $index + 1,
                     'seller_id'   => $seller->id,
+                    'seller_code' => $seller->seller_code,
                     'store_name'  => $storeName,
                     'store_thumb' => $storeThumb,
                     'type'        => $type,
                     'type_color'  => $color,
-                    'joined_on'   => $seller->created_at ? $seller->created_at->format('d M') : 'Recent',
+                    'joined_on'   => ($seller->registration_date ?: $seller->created_at) ? ($seller->registration_date ?: $seller->created_at)->format('d M Y') : 'Recent',
+                    'approved_on' => $seller->approved_at ? $seller->approved_at->format('d M Y') : '—',
                     'status'      => $seller->seller_status === Seller::STATUS_ACTIVE ? 'Active' : 'Pending',
                 ];
             });
@@ -488,7 +490,8 @@ class AdminDashboardController extends Controller
                     'status'       => $status,
                     'status_class' => $statusClass,
                     'location'     => $location,
-                    'joined_on'    => $u->created_at ? $u->created_at->format('d M Y, h:i A') : 'Recent',
+                    'joined_on'    => ($seller?->registration_date ?: $u->created_at) ? ($seller?->registration_date ?: $u->created_at)->format('d M Y, h:i A') : 'Recent',
+                    'approved_at'  => $seller?->approved_at ? $seller->approved_at->format('d M Y, h:i A') : null,
                     'avatar'       => $u->avatar_url ?: ('https://ui-avatars.com/api/?name=' . urlencode($u->name) . '&background=0066ff&color=fff'),
                     'seller_id'    => $seller?->id,
                     'seller_code'  => $seller?->seller_code,

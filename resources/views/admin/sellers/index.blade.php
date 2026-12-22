@@ -412,7 +412,7 @@
                                 <th>Location</th>
                                 <th class="text-center">Products</th>
                                 <th>Status</th>
-                                <th>Joined On</th>
+                                <th>Registered / Approved</th>
                                 <th>Revenue</th>
                                 <th class="text-end">Actions</th>
                             </tr>
@@ -423,7 +423,9 @@
                                 @php
                                     $id = is_array($s) ? ($s['id'] ?? $idx + 1) : $s->id;
                                     $name = is_array($s) ? ($s['name'] ?? 'Store') : ($s->businessDetail?->business_name ?? $s->user?->name ?? 'Store');
-                                    $sellerCode = is_array($s) ? ($s['seller_code'] ?? 'DC-SELL-' . str_pad($id, 6, '0', STR_PAD_LEFT)) : ($s->seller_code ?? 'DC-SELL-' . str_pad($id, 6, '0', STR_PAD_LEFT));
+                                    $sellerCode = is_array($s)
+                                        ? (($s['seller_code'] ?? '') ?: ('DC-SELL-' . str_pad($id, 6, '0', STR_PAD_LEFT)))
+                                        : (($s->seller_code ?? '') ?: ('DC-SELL-' . str_pad($id, 6, '0', STR_PAD_LEFT)));
                                     $email = is_array($s) ? ($s['email'] ?? '') : ($s->user?->email ?? ($s->businessDetail?->business_email ?? ''));
                                     $mobile = is_array($s) ? ($s['mobile'] ?? '+91 98765 00000') : ($s->user?->phone ?? '+91 98765 00000');
                                     $type = is_array($s) ? ($s['type'] ?? 'Institute') : ucfirst($s->account_type ?? 'Institute');
@@ -432,7 +434,10 @@
                                     $productsCount = is_array($s) ? ($s['products_count'] ?? 10) : 5;
                                     $rawStatus = is_array($s) ? ($s['status'] ?? 'Active') : ($s->seller_status ?? 'Pending');
                                     $statusText = in_array(strtolower($rawStatus), ['active']) ? 'Active' : (in_array(strtolower($rawStatus), ['suspended']) ? 'Suspended' : 'Pending');
-                                    $joinedOn = is_array($s) ? ($s['joined_on'] ?? 'Recent') : ($s->created_at ? $s->created_at->format('d M Y') : 'Recent');
+                                    $joinedOn = is_array($s) ? ($s['joined_on'] ?? 'Recent') : (($s->registration_date ?: $s->created_at)?->format('d M Y, h:i A') ?? 'Recent');
+                                    $registeredShort = is_array($s) ? ($s['registered_short'] ?? $joinedOn) : (($s->registration_date ?: $s->created_at)?->format('d M Y') ?? 'Recent');
+                                    $approvedAt = is_array($s) ? ($s['approved_at'] ?? 'Pending / Not Approved') : ($s->approved_at ? $s->approved_at->format('d M Y, h:i A') : 'Pending / Not Approved');
+                                    $approvedShort = is_array($s) ? ($s['approved_short'] ?? '—') : ($s->approved_at ? $s->approved_at->format('d M Y') : '—');
                                     $revenue = is_array($s) ? ($s['revenue'] ?? '₹45,000') : '₹45,000';
                                     $totalOrders = is_array($s) ? ($s['total_orders'] ?? 120) : 120;
                                     $rating = is_array($s) ? ($s['rating'] ?? 4.8) : 4.8;
@@ -475,6 +480,9 @@
                                         'products_count' => $productsCount,
                                         'status' => $statusText,
                                         'joined_on' => $joinedOn,
+                                        'registered_short' => $registeredShort,
+                                        'approved_at' => $approvedAt,
+                                        'approved_short' => $approvedShort,
                                         'revenue' => $revenue,
                                         'total_orders' => $totalOrders,
                                         'rating' => $rating,
@@ -525,8 +533,9 @@
                                             {{ $statusText }}
                                         </span>
                                     </td>
-                                    <td class="text-muted" style="font-size: 0.78rem;">
-                                        {{ $joinedOn }}
+                                    <td style="font-size: 0.76rem; white-space: nowrap;">
+                                        <div class="text-dark"><span class="text-muted">Reg:</span> {{ $registeredShort }}</div>
+                                        <div class="{{ $approvedShort !== '—' ? 'text-success fw-semibold' : 'text-muted' }}"><span class="text-muted fw-normal">App:</span> {{ $approvedShort }}</div>
                                     </td>
                                     <td class="fw-bold text-dark">
                                         {{ $revenue }}
@@ -712,9 +721,13 @@
                                         <span class="type-badge institute" id="inspDetailType">Institute</span>
                                     </div>
                                 </div>
+                                <div class="row g-1 mb-1">
+                                    <div class="col-4 text-muted">Registered On</div>
+                                    <div class="col-8 text-dark" id="inspDetailJoined">-</div>
+                                </div>
                                 <div class="row g-1">
-                                    <div class="col-4 text-muted">Joined On</div>
-                                    <div class="col-8 text-dark" id="inspDetailJoined">12 Jan 2022 (4.8 yrs)</div>
+                                    <div class="col-4 text-muted">Approved Date</div>
+                                    <div class="col-8 text-success fw-semibold" id="inspDetailApproved">-</div>
                                 </div>
                                 <div class="row g-1 mt-1 pt-1 border-top">
                                     <div class="col-4 text-muted">Password</div>
@@ -895,13 +908,14 @@
                                     <th class="text-center">Catalog / Orders</th>
                                     <th>Revenue</th>
                                     <th>Payout (85%)</th>
+                                    <th>Reg / Approved</th>
                                     <th>Status</th>
                                     <th class="text-end">Action</th>
                                 </tr>
                             </thead>
                             <tbody id="kpiSellerTableBody">
                                 <tr>
-                                    <td colspan="8" class="text-center py-5 text-muted">
+                                    <td colspan="9" class="text-center py-5 text-muted">
                                         <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
                                         Loading related sellers...
                                     </td>
@@ -1028,6 +1042,12 @@
 
         const dJoined = document.getElementById('inspDetailJoined');
         if (dJoined) dJoined.innerText = s.joined_on || 'Recent';
+
+        const dApproved = document.getElementById('inspDetailApproved');
+        if (dApproved) {
+            dApproved.innerText = s.approved_at || 'Pending / Not Approved';
+            dApproved.className = 'col-8 fw-semibold ' + (s.approved_short && s.approved_short !== '—' ? 'text-success' : 'text-muted');
+        }
 
         // Business Details
         const dCat = document.getElementById('inspDetailCategory');
@@ -1294,7 +1314,7 @@
 
             const sellers = data.sellers || [];
             if (sellers.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4 text-muted">No matching sellers found in this category.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="9" class="text-center py-4 text-muted">No matching sellers found in this category.</td></tr>';
                 return;
             }
 
@@ -1324,6 +1344,10 @@
                         </td>
                         <td class="fw-bold text-dark">${escapeSellerHtml(s.revenue)}</td>
                         <td class="fw-bold text-success">${escapeSellerHtml(s.payout_due)}</td>
+                        <td style="font-size: 0.72rem; white-space: nowrap;">
+                            <div><span class="text-muted">Reg:</span> ${escapeSellerHtml(s.joined_on || '-')}</div>
+                            <div class="${s.approved_at && s.approved_at !== '—' ? 'text-success fw-semibold' : 'text-muted'}"><span class="text-muted fw-normal">App:</span> ${escapeSellerHtml(s.approved_at || '—')}</div>
+                        </td>
                         <td><span class="badge ${badgeClass} rounded-pill px-2 py-1">${escapeSellerHtml(s.status)}</span></td>
                         <td class="text-end text-nowrap">
                             <button type="button" class="btn btn-xs btn-outline-primary rounded-2 px-2 py-1 fw-semibold" onclick="inspectSellerFromKpiModal(${s.id}, '${escapeSellerHtml(s.dossier_url)}')">

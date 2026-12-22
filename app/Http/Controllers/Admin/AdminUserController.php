@@ -84,8 +84,13 @@ class AdminUserController extends Controller
                 }
 
                 if (Schema::hasTable('sellers')) {
-                    $q->orWhereHas('seller', function ($sq) use ($search) {
-                        $sq->where('seller_code', 'like', "%{$search}%");
+                    $dcSellDigits = null;
+                    if (preg_match('/^DC-SELL-0*(\d+)$/i', $search, $sm)) {
+                        $dcSellDigits = (int) $sm[1];
+                    }
+                    $q->orWhereHas('seller', function ($sq) use ($search, $dcSellDigits) {
+                        $sq->where('seller_code', 'like', "%{$search}%")
+                           ->when($dcSellDigits !== null && $dcSellDigits > 0, fn ($iq) => $iq->orWhere('id', $dcSellDigits));
                     })->orWhereHas('seller.businessDetail', function ($bq) use ($search) {
                         $bq->where('business_name', 'like', "%{$search}%")
                            ->orWhere('city', 'like', "%{$search}%");
@@ -410,6 +415,7 @@ class AdminUserController extends Controller
                 'state'               => $state,
                 'address'             => $sellerObj?->businessDetail?->address ?? '',
                 'joined_date'         => $u->created_at ? $u->created_at->format('d M Y') : now()->format('d M Y'),
+                'registered_at'       => ($sellerObj?->registration_date ?: $u->created_at) ? ($sellerObj?->registration_date ?: $u->created_at)->format('d M Y, h:i A') : now()->format('d M Y, h:i A'),
                 'joined_ago'          => $u->created_at ? $u->created_at->diffForHumans() : 'Recently',
                 'status'              => $statusStr,
                 'orders_summary'      => $ordersSummary,
@@ -430,7 +436,8 @@ class AdminUserController extends Controller
                 'account_type'        => $sellerObj?->account_type,
                 'seller_status'       => $sellerObj?->seller_status,
                 'verification_status' => $sellerObj?->verification_status,
-                'approved_at'         => $sellerObj?->approved_at ? $sellerObj->approved_at->format('d M Y, h:i A') : null,
+                'approved_at'         => $sellerObj?->approved_at ? $sellerObj->approved_at->format('d M Y, h:i A') : ($sellerObj ? 'Pending / Not Approved' : null),
+                'approved_at_short'   => $sellerObj?->approved_at ? $sellerObj->approved_at->format('d M Y') : null,
                 'business_name'       => $sellerObj?->businessDetail?->business_name,
                 'business_email'      => $sellerObj?->businessDetail?->business_email,
                 'business_phone'      => $sellerObj?->businessDetail?->business_phone,

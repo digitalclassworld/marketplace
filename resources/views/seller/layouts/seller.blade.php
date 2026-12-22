@@ -421,6 +421,22 @@
         </div>
 
         <!-- Menu Navigation (Page 4 Design Match) -->
+        @php
+            $layoutSeller = \App\Services\SellerLegacyDataService::resolveSellerForUser(Auth::user());
+            $layoutSellerIds = $layoutSeller ? \App\Services\SellerLegacyDataService::relatedSellerIds($layoutSeller) : [];
+            $sellerServicesCount = ($layoutSeller && !empty($layoutSellerIds) && \Illuminate\Support\Facades\Schema::hasTable('services'))
+                ? \App\Models\Service::whereIn('seller_id', $layoutSellerIds)->count()
+                : 0;
+            $sellerProductsCount = ($layoutSeller && !empty($layoutSellerIds) && \Illuminate\Support\Facades\Schema::hasTable('products'))
+                ? \App\Models\Product::whereIn('seller_id', $layoutSellerIds)->count()
+                : 0;
+            $sellerOrdersCount = $layoutSeller
+                ? \App\Services\SellerLegacyDataService::getUnifiedOrders($layoutSeller)->count()
+                : 0;
+            $sellerUnreadMsgCount = ($layoutSeller && !empty($layoutSellerIds) && \Illuminate\Support\Facades\Schema::hasTable('conversations'))
+                ? (int) \App\Models\Conversation::whereIn('seller_id', $layoutSellerIds)->sum('unread_count')
+                : 0;
+        @endphp
         <ul class="dc-sidebar-menu mt-1">
             <!-- 1. Dashboard (Active Blue Pill) -->
             <li class="dc-menu-item">
@@ -468,27 +484,31 @@
                 @endif
             </li>
 
-            <!-- 4. Services ▾ -->
-            <li class="dc-menu-item">
-                <a href="{{ route('seller.services.index') }}" class="dc-menu-link {{ request()->routeIs('seller.services.*') ? 'active' : '' }} d-flex justify-content-between align-items-center">
-                    <div class="d-flex align-items-center">
-                        <i class="fa-solid fa-handshake-angle menu-icon"></i>
-                        <span>Services</span>
-                    </div>
-                    <i class="fa-solid fa-chevron-down text-secondary" style="font-size: 0.65rem;"></i>
-                </a>
-            </li>
+            <!-- 4. Services ▾ (Only shown when seller has added services) -->
+            @if($sellerServicesCount > 0)
+                <li class="dc-menu-item">
+                    <a href="{{ route('seller.services.index') }}" class="dc-menu-link {{ request()->routeIs('seller.services.*') ? 'active' : '' }} d-flex justify-content-between align-items-center">
+                        <div class="d-flex align-items-center">
+                            <i class="fa-solid fa-handshake-angle menu-icon"></i>
+                            <span>Services</span>
+                        </div>
+                        <i class="fa-solid fa-chevron-down text-secondary" style="font-size: 0.65rem;"></i>
+                    </a>
+                </li>
+            @endif
 
-            <!-- 5. Products ▾ -->
-            <li class="dc-menu-item">
-                <a href="{{ route('seller.products.index') }}" class="dc-menu-link {{ request()->routeIs('seller.products.*') ? 'active' : '' }} d-flex justify-content-between align-items-center">
-                    <div class="d-flex align-items-center">
-                        <i class="fa-solid fa-box-open menu-icon"></i>
-                        <span>Products</span>
-                    </div>
-                    <i class="fa-solid fa-chevron-down text-secondary" style="font-size: 0.65rem;"></i>
-                </a>
-            </li>
+            <!-- 5. Products ▾ (Only shown when seller has added products) -->
+            @if($sellerProductsCount > 0)
+                <li class="dc-menu-item">
+                    <a href="{{ route('seller.products.index') }}" class="dc-menu-link {{ request()->routeIs('seller.products.*') ? 'active' : '' }} d-flex justify-content-between align-items-center">
+                        <div class="d-flex align-items-center">
+                            <i class="fa-solid fa-box-open menu-icon"></i>
+                            <span>Products</span>
+                        </div>
+                        <i class="fa-solid fa-chevron-down text-secondary" style="font-size: 0.65rem;"></i>
+                    </a>
+                </li>
+            @endif
 
             <!-- 6. Business Listing ▾ (Expandable matching screenshot) -->
             <li class="dc-menu-item">
@@ -526,18 +546,6 @@
             </li>
 
             <!-- 7. Orders -->
-            @php
-                $sellerOrdersCount = 0;
-                $sellerUnreadMsgCount = 0;
-                $layoutSeller = \App\Services\SellerLegacyDataService::resolveSellerForUser(Auth::user());
-                if ($layoutSeller) {
-                    $layoutSellerIds = \App\Services\SellerLegacyDataService::relatedSellerIds($layoutSeller);
-                    $sellerOrdersCount = \App\Services\SellerLegacyDataService::getUnifiedOrders($layoutSeller)->count();
-                    $sellerUnreadMsgCount = \Illuminate\Support\Facades\Schema::hasTable('conversations')
-                        ? (int) \App\Models\Conversation::whereIn('seller_id', $layoutSellerIds)->sum('unread_count')
-                        : 0;
-                }
-            @endphp
             <li class="dc-menu-item">
                 <a href="{{ route('seller.orders.index') }}" class="dc-menu-link {{ request()->routeIs('seller.orders.*') ? 'active' : '' }} d-flex justify-content-between align-items-center">
                     <div class="d-flex align-items-center">
