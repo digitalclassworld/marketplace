@@ -420,8 +420,11 @@ class SellerLegacyDataService
                     'discount_price'    => $c->discount_price ? (float) $c->discount_price : null,
                     'contents_count'    => (int) ($c->contents_count ?? 0),
                     'status'            => $c->status ?: 'approved',
+                    'is_live'           => strtolower((string) ($c->status ?: 'approved')) === 'approved',
                     'rejection_reason'  => $c->rejection_reason ?? null,
                     'created_at'        => $c->created_at ?: now(),
+                    'approved_at'       => !empty($c->approved_at) ? Carbon::parse($c->approved_at) : null,
+                    'updated_at'        => !empty($c->updated_at) ? Carbon::parse($c->updated_at) : null,
                     'public_url'        => route('course.show', $c->slug),
                     'views'             => 0,
                 ]);
@@ -482,6 +485,14 @@ class SellerLegacyDataService
 
                 $lectures = max((int) ($videoCounts[$ec->id] ?? 0), (int) ($curriculumCounts[$ec->id] ?? 0));
 
+                $approvedAt = null;
+                try {
+                    if (!empty($ec->approved_at)) {
+                        $approvedAt = Carbon::parse($ec->approved_at);
+                    }
+                } catch (\Throwable $e) {
+                }
+
                 $items->push((object) [
                     'id'                => $ec->id,
                     'source'            => 'elearn',
@@ -497,8 +508,11 @@ class SellerLegacyDataService
                     'discount_price'    => ($original > $selling && $selling > 0) ? $selling : null,
                     'contents_count'    => $lectures,
                     'status'            => $mappedStatus,
-                    'rejection_reason'  => null,
+                    'is_live'           => $mappedStatus === 'approved',
+                    'rejection_reason'  => $ec->rejection_reason ?? null,
                     'created_at'        => $createdAt,
+                    'approved_at'       => $approvedAt,
+                    'updated_at'        => !empty($ec->updated_at) ? Carbon::parse($ec->updated_at) : $createdAt,
                     'public_url'        => $ec->url,
                     'views'             => (int) ($ec->views ?? ($ec->total_views ?? 0)),
                 ]);

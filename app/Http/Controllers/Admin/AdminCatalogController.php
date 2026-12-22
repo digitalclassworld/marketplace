@@ -48,7 +48,7 @@ class AdminCatalogController extends Controller
         $showDummy = config('marketplace.show_dummy_data', false);
 
         if (!$showDummy) {
-            $modernQuery = Course::with(['seller.businessDetail', 'seller.user', 'contents'])->latest()->orderByDesc('id');
+            $modernQuery = Course::with(['seller.businessDetail', 'seller.user', 'contents', 'approver'])->latest()->orderByDesc('id');
             $this->applyCourseSqlFilters($modernQuery, $status, $search, $category, $level, $language, $sellerFilter);
 
             $hasElearn = Schema::hasTable('dc_elearn_course');
@@ -95,7 +95,7 @@ class AdminCatalogController extends Controller
         } else {
             $dbCourses = collect();
             try {
-                $query = Course::with(['seller.businessDetail', 'seller.user', 'contents'])->latest();
+                $query = Course::with(['seller.businessDetail', 'seller.user', 'contents', 'approver'])->latest();
                 if ($status && in_array(strtolower($status), ['pending', 'approved', 'rejected'])) {
                     $query->where('status', strtolower($status));
                 }
@@ -660,40 +660,68 @@ class AdminCatalogController extends Controller
             ? 0.0
             : (($discPrice > 0 && $discPrice < $origPrice) ? $discPrice : $origPrice);
 
+        $curriculum = $c->relationLoaded('contents')
+            ? $c->contents->map(fn ($item) => [
+                'section_title' => $item->section_title ?: 'Course Curriculum',
+                'lecture_title' => $item->lecture_title ?: 'Untitled Lecture',
+                'duration'      => $item->duration ?: 'Self-paced',
+                'video_url'     => $item->video_url ?: '',
+            ])->values()->all()
+            : [];
+
+        $submittedAt = $c->created_at ? $c->created_at->format('d M Y, h:i A') : '—';
+        $submittedShort = $c->created_at ? $c->created_at->format('d M Y') : '—';
+        $approvedAt = $c->approved_at ? $c->approved_at->format('d M Y, h:i A') : '—';
+        $approvedShort = $c->approved_at ? $c->approved_at->format('d M Y') : '—';
+
         return [
-            'id'              => $c->id,
-            'source'          => 'modern',
-            'seller_id'       => $c->seller_id,
-            'code'            => 'CRS' . str_pad((string) $c->id, 5, '0', STR_PAD_LEFT),
-            'title'           => $c->title,
-            'slug'            => $c->slug ?: Str::slug($c->title),
-            'view_url'        => route('course.show', $c->slug ?: Str::slug($c->title)),
-            'seller_name'     => $sellerName,
-            'seller_code'     => $sellerCode,
-            'seller_city'     => $sellerCity,
-            'seller_logo'     => $sellerLogo,
-            'category'        => $c->category ?: 'Marketing',
-            'sub_category'    => $c->category ?: 'Online Course',
-            'level'           => $c->level ?: 'Beginner',
-            'price'           => $sellingPrice,
-            'discount_price'  => $origPrice > $sellingPrice ? $origPrice : 0.0,
-            'enrollments'     => 120,
-            'rating'          => 4.8,
-            'reviews_count'   => 35,
-            'status'          => ucfirst((string) $c->status),
-            'duration'        => '3 Months',
-            'mode'            => 'Online',
-            'certificate'     => $c->certificate_included === false ? 'No' : 'Yes',
-            'language'        => $c->language ?: 'Hindi, English',
-            'total_revenue'   => '₹' . number_format($sellingPrice * 120),
-            'course_views'    => '2,500',
-            'instructor_name' => $c->seller?->user?->name ?? 'Instructor',
-            'thumbnail'       => $c->thumbnail ?: 'https://images.unsplash.com/photo-1533750349088-cd871a92f312?w=400&auto=format&fit=crop&q=80',
-            'banner'          => $c->thumbnail ?: 'https://images.unsplash.com/photo-1533750349088-cd871a92f312?w=800&auto=format&fit=crop&q=80',
-            'tags'            => [$c->category ?: 'Course', 'Certification', 'Learn Online'],
-            'is_featured'     => (bool) $c->is_featured,
-            'is_top_selling'  => in_array(strtolower((string) $c->status), ['approved', 'active'], true),
-            'is_new'          => $c->created_at ? $c->created_at->gte(now()->startOfMonth()) : true,
+            'id'                   => $c->id,
+            'source'               => 'modern',
+            'seller_id'            => $c->seller_id,
+            'code'                 => 'CRS' . str_pad((string) $c->id, 5, '0', STR_PAD_LEFT),
+            'title'                => $c->title,
+            'slug'                 => $c->slug ?: Str::slug($c->title),
+            'view_url'             => route('course.show', $c->slug ?: Str::slug($c->title)),
+            'seller_name'          => $sellerName,
+            'seller_code'          => $sellerCode,
+            'seller_city'          => $sellerCity,
+            'seller_email'         => $c->seller?->user?->email ?? '',
+            'seller_logo'          => $sellerLogo,
+            'category'             => $c->category ?: 'Marketing',
+            'sub_category'         => $c->category ?: 'Online Course',
+            'level'                => $c->level ?: 'Beginner',
+            'is_free'              => (bool) $c->is_free,
+            'price'                => $sellingPrice,
+            'discount_price'       => $origPrice > $sellingPrice ? $origPrice : 0.0,
+            'enrollments'          => 120,
+            'rating'               => 4.8,
+            'reviews_count'        => 35,
+            'status'               => ucfirst((string) $c->status),
+            'duration'             => count($curriculum) > 0 ? (count($curriculum) . ' Lectures') : 'Self-paced',
+            'mode'                 => 'Online',
+            'access_type'          => $c->access_type ?: 'Lifetime Access',
+            'qa_enabled'           => $c->qa_enabled !== false,
+            'certificate'          => $c->certificate_included === false ? 'No' : 'Yes',
+            'language'             => $c->language ?: 'Hindi, English',
+            'total_revenue'        => '₹' . number_format($sellingPrice * 120),
+            'course_views'         => '2,500',
+            'instructor_name'      => $c->seller?->user?->name ?? 'Instructor',
+            'short_description'    => (string) ($c->short_description ?? ''),
+            'description'          => (string) ($c->description ?? ''),
+            'video_url'            => (string) ($c->video_url ?? ''),
+            'thumbnail'            => $c->thumbnail ?: 'https://images.unsplash.com/photo-1533750349088-cd871a92f312?w=400&auto=format&fit=crop&q=80',
+            'banner'               => $c->cover_image ?: ($c->thumbnail ?: 'https://images.unsplash.com/photo-1533750349088-cd871a92f312?w=800&auto=format&fit=crop&q=80'),
+            'tags'                 => [$c->category ?: 'Course', 'Certification', 'Learn Online'],
+            'curriculum'           => $curriculum,
+            'rejection_reason'     => (string) ($c->rejection_reason ?? ''),
+            'submitted_at'         => $submittedAt,
+            'submitted_date_short' => $submittedShort,
+            'approved_at'          => $approvedAt,
+            'approved_date_short'  => $approvedShort,
+            'approved_by_name'     => $c->approver?->name ?? '',
+            'is_featured'          => (bool) $c->is_featured,
+            'is_top_selling'       => in_array(strtolower((string) $c->status), ['approved', 'active'], true),
+            'is_new'               => $c->created_at ? $c->created_at->gte(now()->startOfMonth()) : true,
         ];
     }
 
@@ -781,40 +809,77 @@ class AdminCatalogController extends Controller
         $origPrice = (float) $ec->original_price;
         $enrolls = (int) ($ec->total_enrolls ?? 0);
 
+        $eCurriculum = [];
+        if (Schema::hasTable('dc_elearn_course_curriculam')) {
+            try {
+                $eCurriculum = DB::table('dc_elearn_course_curriculam')
+                    ->where('course_id', $ec->id)
+                    ->orderBy('id')
+                    ->limit(40)
+                    ->get()
+                    ->map(fn ($row) => [
+                        'section_title' => $row->section_name ?? ($row->chapter_name ?? 'Course Curriculum'),
+                        'lecture_title' => $row->title ?? ($row->topic_name ?? ($row->curriculum_title ?? 'Lesson')),
+                        'duration'      => $row->duration ?? 'Video / Notes',
+                        'video_url'     => $row->video_url ?? '',
+                    ])->all();
+            } catch (\Throwable $e) {
+            }
+        }
+
+        $submittedAt = !empty($ec->created_at) ? \Carbon\Carbon::parse($ec->created_at)->format('d M Y, h:i A') : '—';
+        $submittedShort = !empty($ec->created_at) ? \Carbon\Carbon::parse($ec->created_at)->format('d M Y') : '—';
+        $approvedAt = !empty($ec->approved_at) ? \Carbon\Carbon::parse($ec->approved_at)->format('d M Y, h:i A') : '—';
+        $approvedShort = !empty($ec->approved_at) ? \Carbon\Carbon::parse($ec->approved_at)->format('d M Y') : '—';
+
         return [
-            'id'              => $ec->id,
-            'source'          => 'elearn',
-            'seller_id'       => null,
-            'code'            => 'ELC' . str_pad((string) $ec->id, 5, '0', STR_PAD_LEFT),
-            'title'           => $ec->course_name ?: 'Untitled Course',
-            'slug'            => $ec->slug,
-            'view_url'        => route('elearn.course.show', ['id' => $ec->id, 'slug' => $ec->slug]),
-            'seller_name'     => $ec->instructor_name,
-            'seller_code'     => 'TUTOR-' . ($ec->tutor_id ?? 0),
-            'seller_city'     => $ec->tutor?->city ?: 'India',
-            'seller_logo'     => $ec->instructor_avatar,
-            'category'        => $ec->category,
-            'sub_category'    => $ec->course_selling_for ?: $ec->category,
-            'level'           => $ec->level,
-            'price'           => $sellingPrice,
-            'discount_price'  => $origPrice > $sellingPrice ? $origPrice : 0.0,
-            'enrollments'     => $enrolls,
-            'rating'          => 4.8,
-            'reviews_count'   => 24,
-            'status'          => $displayStatus,
-            'duration'        => !empty($ec->course_hours) ? $ec->course_hours : (!empty($ec->course_month) ? $ec->course_month : 'Self-paced'),
-            'mode'            => 'Online',
-            'certificate'     => $ec->course_certification ?: 'Yes',
-            'language'        => $ec->course_language ?: 'English, Hindi',
-            'total_revenue'   => '₹' . number_format($sellingPrice * max(1, $enrolls)),
-            'course_views'    => number_format(max(100, $enrolls * 15)),
-            'instructor_name' => $ec->instructor_name,
-            'thumbnail'       => $ec->thumbnail_url,
-            'banner'          => $ec->thumbnail_url,
-            'tags'            => [$ec->category, 'E-Learning', $ec->level],
-            'is_featured'     => (bool) ($ec->is_featured ?? false),
-            'is_top_selling'  => (bool) ($ec->is_trending ?? ($rawStatus === 'active')),
-            'is_new'          => false,
+            'id'                   => $ec->id,
+            'source'               => 'elearn',
+            'seller_id'            => null,
+            'code'                 => 'ELC' . str_pad((string) $ec->id, 5, '0', STR_PAD_LEFT),
+            'title'                => $ec->course_name ?: 'Untitled Course',
+            'slug'                 => $ec->slug,
+            'view_url'             => route('elearn.course.show', ['id' => $ec->id, 'slug' => $ec->slug]),
+            'seller_name'          => $ec->instructor_name,
+            'seller_code'          => 'TUTOR-' . ($ec->tutor_id ?? 0),
+            'seller_city'          => $ec->tutor?->city ?: 'India',
+            'seller_email'         => $ec->tutor?->email ?? '',
+            'seller_logo'          => $ec->instructor_avatar,
+            'category'             => $ec->category,
+            'sub_category'         => $ec->course_selling_for ?: $ec->category,
+            'level'                => $ec->level,
+            'is_free'              => $sellingPrice <= 0,
+            'price'                => $sellingPrice,
+            'discount_price'       => $origPrice > $sellingPrice ? $origPrice : 0.0,
+            'enrollments'          => $enrolls,
+            'rating'               => 4.8,
+            'reviews_count'        => 24,
+            'status'               => $displayStatus,
+            'duration'             => !empty($ec->course_hours) ? $ec->course_hours : (!empty($ec->course_month) ? $ec->course_month : 'Self-paced'),
+            'mode'                 => 'Online',
+            'access_type'          => 'Online Access',
+            'qa_enabled'           => true,
+            'certificate'          => $ec->course_certification ?: 'Yes',
+            'language'             => $ec->course_language ?: 'English, Hindi',
+            'total_revenue'        => '₹' . number_format($sellingPrice * max(1, $enrolls)),
+            'course_views'         => number_format(max(100, $enrolls * 15)),
+            'instructor_name'      => $ec->instructor_name,
+            'short_description'    => strip_tags((string) ($ec->short_desc ?? '')),
+            'description'          => (string) ($ec->course_desc ?? ($ec->short_desc ?? '')),
+            'video_url'            => (string) ($ec->promo_video ?? ($ec->video_url ?? '')),
+            'thumbnail'            => $ec->thumbnail_url,
+            'banner'               => $ec->thumbnail_url,
+            'tags'                 => [$ec->category, 'E-Learning', $ec->level],
+            'curriculum'           => $eCurriculum,
+            'rejection_reason'     => (string) ($ec->rejection_reason ?? ''),
+            'submitted_at'         => $submittedAt,
+            'submitted_date_short' => $submittedShort,
+            'approved_at'          => $approvedAt,
+            'approved_date_short'  => $approvedShort,
+            'approved_by_name'     => '',
+            'is_featured'          => (bool) ($ec->is_featured ?? false),
+            'is_top_selling'       => (bool) ($ec->is_trending ?? ($rawStatus === 'active')),
+            'is_new'               => false,
         ];
     }
 
@@ -1227,12 +1292,22 @@ class AdminCatalogController extends Controller
 
     public function rejectCourse(Request $request, int $id): RedirectResponse|JsonResponse
     {
-        $reason = $request->input('reason', 'Does not meet marketplace quality guidelines.');
+        $reason = trim((string) $request->input('reason', ''));
+        if ($reason === '') {
+            $reason = 'Does not meet marketplace quality guidelines.';
+        }
 
         if ($request->input('source') === 'elearn' && Schema::hasTable('dc_elearn_course')) {
             $ec = ElearnCourse::find($id);
             if ($ec) {
-                $ec->update(['status' => 'rejected']);
+                $update = ['status' => 'rejected'];
+                if (Schema::hasColumn('dc_elearn_course', 'rejection_reason')) {
+                    $update['rejection_reason'] = $reason;
+                }
+                if (Schema::hasColumn('dc_elearn_course', 'approved_at')) {
+                    $update['approved_at'] = null;
+                }
+                $ec->update($update);
                 $title = $ec->course_name;
             } else {
                 $title = 'Course';
@@ -1243,6 +1318,8 @@ class AdminCatalogController extends Controller
                 $course->update([
                     'status'           => 'rejected',
                     'rejection_reason' => $reason,
+                    'approved_at'      => null,
+                    'approved_by'      => null,
                 ]);
                 $title = $course->title;
             } else {
@@ -1251,10 +1328,14 @@ class AdminCatalogController extends Controller
         }
 
         if ($request->expectsJson() || $request->ajax()) {
-            return response()->json(['success' => true, 'message' => "Course '{$title}' marked as rejected."]);
+            return response()->json([
+                'success'          => true,
+                'message'          => "Course '{$title}' marked as rejected.",
+                'rejection_reason' => $reason,
+            ]);
         }
 
-        return back()->with('success', "Course '{$title}' has been marked as rejected.");
+        return back()->with('success', "Course '{$title}' has been rejected. Reason: {$reason}");
     }
 
     // ==========================================

@@ -26,7 +26,7 @@ class SellerCourseController extends Controller
         return SellerLegacyDataService::resolveSellerForUser($user);
     }
 
-    public function index(Request $request): View
+    public function index(Request $request): View|\Illuminate\Http\JsonResponse
     {
         $seller = $this->getSeller();
         if (!$seller) {
@@ -37,27 +37,59 @@ class SellerCourseController extends Controller
         $statusFilter = strtolower(trim((string) $request->query('status', 'all')));
 
         $allCourses = SellerLegacyDataService::getUnifiedCourses($seller);
+
+        $approvedTotal = $allCourses->filter(fn ($c) => strtolower((string) ($c->status ?? '')) === 'approved')->count();
+        $pendingTotal = $allCourses->filter(fn ($c) => strtolower((string) ($c->status ?? '')) === 'pending')->count();
+        $rejectedTotal = $allCourses->filter(fn ($c) => strtolower((string) ($c->status ?? '')) === 'rejected')->count();
+
+        $courseStats = [
+            'total'    => $allCourses->count(),
+            'live'     => $approvedTotal,
+            'approved' => $approvedTotal,
+            'pending'  => $pendingTotal,
+            'rejected' => $rejectedTotal,
+        ];
+
+        $filteredCourses = $allCourses;
         if ($search !== '') {
             $needle = mb_strtolower($search);
-            $allCourses = $allCourses->filter(function ($c) use ($needle) {
-                return str_contains(mb_strtolower(($c->title ?? '') . ' ' . ($c->category ?? '') . ' ' . ($c->short_description ?? '')), $needle);
+            $filteredCourses = $filteredCourses->filter(function ($c) use ($needle) {
+                return str_contains(mb_strtolower(($c->title ?? '') . ' ' . ($c->category ?? '') . ' ' . ($c->short_description ?? '') . ' ' . ($c->rejection_reason ?? '')), $needle);
             })->values();
         }
         if ($statusFilter !== '' && $statusFilter !== 'all') {
-            $allCourses = $allCourses->filter(fn ($c) => strtolower((string) ($c->status ?? '')) === $statusFilter)->values();
+            $normalizedStatus = in_array($statusFilter, ['live', 'active', 'published'], true) ? 'approved' : $statusFilter;
+            $filteredCourses = $filteredCourses->filter(fn ($c) => strtolower((string) ($c->status ?? '')) === $normalizedStatus)->values();
         }
 
         $perPage = 10;
         $page = max(1, (int) $request->query('page', 1));
         $courses = new LengthAwarePaginator(
-            $allCourses->forPage($page, $perPage)->values(),
-            $allCourses->count(),
+            $filteredCourses->forPage($page, $perPage)->values(),
+            $filteredCourses->count(),
             $perPage,
             $page,
             ['path' => $request->url(), 'query' => $request->query()]
         );
 
-        return view('seller.courses.index', compact('seller', 'courses', 'search', 'statusFilter'));
+        if ($request->query('format') === 'json' || $request->wantsJson()) {
+            return response()->json([
+                'stats'     => $courseStats,
+                'synced_at' => now()->format('d M Y, h:i:s A'),
+                'items'     => collect($courses->items())->map(function ($c) {
+                    return [
+                        'key'               => ($c->source ?? 'catalog') . '-' . ($c->id ?? 0),
+                        'status'            => strtolower((string) ($c->status ?? 'pending')),
+                        'is_live'           => strtolower((string) ($c->status ?? '')) === 'approved',
+                        'rejection_reason'  => (string) ($c->rejection_reason ?? ''),
+                        'submitted_at'      => !empty($c->created_at) ? \Carbon\Carbon::parse($c->created_at)->format('d M Y, h:i A') : '—',
+                        'approved_at'       => !empty($c->approved_at) ? \Carbon\Carbon::parse($c->approved_at)->format('d M Y, h:i A') : null,
+                    ];
+                })->values(),
+            ]);
+        }
+
+        return view('seller.courses.index', compact('seller', 'courses', 'courseStats', 'search', 'statusFilter'));
     }
 
     public function create(): View

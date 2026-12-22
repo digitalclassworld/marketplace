@@ -2171,6 +2171,10 @@ class HomeController extends Controller
                 }
 
                 if ($course) {
+                    $isAdminViewer = Auth::check() && method_exists(Auth::user(), 'isSuperAdmin') && Auth::user()->isSuperAdmin();
+                    if (!in_array(strtolower((string) $course->status), ['approved', 'active'], true) && !$isAdminViewer) {
+                        abort(404);
+                    }
                     $bListing = null;
                     if ($course->seller_id) {
                         $bListing = \App\Models\BusinessListing::where('seller_id', $course->seller_id)->first();

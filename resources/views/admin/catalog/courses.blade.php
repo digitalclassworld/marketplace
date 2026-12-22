@@ -603,6 +603,7 @@
                         <th>Enrollments</th>
                         <th>Rating</th>
                         <th>Status</th>
+                        <th>Dates (Sub / App)</th>
                         <th class="text-end">Actions</th>
                     </tr>
                 </thead>
@@ -683,6 +684,17 @@
                             </td>
                             <td>
                                 <span class="badge {{ $statusBadge }} fs-8">{{ $c['status'] }}</span>
+                                @if(strtolower($c['status']) === 'rejected' && !empty($c['rejection_reason']))
+                                    <div class="text-danger fs-8 text-truncate mt-1" style="max-width: 140px;" title="{{ $c['rejection_reason'] }}">
+                                        <i class="fa-solid fa-circle-info me-1"></i>{{ $c['rejection_reason'] }}
+                                    </div>
+                                @endif
+                            </td>
+                            <td>
+                                <div class="fs-8 text-dark"><span class="text-muted">Sub:</span> {{ $c['submitted_date_short'] ?? '—' }}</div>
+                                <div class="fs-8 {{ !empty($c['approved_date_short']) && $c['approved_date_short'] !== '—' ? 'text-success fw-semibold' : 'text-muted' }}">
+                                    <span class="text-muted fw-normal">App:</span> {{ $c['approved_date_short'] ?? '—' }}
+                                </div>
                             </td>
                             <td class="text-end" onclick="event.stopPropagation();">
                                 <div class="dropdown">
@@ -690,22 +702,29 @@
                                         <i class="fa-solid fa-ellipsis"></i>
                                     </button>
                                     <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 small">
-                                        <li><a class="dropdown-item" href="{{ $c['view_url'] ?? route('course.show', $c['slug']) }}" target="_blank"><i class="fa-regular fa-eye me-2 text-primary"></i> View Course Page</a></li>
-                                        <li><a class="dropdown-item" href="javascript:void(0)" onclick="inspectCourse({{ json_encode($c) }})"><i class="fa-solid fa-sliders me-2 text-info"></i> Course Details</a></li>
-                                        @if(strtolower($c['status']) === 'pending')
+                                        <li>
+                                            <button type="button" class="dropdown-item fw-semibold text-primary" onclick='openAdminCoursePreview(@json($c))'>
+                                                <i class="fa-solid fa-magnifying-glass-chart me-2"></i> Full Course Preview (Admin)
+                                            </button>
+                                        </li>
+                                        @if(in_array(strtolower($c['status']), ['active', 'approved'], true))
+                                            <li><a class="dropdown-item" href="{{ $c['view_url'] ?? route('course.show', $c['slug']) }}" target="_blank"><i class="fa-regular fa-eye me-2 text-secondary"></i> View Public Page</a></li>
+                                        @endif
+                                        <li><a class="dropdown-item" href="javascript:void(0)" onclick='inspectCourse(@json($c))'><i class="fa-solid fa-sliders me-2 text-info"></i> Course Details</a></li>
+                                        @if(strtolower($c['status']) !== 'active' && strtolower($c['status']) !== 'approved')
                                             <li>
                                                 <form action="{{ route('admin.catalog.courses.approve', $c['id']) }}" method="POST">
                                                     @csrf
                                                     <input type="hidden" name="source" value="{{ $c['source'] ?? 'modern' }}">
-                                                    <button type="submit" class="dropdown-item text-success"><i class="fa-solid fa-check me-2"></i> Approve Listing</button>
+                                                    <button type="submit" class="dropdown-item text-success"><i class="fa-solid fa-check me-2"></i> Approve &amp; Publish</button>
                                                 </form>
                                             </li>
+                                        @endif
+                                        @if(strtolower($c['status']) !== 'rejected')
                                             <li>
-                                                <form action="{{ route('admin.catalog.courses.reject', $c['id']) }}" method="POST">
-                                                    @csrf
-                                                    <input type="hidden" name="source" value="{{ $c['source'] ?? 'modern' }}">
-                                                    <button type="submit" class="dropdown-item text-danger"><i class="fa-solid fa-xmark me-2"></i> Reject Listing</button>
-                                                </form>
+                                                <button type="button" class="dropdown-item text-danger" onclick='openRejectCourseModal(@json($c))'>
+                                                    <i class="fa-solid fa-xmark me-2"></i> Reject with Reason
+                                                </button>
                                             </li>
                                         @endif
                                     </ul>
@@ -714,7 +733,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="12" class="text-center py-4 text-muted">
+                            <td colspan="13" class="text-center py-4 text-muted">
                                 No courses found matching current filters.
                             </td>
                         </tr>
@@ -781,27 +800,29 @@
             <div class="text-muted fs-8 mb-2" id="inspCourseMeta">ID: {{ $firstCourse['code'] }} | Listed by: {{ $firstCourse['seller_name'] }}</div>
 
             <div class="d-flex gap-2">
-                <a id="inspViewCourseBtn" href="{{ $firstCourse['view_url'] ?? route('course.show', $firstCourse['slug'] ?? 'digital-marketing-mastery') }}" target="_blank" class="btn btn-primary btn-sm flex-grow-1 fw-bold fs-8">
-                    View Course
+                <button type="button" id="inspFullPreviewBtn" onclick="openAdminCoursePreview(window.currentInspectedCourse)" class="btn btn-primary btn-sm flex-grow-1 fw-bold fs-8">
+                    <i class="fa-solid fa-eye me-1"></i> Full Admin Preview
+                </button>
+                <a id="inspViewCourseBtn" href="{{ $firstCourse['view_url'] ?? route('course.show', $firstCourse['slug'] ?? 'digital-marketing-mastery') }}" target="_blank" class="btn btn-outline-secondary btn-sm fw-bold fs-8 {{ in_array(strtolower($firstCourse['status'] ?? ''), ['active', 'approved'], true) ? '' : 'disabled' }}" title="Public page only live after approval">
+                    Public <i class="fa-solid fa-arrow-up-right-from-square ms-1"></i>
                 </a>
-                <button type="button" class="btn btn-outline-secondary btn-sm flex-grow-1 fw-bold fs-8" onclick="alert('Course editor opened.')">
-                    Edit Course
-                </button>
-                <button type="button" class="btn btn-outline-secondary btn-sm p-1 px-2" title="More Actions">
-                    <i class="fa-solid fa-ellipsis"></i>
-                </button>
             </div>
         </div>
 
         <!-- Inspector Tabs -->
         <div class="inspector-nav-tabs">
-            <a href="javascript:void(0)" class="inspector-nav-link active">Overview</a>
-            <a href="javascript:void(0)" class="inspector-nav-link">Curriculum</a>
-            <a href="javascript:void(0)" class="inspector-nav-link">Reviews</a>
-            <a href="javascript:void(0)" class="inspector-nav-link">Enrolled Students</a>
+            <a href="javascript:void(0)" class="inspector-nav-link active" onclick="switchInspectorTab('overview', this)">Overview</a>
+            <a href="javascript:void(0)" class="inspector-nav-link" onclick="switchInspectorTab('curriculum', this)">Curriculum</a>
+            <a href="javascript:void(0)" class="inspector-nav-link" onclick="switchInspectorTab('description', this)">Description</a>
         </div>
 
-        <div class="p-3">
+        <div class="p-3" id="inspTabOverview">
+            <!-- Rejection Reason Banner (shown when rejected) -->
+            <div id="inspRejectionBox" class="alert alert-danger py-2 px-3 rounded-3 mb-3 {{ strtolower($firstCourse['status'] ?? '') === 'rejected' && !empty($firstCourse['rejection_reason']) ? '' : 'd-none' }}" style="font-size: 0.78rem;">
+                <div class="fw-bold mb-1"><i class="fa-solid fa-circle-exclamation me-1"></i> Rejection Reason</div>
+                <div id="inspRejectionReasonText">{{ $firstCourse['rejection_reason'] ?? '' }}</div>
+            </div>
+
             <!-- 4 Metrics -->
             <div class="inspector-kpi-grid">
                 <div class="inspector-kpi-card">
@@ -826,16 +847,24 @@
 
             <!-- Course Information -->
             <div class="d-flex justify-content-between align-items-center mb-2">
-                <span class="fw-bold text-dark fs-7">Course Information</span>
-                <button type="button" class="btn btn-sm btn-light border py-0 px-2 fs-8 fw-semibold" onclick="alert('Edit Course Info')">
-                    <i class="fa-solid fa-pen fs-8 me-1"></i> Edit
+                <span class="fw-bold text-dark fs-7">Course Information &amp; Dates</span>
+                <button type="button" class="btn btn-sm btn-light border py-0 px-2 fs-8 fw-semibold" onclick="openAdminCoursePreview(window.currentInspectedCourse)">
+                    <i class="fa-solid fa-expand fs-8 me-1"></i> Expand
                 </button>
             </div>
 
             <div class="border rounded-3 p-2 bg-light mb-3" style="font-size: 0.76rem;">
                 <div class="d-flex justify-content-between py-1 border-bottom">
                     <span class="text-muted">Title</span>
-                    <span class="fw-semibold text-dark" id="infoTitle">{{ $firstCourse['title'] }}</span>
+                    <span class="fw-semibold text-dark text-end ms-2" id="infoTitle">{{ $firstCourse['title'] }}</span>
+                </div>
+                <div class="d-flex justify-content-between py-1 border-bottom">
+                    <span class="text-muted">Submitted Date</span>
+                    <span class="fw-semibold text-dark" id="infoSubmittedAt">{{ $firstCourse['submitted_at'] ?? '—' }}</span>
+                </div>
+                <div class="d-flex justify-content-between py-1 border-bottom">
+                    <span class="text-muted">Approved Date</span>
+                    <span class="fw-semibold text-success" id="infoApprovedAt">{{ $firstCourse['approved_at'] ?? '—' }}</span>
                 </div>
                 <div class="d-flex justify-content-between py-1 border-bottom">
                     <span class="text-muted">Category</span>
@@ -894,15 +923,42 @@
                             <i class="fa-solid fa-check me-1"></i> Approve
                         </button>
                     </form>
-                    <form id="inspCourseRejectForm" method="POST" action="{{ route('admin.catalog.courses.reject', $firstCourse['id'] ?? 1) }}" class="d-inline flex-fill">
-                        @csrf
-                        <input type="hidden" name="source" id="inspRejectSource" value="{{ $firstCourse['source'] ?? 'modern' }}">
-                        <button type="submit" class="btn btn-sm btn-outline-danger fw-bold w-100 rounded-start-0">
-                            <i class="fa-solid fa-xmark me-1"></i> Reject
-                        </button>
-                    </form>
+                    <button type="button" onclick="openRejectCourseModal(window.currentInspectedCourse)" class="btn btn-sm btn-outline-danger fw-bold flex-fill rounded-start-0">
+                        <i class="fa-solid fa-xmark me-1"></i> Reject
+                    </button>
                 </div>
             </div>
+        </div>
+
+        <div class="p-3 d-none" id="inspTabCurriculum">
+            <div class="fw-bold text-dark fs-7 mb-2">Submitted Curriculum &amp; Lectures</div>
+            <div id="inspCurriculumList" class="d-flex flex-column gap-2" style="font-size: 0.78rem;">
+                @if(!empty($firstCourse['curriculum']))
+                    @foreach($firstCourse['curriculum'] as $lec)
+                        <div class="border rounded-3 p-2 bg-light">
+                            <div class="text-muted fs-8">{{ $lec['section_title'] ?? 'Module' }}</div>
+                            <div class="fw-semibold text-dark">{{ $lec['lecture_title'] ?? 'Lecture' }}</div>
+                            <div class="text-muted fs-8">{{ $lec['duration'] ?? 'Self-paced' }}</div>
+                        </div>
+                    @endforeach
+                @else
+                    <div class="text-muted small py-3 text-center border rounded-3 bg-light">No curriculum lectures uploaded for this course yet.</div>
+                @endif
+            </div>
+        </div>
+
+        <div class="p-3 d-none" id="inspTabDescription" style="font-size: 0.8rem;">
+            <div class="fw-bold text-dark fs-7 mb-1">Short Description</div>
+            <p class="text-secondary mb-3" id="inspShortDescBox">{{ $firstCourse['short_description'] ?? 'No short description provided.' }}</p>
+            <div class="fw-bold text-dark fs-7 mb-1">Full Course Overview</div>
+            <div class="border rounded-3 p-2 bg-light text-dark mb-3" id="inspFullDescBox" style="max-height: 240px; overflow-y: auto; white-space: pre-line;">{{ strip_tags((string) ($firstCourse['description'] ?? ($firstCourse['short_description'] ?? 'No full description provided.'))) }}</div>
+            <div id="inspVideoPreviewLinkWrap" class="{{ empty($firstCourse['video_url']) ? 'd-none' : '' }}">
+                <div class="fw-bold text-dark fs-7 mb-1">Promo / Sample Video</div>
+                <a id="inspVideoPreviewLink" href="{{ $firstCourse['video_url'] ?? '#' }}" target="_blank" class="btn btn-sm btn-outline-primary w-100">
+                    <i class="fa-solid fa-play me-1"></i> Open Course Intro Video
+                </a>
+            </div>
+        </div>
         @else
             <div class="p-4 text-center text-muted d-flex flex-column align-items-center justify-content-center h-100" style="min-height: 400px;">
                 <i class="fa-solid fa-graduation-cap fs-1 text-muted opacity-50 mb-3"></i>
@@ -986,10 +1042,186 @@
     </div>
 </div>
 
+<!-- ============================================== -->
+<!-- SUPER ADMIN ONLY: FULL COURSE PREVIEW MODAL    -->
+<!-- ============================================== -->
+<div class="modal fade" id="adminCoursePreviewModal" tabindex="-1" aria-labelledby="adminCoursePreviewModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header bg-dark text-white px-4 py-3 border-0">
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <span class="badge bg-primary"><i class="fa-solid fa-shield-halved me-1"></i> Super Admin Course Preview</span>
+                    <h5 class="modal-title fw-bold mb-0 fs-6" id="adminCoursePreviewModalLabel">Course Preview</h5>
+                    <span class="badge" id="previewModalStatusBadge">Pending</span>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-0 bg-light">
+                <div id="previewModalLifecycleAlert" class="px-4 py-2 small fw-semibold border-bottom d-none"></div>
+
+                <div class="bg-white border-bottom p-4">
+                    <div class="row g-4 align-items-center">
+                        <div class="col-md-4">
+                            <img id="previewModalBanner" src="" alt="Course Banner" class="w-100 rounded-3 border object-fit-cover" style="height: 200px;">
+                        </div>
+                        <div class="col-md-8">
+                            <div class="d-flex flex-wrap gap-2 mb-2">
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle" id="previewModalCategory">Category</span>
+                                <span class="badge bg-light text-dark border" id="previewModalLevel">Level</span>
+                                <span class="badge bg-light text-dark border" id="previewModalLanguage">Language</span>
+                                <span class="badge bg-light text-dark border" id="previewModalCode">ID</span>
+                            </div>
+                            <h3 class="fw-bold text-dark mb-2" id="previewModalTitle">Course Title</h3>
+                            <p class="text-muted mb-3" id="previewModalShortDesc">Short summary...</p>
+
+                            <div class="d-flex flex-wrap align-items-center gap-4">
+                                <div>
+                                    <span class="text-muted small d-block">Pricing</span>
+                                    <span class="h4 fw-bold text-dark mb-0" id="previewModalPrice">₹0</span>
+                                    <span class="text-muted text-decoration-line-through ms-1 small" id="previewModalOrigPrice"></span>
+                                </div>
+                                <div class="border-start ps-3">
+                                    <span class="text-muted small d-block">Submitted Date</span>
+                                    <span class="fw-semibold text-dark small" id="previewModalSubmittedAt">—</span>
+                                </div>
+                                <div class="border-start ps-3">
+                                    <span class="text-muted small d-block">Approved Date</span>
+                                    <span class="fw-semibold text-success small" id="previewModalApprovedAt">—</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-4">
+                    <div class="row g-4">
+                        <div class="col-lg-8">
+                            <div class="card border-0 shadow-sm rounded-4 mb-4">
+                                <div class="card-body p-4">
+                                    <h6 class="fw-bold text-dark mb-3"><i class="fa-solid fa-align-left text-primary me-2"></i>Full Course Description</h6>
+                                    <div id="previewModalFullDesc" class="text-secondary small" style="line-height: 1.7; white-space: pre-line;"></div>
+                                    <div id="previewModalVideoWrap" class="mt-3 pt-3 border-top d-none">
+                                        <span class="small fw-bold text-dark me-2"><i class="fa-solid fa-video text-danger me-1"></i>Intro / Demo Video:</span>
+                                        <a id="previewModalVideoUrl" href="#" target="_blank" class="btn btn-sm btn-outline-danger">Watch Uploaded Video</a>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="card border-0 shadow-sm rounded-4">
+                                <div class="card-body p-4">
+                                    <div class="d-flex justify-content-between align-items-center mb-3">
+                                        <h6 class="fw-bold text-dark mb-0"><i class="fa-solid fa-list-check text-primary me-2"></i>Complete Course Curriculum</h6>
+                                        <span class="badge bg-primary-subtle text-primary" id="previewModalLectureCount">0 Lectures</span>
+                                    </div>
+                                    <div id="previewModalCurriculum" class="d-flex flex-column gap-3"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-4">
+                            <div class="card border-0 shadow-sm rounded-4 mb-3">
+                                <div class="card-body p-3">
+                                    <h6 class="fw-bold text-dark mb-3">Seller / Instructor Details</h6>
+                                    <div class="d-flex align-items-center gap-3 mb-3">
+                                        <img id="previewModalSellerLogo" src="" alt="" class="rounded-circle border" style="width: 44px; height: 44px; object-fit: cover;">
+                                        <div>
+                                            <div class="fw-bold text-dark small" id="previewModalSellerName">Seller</div>
+                                            <div class="text-muted" style="font-size: 0.75rem;" id="previewModalSellerMeta">Code · City</div>
+                                        </div>
+                                    </div>
+                                    <ul class="list-unstyled mb-0 small text-secondary d-flex flex-column gap-2 border-top pt-2">
+                                        <li class="d-flex justify-content-between"><span>Mode:</span><strong class="text-dark" id="previewModalMode">Online</strong></li>
+                                        <li class="d-flex justify-content-between"><span>Duration:</span><strong class="text-dark" id="previewModalDuration">—</strong></li>
+                                        <li class="d-flex justify-content-between"><span>Access Type:</span><strong class="text-dark" id="previewModalAccess">—</strong></li>
+                                        <li class="d-flex justify-content-between"><span>Certificate:</span><strong class="text-success" id="previewModalCertificate">Yes</strong></li>
+                                        <li class="d-flex justify-content-between"><span>Q&amp;A Enabled:</span><strong class="text-dark" id="previewModalQa">Yes</strong></li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer bg-white border-top px-4 py-3 justify-content-between">
+                <a id="previewModalPublicBtn" href="#" target="_blank" class="btn btn-outline-secondary btn-sm">
+                    <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> Open Public Page
+                </a>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-outline-danger btn-sm px-3 fw-bold" onclick="openRejectCourseModal(window.currentPreviewCourse)">
+                        <i class="fa-solid fa-xmark me-1"></i> Reject with Reason
+                    </button>
+                    <form id="previewModalApproveForm" method="POST" action="">
+                        @csrf
+                        <input type="hidden" name="source" id="previewModalApproveSource" value="modern">
+                        <button type="submit" class="btn btn-success btn-sm px-4 fw-bold">
+                            <i class="fa-solid fa-check me-1"></i> Approve &amp; Publish Live
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============================================== -->
+<!-- REJECT COURSE WITH REASON MODAL                -->
+<!-- ============================================== -->
+<div class="modal fade" id="rejectCourseModal" tabindex="-1" aria-labelledby="rejectCourseModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <form id="rejectCourseModalForm" method="POST" action="">
+                @csrf
+                <input type="hidden" name="source" id="rejectModalSource" value="modern">
+                <div class="modal-header border-bottom px-4 py-3 bg-danger-subtle">
+                    <div>
+                        <h5 class="modal-title fw-bold text-danger-emphasis mb-0" id="rejectCourseModalLabel">
+                            <i class="fa-solid fa-circle-xmark me-2"></i>Reject Course &amp; Specify Reason
+                        </h5>
+                        <small class="text-danger-emphasis" id="rejectModalCourseTitle">Course Title</small>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <label class="form-label small fw-bold text-dark">Quick Rejection Reasons</label>
+                    <div class="d-flex flex-wrap gap-1 mb-3">
+                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size: 0.72rem;" onclick="setRejectPreset('Incomplete curriculum or missing video lectures.')">Incomplete Syllabus</button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size: 0.72rem;" onclick="setRejectPreset('Video/audio quality or thumbnail does not meet marketplace standards.')">Low Media Quality</button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size: 0.72rem;" onclick="setRejectPreset('Course title or description is unclear or incomplete.')">Incomplete Description</button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size: 0.72rem;" onclick="setRejectPreset('Pricing or discount information is inaccurate.')">Pricing Mismatch</button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size: 0.72rem;" onclick="setRejectPreset('Course violates Digital Class marketplace content guidelines.')">Policy Violation</button>
+                    </div>
+
+                    <label for="rejectReasonInput" class="form-label small fw-bold text-dark">Reason for Rejection <span class="text-danger">*</span></label>
+                    <textarea name="reason" id="rejectReasonInput" rows="4" class="form-control" required minlength="5" placeholder="Clearly explain to the seller why this course was rejected and what needs to be fixed..."></textarea>
+                    <div class="form-text small">This exact reason is immediately shown to the seller on their My Courses dashboard.</div>
+                </div>
+                <div class="modal-footer border-top px-4 py-3">
+                    <button type="button" class="btn btn-light btn-sm border px-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger btn-sm px-4 fw-bold">
+                        <i class="fa-solid fa-paper-plane me-1"></i> Reject Course
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 @endsection
 
 @section('scripts')
 <script>
+    window.currentInspectedCourse = @json($firstCourse);
+    window.currentPreviewCourse = window.currentInspectedCourse;
+
+    function escapeCourseHtml(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
     function adminCoursesJumpToPage(rawVal, maxPages) {
         let p = parseInt(rawVal, 10);
         if (isNaN(p) || p < 1) p = 1;
@@ -999,7 +1231,20 @@
         window.location.href = url.toString();
     }
 
+    function switchInspectorTab(tab, linkEl) {
+        document.querySelectorAll('.inspector-nav-link').forEach(el => el.classList.remove('active'));
+        if (linkEl) linkEl.classList.add('active');
+        ['inspTabOverview', 'inspTabCurriculum', 'inspTabDescription'].forEach(id => {
+            document.getElementById(id)?.classList.add('d-none');
+        });
+        const targetId = tab === 'curriculum' ? 'inspTabCurriculum' : (tab === 'description' ? 'inspTabDescription' : 'inspTabOverview');
+        document.getElementById(targetId)?.classList.remove('d-none');
+    }
+
     function inspectCourse(c, rowEl) {
+        if (!c) return;
+        window.currentInspectedCourse = c;
+
         if (rowEl) {
             document.querySelectorAll('.course-table-row').forEach(r => r.classList.remove('active-row'));
             rowEl.classList.add('active-row');
@@ -1009,13 +1254,22 @@
         document.getElementById('inspCourseTitle').innerText = c.title;
         document.getElementById('inspCourseStatus').innerText = c.status;
         document.getElementById('inspCourseMeta').innerText = 'ID: ' + c.code + ' | Listed by: ' + c.seller_name;
-        document.getElementById('inspViewCourseBtn').href = c.view_url || ('/course/' + c.slug);
-        document.getElementById('inspEnrollments').innerText = parseInt(c.enrollments).toLocaleString();
+
+        const pubBtn = document.getElementById('inspViewCourseBtn');
+        if (pubBtn) {
+            pubBtn.href = c.view_url || ('/course/' + c.slug);
+            const isLive = ['active', 'approved'].includes(String(c.status || '').toLowerCase());
+            pubBtn.classList.toggle('disabled', !isLive);
+        }
+
+        document.getElementById('inspEnrollments').innerText = parseInt(c.enrollments || 0, 10).toLocaleString();
         document.getElementById('inspRevenue').innerText = c.total_revenue || '₹0';
-        document.getElementById('inspRating').innerHTML = '<i class="fa-solid fa-star fs-8"></i> ' + parseFloat(c.rating).toFixed(1) + ' (' + c.reviews_count + ')';
-        document.getElementById('inspViews').innerText = c.course_views || '5,000';
+        document.getElementById('inspRating').innerHTML = '<i class="fa-solid fa-star fs-8"></i> ' + parseFloat(c.rating || 0).toFixed(1) + ' (' + (c.reviews_count || 0) + ')';
+        document.getElementById('inspViews').innerText = c.course_views || '0';
 
         document.getElementById('infoTitle').innerText = c.title;
+        document.getElementById('infoSubmittedAt').innerText = c.submitted_at || '—';
+        document.getElementById('infoApprovedAt').innerText = c.approved_at || '—';
         document.getElementById('infoCategory').innerText = c.category;
         document.getElementById('infoSubCategory').innerText = c.sub_category || c.category;
         document.getElementById('infoLevel').innerText = c.level;
@@ -1025,6 +1279,14 @@
         document.getElementById('infoDuration').innerText = c.duration;
         document.getElementById('infoCertificate').innerText = c.certificate;
         document.getElementById('infoMode').innerText = c.mode;
+
+        const rejBox = document.getElementById('inspRejectionBox');
+        const rejTxt = document.getElementById('inspRejectionReasonText');
+        if (rejBox && rejTxt) {
+            const isRej = String(c.status || '').toLowerCase() === 'rejected' && Boolean(c.rejection_reason);
+            rejBox.classList.toggle('d-none', !isRej);
+            rejTxt.innerText = c.rejection_reason || '';
+        }
 
         const tagsBox = document.getElementById('inspTagsBox');
         tagsBox.innerHTML = '';
@@ -1037,14 +1299,163 @@
             });
         }
 
+        const currBox = document.getElementById('inspCurriculumList');
+        if (currBox) {
+            const items = Array.isArray(c.curriculum) ? c.curriculum : [];
+            if (items.length === 0) {
+                currBox.innerHTML = '<div class="text-muted small py-3 text-center border rounded-3 bg-light">No curriculum lectures uploaded for this course yet.</div>';
+            } else {
+                currBox.innerHTML = items.map(item => `
+                    <div class="border rounded-3 p-2 bg-light">
+                        <div class="text-muted fs-8">${escapeCourseHtml(item.section_title || 'Module')}</div>
+                        <div class="fw-semibold text-dark">${escapeCourseHtml(item.lecture_title || 'Lecture')}</div>
+                        <div class="text-muted fs-8">${escapeCourseHtml(item.duration || 'Self-paced')}</div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        document.getElementById('inspShortDescBox').innerText = c.short_description || 'No short description provided.';
+        const tempDiv = document.createElement('div');
+        tempDiv.innerHTML = c.description || c.short_description || 'No full description provided.';
+        document.getElementById('inspFullDescBox').innerText = tempDiv.textContent || tempDiv.innerText || 'No full description provided.';
+        const vidWrap = document.getElementById('inspVideoPreviewLinkWrap');
+        const vidLink = document.getElementById('inspVideoPreviewLink');
+        if (vidWrap && vidLink) {
+            if (c.video_url) {
+                vidWrap.classList.remove('d-none');
+                vidLink.href = c.video_url;
+            } else {
+                vidWrap.classList.add('d-none');
+            }
+        }
+
         const approveForm = document.getElementById('inspCourseApproveForm');
         if (approveForm) approveForm.action = `/admin/catalog/courses/${c.id}/approve`;
         const approveSource = document.getElementById('inspApproveSource');
         if (approveSource) approveSource.value = c.source || 'modern';
-        const rejectForm = document.getElementById('inspCourseRejectForm');
-        if (rejectForm) rejectForm.action = `/admin/catalog/courses/${c.id}/reject`;
-        const rejectSource = document.getElementById('inspRejectSource');
-        if (rejectSource) rejectSource.value = c.source || 'modern';
+    }
+
+    function openAdminCoursePreview(c) {
+        const course = c || window.currentInspectedCourse;
+        if (!course) return;
+        window.currentPreviewCourse = course;
+
+        document.getElementById('adminCoursePreviewModalLabel').innerText = course.title;
+        const stLower = String(course.status || 'pending').toLowerCase();
+        const stBadge = document.getElementById('previewModalStatusBadge');
+        stBadge.innerText = course.status;
+        stBadge.className = 'badge ' + (['active', 'approved'].includes(stLower) ? 'bg-success' : (stLower === 'rejected' ? 'bg-danger' : 'bg-warning text-dark'));
+
+        const alertEl = document.getElementById('previewModalLifecycleAlert');
+        if (stLower === 'pending') {
+            alertEl.className = 'px-4 py-2 small fw-semibold border-bottom bg-warning-subtle text-warning-emphasis';
+            alertEl.innerHTML = '<i class="fa-solid fa-lock me-1"></i> Pending Approval: This full course preview is visible inside Super Admin only until approved.';
+        } else if (stLower === 'rejected') {
+            alertEl.className = 'px-4 py-2 small fw-semibold border-bottom bg-danger-subtle text-danger-emphasis';
+            alertEl.innerHTML = '<i class="fa-solid fa-circle-exclamation me-1"></i> Rejected Reason: ' + escapeCourseHtml(course.rejection_reason || 'Does not meet marketplace quality guidelines.');
+        } else {
+            alertEl.className = 'px-4 py-2 small fw-semibold border-bottom bg-success-subtle text-success-emphasis';
+            alertEl.innerHTML = '<i class="fa-solid fa-circle-check me-1"></i> Approved &amp; Live on Digital Class Marketplace (Approved on ' + escapeCourseHtml(course.approved_at || '—') + ')';
+        }
+
+        document.getElementById('previewModalBanner').src = course.banner || course.thumbnail;
+        document.getElementById('previewModalCategory').innerText = course.category;
+        document.getElementById('previewModalLevel').innerText = course.level;
+        document.getElementById('previewModalLanguage').innerText = course.language;
+        document.getElementById('previewModalCode').innerText = course.code;
+        document.getElementById('previewModalTitle').innerText = course.title;
+        document.getElementById('previewModalShortDesc').innerText = course.short_description || 'No short summary provided.';
+        document.getElementById('previewModalPrice').innerText = parseFloat(course.price || 0) <= 0 ? 'Free' : ('₹' + parseInt(course.price, 10).toLocaleString());
+        document.getElementById('previewModalOrigPrice').innerText = parseFloat(course.discount_price || 0) > parseFloat(course.price || 0) ? ('₹' + parseInt(course.discount_price, 10).toLocaleString()) : '';
+        document.getElementById('previewModalSubmittedAt').innerText = course.submitted_at || '—';
+        document.getElementById('previewModalApprovedAt').innerText = course.approved_at || '—';
+
+        const descDiv = document.createElement('div');
+        descDiv.innerHTML = course.description || course.short_description || 'No detailed description provided.';
+        document.getElementById('previewModalFullDesc').innerText = descDiv.textContent || descDiv.innerText || 'No detailed description provided.';
+
+        const vidWrap = document.getElementById('previewModalVideoWrap');
+        const vidUrl = document.getElementById('previewModalVideoUrl');
+        if (course.video_url) {
+            vidWrap.classList.remove('d-none');
+            vidUrl.href = course.video_url;
+        } else {
+            vidWrap.classList.add('d-none');
+        }
+
+        const curr = Array.isArray(course.curriculum) ? course.curriculum : [];
+        document.getElementById('previewModalLectureCount').innerText = curr.length + ' Lectures';
+        const currEl = document.getElementById('previewModalCurriculum');
+        if (curr.length === 0) {
+            currEl.innerHTML = '<div class="alert alert-light border small text-muted mb-0">No sections or video lectures attached yet.</div>';
+        } else {
+            const grouped = {};
+            curr.forEach(item => {
+                const sec = item.section_title || 'Course Curriculum';
+                if (!grouped[sec]) grouped[sec] = [];
+                grouped[sec].push(item);
+            });
+            currEl.innerHTML = Object.entries(grouped).map(([sec, lecs]) => `
+                <div class="border rounded-3 overflow-hidden">
+                    <div class="bg-light px-3 py-2 fw-bold text-dark small border-bottom d-flex justify-content-between">
+                        <span>${escapeCourseHtml(sec)}</span>
+                        <span class="text-muted fw-normal">${lecs.length} lecture(s)</span>
+                    </div>
+                    <div class="divide-y">
+                        ${lecs.map(l => `
+                            <div class="px-3 py-2 bg-white border-bottom d-flex justify-content-between align-items-center small">
+                                <span><i class="fa-regular fa-circle-play text-primary me-2"></i>${escapeCourseHtml(l.lecture_title)}</span>
+                                <span class="text-muted fs-8">${escapeCourseHtml(l.duration || 'Self-paced')}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        document.getElementById('previewModalSellerLogo').src = course.seller_logo;
+        document.getElementById('previewModalSellerName').innerText = course.seller_name;
+        document.getElementById('previewModalSellerMeta').innerText = (course.seller_code || '') + ' · ' + (course.seller_city || '');
+        document.getElementById('previewModalMode').innerText = course.mode || 'Online';
+        document.getElementById('previewModalDuration').innerText = course.duration || 'Self-paced';
+        document.getElementById('previewModalAccess').innerText = course.access_type || 'Lifetime Access';
+        document.getElementById('previewModalCertificate').innerText = course.certificate || 'Yes';
+        document.getElementById('previewModalQa').innerText = course.qa_enabled === false ? 'No' : 'Yes';
+
+        const pubLink = document.getElementById('previewModalPublicBtn');
+        pubLink.href = course.view_url || ('/course/' + course.slug);
+        pubLink.classList.toggle('d-none', !['active', 'approved'].includes(stLower));
+
+        document.getElementById('previewModalApproveForm').action = `/admin/catalog/courses/${course.id}/approve`;
+        document.getElementById('previewModalApproveSource').value = course.source || 'modern';
+
+        const modalEl = document.getElementById('adminCoursePreviewModal');
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    }
+
+    function openRejectCourseModal(c) {
+        const course = c || window.currentInspectedCourse;
+        if (!course) return;
+        const previewModalEl = document.getElementById('adminCoursePreviewModal');
+        const previewInstance = bootstrap.Modal.getInstance(previewModalEl);
+        if (previewInstance) previewInstance.hide();
+
+        document.getElementById('rejectCourseModalForm').action = `/admin/catalog/courses/${course.id}/reject`;
+        document.getElementById('rejectModalSource').value = course.source || 'modern';
+        document.getElementById('rejectModalCourseTitle').innerText = `${course.title} (${course.code})`;
+        document.getElementById('rejectReasonInput').value = course.rejection_reason || '';
+
+        const modalEl = document.getElementById('rejectCourseModal');
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    }
+
+    function setRejectPreset(text) {
+        const box = document.getElementById('rejectReasonInput');
+        if (box) {
+            box.value = text;
+            box.focus();
+        }
     }
 </script>
 @endsection
