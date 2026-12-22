@@ -409,7 +409,7 @@ class AdminDashboardController extends Controller
             ->get();
 
         $pendingCourses = Course::where('status', 'pending')
-            ->with(['seller.user', 'seller.businessDetail'])
+            ->with(['seller.user', 'seller.businessDetail', 'contents'])
             ->latest('id')
             ->take(15)
             ->get();

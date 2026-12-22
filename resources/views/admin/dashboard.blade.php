@@ -1039,32 +1039,74 @@
                                                 <th>Course Title</th>
                                                 <th>Instructor</th>
                                                 <th>Price</th>
+                                                <th>Submitted</th>
                                                 <th class="text-end">Actions</th>
                                             </tr>
                                         </thead>
                                         <tbody>
                                             @foreach($pendingCourses as $pc)
-                                                <tr>
+                                                @php
+                                                    $pcSellerName = $pc->seller?->businessDetail?->business_name ?? $pc->seller?->user?->name ?? 'Seller';
+                                                    $pcOrig = (float) $pc->price;
+                                                    $pcDisc = (float) ($pc->discount_price ?? 0);
+                                                    $pcSale = $pc->is_free ? 0.0 : (($pcDisc > 0 && $pcDisc < $pcOrig) ? $pcDisc : $pcOrig);
+                                                    $pcCurr = $pc->relationLoaded('contents') ? $pc->contents->map(fn ($ct) => [
+                                                        'section_title' => $ct->section_title ?: 'Course Curriculum',
+                                                        'lecture_title' => $ct->lecture_title ?: 'Lecture',
+                                                        'duration'      => $ct->duration ?: 'Self-paced',
+                                                        'video_url'     => $ct->video_url ?: '',
+                                                    ])->values()->all() : [];
+                                                    $pcPreviewData = [
+                                                        'id'                => $pc->id,
+                                                        'code'              => 'CRS' . str_pad((string) $pc->id, 5, '0', STR_PAD_LEFT),
+                                                        'title'             => $pc->title,
+                                                        'category'          => $pc->category ?: 'General',
+                                                        'level'             => $pc->level ?: 'All Levels',
+                                                        'language'          => $pc->language ?: 'English, Hindi',
+                                                        'is_free'           => (bool) $pc->is_free,
+                                                        'price'             => $pcSale,
+                                                        'original_price'    => $pcOrig > $pcSale ? $pcOrig : 0,
+                                                        'seller_name'       => $pcSellerName,
+                                                        'seller_code'       => $pc->seller?->seller_code ?? ('DC-SELL-' . str_pad((string) $pc->seller_id, 6, '0', STR_PAD_LEFT)),
+                                                        'seller_city'       => $pc->seller?->businessDetail?->city ?? 'India',
+                                                        'seller_email'      => $pc->seller?->user?->email ?? '',
+                                                        'seller_logo'       => !empty($pc->seller?->user?->avatar) ? $pc->seller->user->avatar_url : ('https://ui-avatars.com/api/?name=' . urlencode($pcSellerName) . '&background=0066ff&color=fff'),
+                                                        'thumbnail'         => $pc->thumbnail ?: 'https://images.unsplash.com/photo-1533750349088-cd871a92f312?w=400&auto=format&fit=crop&q=80',
+                                                        'banner'            => $pc->cover_image ?: ($pc->thumbnail ?: 'https://images.unsplash.com/photo-1533750349088-cd871a92f312?w=800&auto=format&fit=crop&q=80'),
+                                                        'short_description' => (string) ($pc->short_description ?? ''),
+                                                        'description'       => (string) ($pc->description ?? ''),
+                                                        'video_url'         => (string) ($pc->video_url ?? ''),
+                                                        'access_type'       => (string) ($pc->access_type ?: 'Lifetime Access'),
+                                                        'certificate'       => $pc->certificate_included === false ? 'No' : 'Yes',
+                                                        'qa_enabled'        => $pc->qa_enabled !== false,
+                                                        'submitted_at'      => $pc->created_at ? $pc->created_at->format('d M Y, h:i A') : 'Recent',
+                                                        'curriculum'        => $pcCurr,
+                                                        'approve_url'       => route('admin.catalog.courses.approve', $pc->id),
+                                                        'reject_url'        => route('admin.catalog.courses.reject', $pc->id),
+                                                    ];
+                                                @endphp
+                                                <tr data-pending-course-id="{{ $pc->id }}">
                                                     <td><input type="checkbox" class="form-check-input bulk-row-check-courses" value="{{ $pc->id }}" onchange="refreshBulkApproveState('courses', '.bulk-row-check-courses')"></td>
                                                     <td>
                                                         <div class="fw-bold">{{ $pc->title }}</div>
-                                                        <small class="text-muted">{{ $pc->category }}</small>
+                                                        <small class="text-muted">{{ $pc->category }} · {{ count($pcCurr) }} lectures</small>
                                                     </td>
-                                                    <td>{{ $pc->seller?->businessDetail?->business_name ?? $pc->seller?->user?->name ?? 'Seller' }}</td>
-                                                    <td class="fw-bold">₹{{ number_format($pc->price) }}</td>
-                                                    <td class="text-end">
+                                                    <td>{{ $pcSellerName }}</td>
+                                                    <td class="fw-bold">{{ $pcSale <= 0 ? 'Free' : '₹' . number_format($pcSale) }}</td>
+                                                    <td class="text-muted small">{{ $pc->created_at ? $pc->created_at->format('d M Y, h:i A') : 'Recent' }}</td>
+                                                    <td class="text-end text-nowrap">
+                                                        <button type="button" class="btn btn-outline-primary btn-sm px-2 py-1 fw-semibold me-1" onclick='openPendingCoursePreview(@json($pcPreviewData))'>
+                                                            <i class="fa-solid fa-eye me-1"></i> Preview
+                                                        </button>
                                                         <form action="{{ route('admin.catalog.courses.approve', $pc->id) }}" method="POST" class="d-inline">
                                                             @csrf
                                                             <button type="submit" class="btn btn-success btn-sm px-2 py-1 fw-bold">
                                                                 <i class="fa-solid fa-check me-1"></i> Approve
                                                             </button>
                                                         </form>
-                                                        <form action="{{ route('admin.catalog.courses.reject', $pc->id) }}" method="POST" class="d-inline ms-1" onsubmit="return confirm('Reject this course?');">
-                                                            @csrf
-                                                            <button type="submit" class="btn btn-outline-danger btn-sm px-2 py-1">
-                                                                <i class="fa-solid fa-xmark me-1"></i> Reject
-                                                            </button>
-                                                        </form>
+                                                        <button type="button" class="btn btn-outline-danger btn-sm px-2 py-1 ms-1" onclick='openPendingRejectModal(@json($pcPreviewData))'>
+                                                            <i class="fa-solid fa-xmark me-1"></i> Reject
+                                                        </button>
                                                     </td>
                                                 </tr>
                                             @endforeach
@@ -1260,6 +1302,147 @@
                     </span>
                     <button type="button" class="btn btn-secondary btn-sm px-3" data-bs-dismiss="modal">Close</button>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SUPER ADMIN ONLY: FULL COURSE PREVIEW MODAL (FROM PENDING APPROVALS CENTRAL) -->
+    <div class="modal fade" id="pendingCoursePreviewModal" tabindex="-1" aria-hidden="true" style="z-index: 1065;">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+                <div class="modal-header bg-dark text-white px-4 py-3 border-0">
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <span class="badge bg-primary"><i class="fa-solid fa-shield-halved me-1"></i> Super Admin Course Preview</span>
+                        <h5 class="modal-title fw-bold mb-0 fs-6" id="dashPreviewTitle">Course Preview</h5>
+                        <span class="badge bg-warning text-dark">Pending Approval</span>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-0 bg-light">
+                    <div class="px-4 py-2 small fw-semibold border-bottom bg-warning-subtle text-warning-emphasis">
+                        <i class="fa-solid fa-lock me-1"></i> Pending Approval: Visible in Super Admin only until approved &amp; published.
+                    </div>
+                    <div class="bg-white border-bottom p-4">
+                        <div class="row g-4 align-items-center">
+                            <div class="col-md-4">
+                                <img id="dashPreviewBanner" src="" alt="Course Banner" class="w-100 rounded-3 border object-fit-cover" style="height: 200px;">
+                            </div>
+                            <div class="col-md-8">
+                                <div class="d-flex flex-wrap gap-2 mb-2">
+                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle" id="dashPreviewCategory">Category</span>
+                                    <span class="badge bg-light text-dark border" id="dashPreviewLevel">Level</span>
+                                    <span class="badge bg-light text-dark border" id="dashPreviewLanguage">Language</span>
+                                    <span class="badge bg-light text-dark border" id="dashPreviewCode">CRS</span>
+                                </div>
+                                <h3 class="fw-bold text-dark mb-2" id="dashPreviewHeading">Title</h3>
+                                <p class="text-muted mb-3" id="dashPreviewShortDesc">Summary...</p>
+                                <div class="d-flex flex-wrap align-items-center gap-4">
+                                    <div>
+                                        <span class="text-muted small d-block">Pricing</span>
+                                        <span class="h4 fw-bold text-dark mb-0" id="dashPreviewPrice">₹0</span>
+                                        <span class="text-muted text-decoration-line-through ms-1 small" id="dashPreviewOrigPrice"></span>
+                                    </div>
+                                    <div class="border-start ps-3">
+                                        <span class="text-muted small d-block">Submitted Date</span>
+                                        <span class="fw-semibold text-dark small" id="dashPreviewSubmittedAt">—</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="p-4">
+                        <div class="row g-4">
+                            <div class="col-lg-8">
+                                <div class="card border-0 shadow-sm rounded-4 mb-4">
+                                    <div class="card-body p-4">
+                                        <h6 class="fw-bold text-dark mb-3"><i class="fa-solid fa-align-left text-primary me-2"></i>Full Course Description</h6>
+                                        <div id="dashPreviewFullDesc" class="text-secondary small" style="line-height: 1.7; white-space: pre-line;"></div>
+                                        <div id="dashPreviewVideoWrap" class="mt-3 pt-3 border-top d-none">
+                                            <span class="small fw-bold text-dark me-2"><i class="fa-solid fa-video text-danger me-1"></i>Intro Video:</span>
+                                            <a id="dashPreviewVideoUrl" href="#" target="_blank" class="btn btn-sm btn-outline-danger">Watch Uploaded Video</a>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="card border-0 shadow-sm rounded-4">
+                                    <div class="card-body p-4">
+                                        <div class="d-flex justify-content-between align-items-center mb-3">
+                                            <h6 class="fw-bold text-dark mb-0"><i class="fa-solid fa-list-check text-primary me-2"></i>Complete Course Curriculum</h6>
+                                            <span class="badge bg-primary-subtle text-primary" id="dashPreviewLectureCount">0 Lectures</span>
+                                        </div>
+                                        <div id="dashPreviewCurriculum" class="d-flex flex-column gap-3"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-lg-4">
+                                <div class="card border-0 shadow-sm rounded-4">
+                                    <div class="card-body p-3">
+                                        <h6 class="fw-bold text-dark mb-3">Seller / Instructor Details</h6>
+                                        <div class="d-flex align-items-center gap-3 mb-3">
+                                            <img id="dashPreviewSellerLogo" src="" alt="" class="rounded-circle border" style="width: 44px; height: 44px; object-fit: cover;">
+                                            <div>
+                                                <div class="fw-bold text-dark small" id="dashPreviewSellerName">Seller</div>
+                                                <div class="text-muted" style="font-size: 0.75rem;" id="dashPreviewSellerMeta">Code · City</div>
+                                            </div>
+                                        </div>
+                                        <ul class="list-unstyled mb-0 small text-secondary d-flex flex-column gap-2 border-top pt-2">
+                                            <li class="d-flex justify-content-between"><span>Access Type:</span><strong class="text-dark" id="dashPreviewAccess">—</strong></li>
+                                            <li class="d-flex justify-content-between"><span>Certificate:</span><strong class="text-success" id="dashPreviewCertificate">Yes</strong></li>
+                                            <li class="d-flex justify-content-between"><span>Q&amp;A Enabled:</span><strong class="text-dark" id="dashPreviewQa">Yes</strong></li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-white border-top px-4 py-3 justify-content-between">
+                    <button type="button" class="btn btn-light border btn-sm px-3" data-bs-dismiss="modal">Back to Pending List</button>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-outline-danger btn-sm px-3 fw-bold" id="dashPreviewRejectBtn">
+                            <i class="fa-solid fa-xmark me-1"></i> Reject with Reason
+                        </button>
+                        <button type="button" class="btn btn-success btn-sm px-4 fw-bold" id="dashPreviewApproveBtn">
+                            <i class="fa-solid fa-check me-1"></i> Approve &amp; Publish Live
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- REJECT COURSE WITH REASON MODAL (FROM PENDING APPROVALS CENTRAL) -->
+    <div class="modal fade" id="pendingRejectCourseModal" tabindex="-1" aria-hidden="true" style="z-index: 1070;">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4">
+                <form id="pendingRejectCourseForm" method="POST" action="">
+                    @csrf
+                    <div class="modal-header border-bottom px-4 py-3 bg-danger-subtle">
+                        <div>
+                            <h5 class="modal-title fw-bold text-danger-emphasis mb-0">
+                                <i class="fa-solid fa-circle-xmark me-2"></i>Reject Course &amp; Specify Reason
+                            </h5>
+                            <small class="text-danger-emphasis" id="pendingRejectCourseTitle">Course</small>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body p-4">
+                        <label class="form-label small fw-bold text-dark">Quick Rejection Reasons</label>
+                        <div class="d-flex flex-wrap gap-1 mb-3">
+                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size: 0.72rem;" onclick="setDashRejectPreset('Incomplete curriculum or missing video lectures.')">Incomplete Syllabus</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size: 0.72rem;" onclick="setDashRejectPreset('Video/audio quality or thumbnail does not meet marketplace standards.')">Low Media Quality</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size: 0.72rem;" onclick="setDashRejectPreset('Course title or description is unclear or incomplete.')">Incomplete Description</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm py-0 px-2" style="font-size: 0.72rem;" onclick="setDashRejectPreset('Pricing or discount information is inaccurate.')">Pricing Mismatch</button>
+                        </div>
+                        <label for="dashRejectReasonInput" class="form-label small fw-bold text-dark">Reason for Rejection <span class="text-danger">*</span></label>
+                        <textarea name="reason" id="dashRejectReasonInput" rows="4" class="form-control" required minlength="5" placeholder="Clearly explain why this course was rejected so the seller can see it and fix it..."></textarea>
+                    </div>
+                    <div class="modal-footer border-top px-4 py-3">
+                        <button type="button" class="btn btn-light btn-sm border px-3" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-danger btn-sm px-4 fw-bold">
+                            <i class="fa-solid fa-paper-plane me-1"></i> Reject Course
+                        </button>
+                    </div>
+                </form>
             </div>
         </div>
     </div>
@@ -1668,6 +1851,200 @@ document.addEventListener('DOMContentLoaded', function() {
             const modal = new bootstrap.Modal(modalEl);
             modal.show();
         }
+    }
+});
+
+let currentDashPendingCourse = null;
+
+function escDashHtml(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
+function openPendingCoursePreview(course) {
+    if (!course) return;
+    currentDashPendingCourse = course;
+
+    document.getElementById('dashPreviewTitle').innerText = course.title;
+    document.getElementById('dashPreviewHeading').innerText = course.title;
+    document.getElementById('dashPreviewBanner').src = course.banner || course.thumbnail;
+    document.getElementById('dashPreviewCategory').innerText = course.category;
+    document.getElementById('dashPreviewLevel').innerText = course.level;
+    document.getElementById('dashPreviewLanguage').innerText = course.language;
+    document.getElementById('dashPreviewCode').innerText = course.code;
+    document.getElementById('dashPreviewShortDesc').innerText = course.short_description || 'No short summary provided.';
+    document.getElementById('dashPreviewPrice').innerText = parseFloat(course.price || 0) <= 0 ? 'Free' : ('₹' + parseInt(course.price, 10).toLocaleString());
+    document.getElementById('dashPreviewOrigPrice').innerText = parseFloat(course.original_price || 0) > parseFloat(course.price || 0) ? ('₹' + parseInt(course.original_price, 10).toLocaleString()) : '';
+    document.getElementById('dashPreviewSubmittedAt').innerText = course.submitted_at || 'Recent';
+
+    const tempDiv = document.createElement('div');
+    tempDiv.innerHTML = course.description || course.short_description || 'No detailed description provided.';
+    document.getElementById('dashPreviewFullDesc').innerText = tempDiv.textContent || tempDiv.innerText || 'No detailed description provided.';
+
+    const vidWrap = document.getElementById('dashPreviewVideoWrap');
+    const vidUrl = document.getElementById('dashPreviewVideoUrl');
+    if (course.video_url) {
+        vidWrap.classList.remove('d-none');
+        vidUrl.href = course.video_url;
+    } else {
+        vidWrap.classList.add('d-none');
+    }
+
+    const curr = Array.isArray(course.curriculum) ? course.curriculum : [];
+    document.getElementById('dashPreviewLectureCount').innerText = curr.length + ' Lectures';
+    const currEl = document.getElementById('dashPreviewCurriculum');
+    if (curr.length === 0) {
+        currEl.innerHTML = '<div class="alert alert-light border small text-muted mb-0">No sections or video lectures attached yet.</div>';
+    } else {
+        const grouped = {};
+        curr.forEach(item => {
+            const sec = item.section_title || 'Course Curriculum';
+            if (!grouped[sec]) grouped[sec] = [];
+            grouped[sec].push(item);
+        });
+        currEl.innerHTML = Object.entries(grouped).map(([sec, lecs]) => `
+            <div class="border rounded-3 overflow-hidden">
+                <div class="bg-light px-3 py-2 fw-bold text-dark small border-bottom d-flex justify-content-between">
+                    <span>${escDashHtml(sec)}</span>
+                    <span class="text-muted fw-normal">${lecs.length} lecture(s)</span>
+                </div>
+                <div>
+                    ${lecs.map(l => `
+                        <div class="px-3 py-2 bg-white border-bottom d-flex justify-content-between align-items-center small">
+                            <span><i class="fa-regular fa-circle-play text-primary me-2"></i>${escDashHtml(l.lecture_title)}</span>
+                            <span class="text-muted" style="font-size: 0.75rem;">${escDashHtml(l.duration || 'Self-paced')}</span>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        `).join('');
+    }
+
+    document.getElementById('dashPreviewSellerLogo').src = course.seller_logo;
+    document.getElementById('dashPreviewSellerName').innerText = course.seller_name;
+    document.getElementById('dashPreviewSellerMeta').innerText = (course.seller_code || '') + ' · ' + (course.seller_city || '');
+    document.getElementById('dashPreviewAccess').innerText = course.access_type || 'Lifetime Access';
+    document.getElementById('dashPreviewCertificate').innerText = course.certificate || 'Yes';
+    document.getElementById('dashPreviewQa').innerText = course.qa_enabled === false ? 'No' : 'Yes';
+
+    document.getElementById('dashPreviewApproveBtn').onclick = function() {
+        const modal = bootstrap.Modal.getInstance(document.getElementById('pendingCoursePreviewModal'));
+        if (modal) modal.hide();
+        const row = document.querySelector(`#tab-courses tr[data-pending-course-id="${course.id}"]`);
+        const approveForm = row ? row.querySelector('form[action*="approve"]') : null;
+        if (approveForm) {
+            approveForm.requestSubmit();
+        }
+    };
+
+    document.getElementById('dashPreviewRejectBtn').onclick = function() {
+        const modal = bootstrap.Modal.getInstance(document.getElementById('pendingCoursePreviewModal'));
+        if (modal) modal.hide();
+        openPendingRejectModal(course);
+    };
+
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('pendingCoursePreviewModal')).show();
+}
+
+function openPendingRejectModal(course) {
+    if (!course) return;
+    currentDashPendingCourse = course;
+    const form = document.getElementById('pendingRejectCourseForm');
+    form.action = course.reject_url;
+    form.dataset.courseId = course.id;
+    document.getElementById('pendingRejectCourseTitle').innerText = `${course.title} (${course.code})`;
+    document.getElementById('dashRejectReasonInput').value = '';
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('pendingRejectCourseModal')).show();
+}
+
+function setDashRejectPreset(text) {
+    const box = document.getElementById('dashRejectReasonInput');
+    if (box) {
+        box.value = text;
+        box.focus();
+    }
+}
+
+document.getElementById('pendingRejectCourseForm')?.addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const form = this;
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const origHtml = submitBtn.innerHTML;
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Rejecting...';
+
+    try {
+        const formData = new FormData(form);
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || formData.get('_token') || '';
+        const res = await fetch(form.action, {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'Accept': 'application/json',
+                'X-CSRF-TOKEN': csrfToken
+            }
+        });
+        if (!res.ok) {
+            alert('Unable to reject course. Please check the reason and try again.');
+            return;
+        }
+        const data = await res.json();
+        bootstrap.Modal.getInstance(document.getElementById('pendingRejectCourseModal'))?.hide();
+
+        const courseId = form.dataset.courseId;
+        const row = document.querySelector(`#tab-courses tr[data-pending-course-id="${courseId}"]`);
+        const tabPane = document.getElementById('tab-courses');
+        if (row) {
+            const actionCol = row.querySelector('td:last-child');
+            if (actionCol) {
+                actionCol.innerHTML = '<span class="badge bg-danger-subtle text-danger py-1.5 px-2.5 rounded-pill fw-bold" style="font-size: 0.75rem;"><i class="fa-solid fa-xmark me-1"></i> Rejected</span>';
+            }
+            setTimeout(() => {
+                row.style.transition = 'opacity 0.35s ease';
+                row.style.opacity = '0';
+                setTimeout(() => {
+                    row.remove();
+                    if (tabPane && tabPane.querySelectorAll('tbody tr').length === 0) {
+                        const tableWrap = tabPane.querySelector('.table-responsive');
+                        if (tableWrap) {
+                            tableWrap.innerHTML = '<div class="text-center py-5 text-muted"><i class="fa-regular fa-circle-check fs-2 text-success mb-2 d-block"></i><strong>All pending items in this section reviewed!</strong></div>';
+                        }
+                    }
+                }, 350);
+            }, 500);
+        }
+
+        const tabBtn = document.querySelector('[data-bs-target="#tab-courses"]');
+        if (tabBtn) {
+            const m = tabBtn.innerHTML.match(/\((\d+)\)/);
+            if (m) tabBtn.innerHTML = tabBtn.innerHTML.replace(/\(\d+\)/, `(${Math.max(0, parseInt(m[1], 10) - 1)})`);
+        }
+        const modalTotalBadge = document.querySelector('#pendingRequestsModal .modal-title .badge');
+        if (modalTotalBadge) {
+            const m = modalTotalBadge.textContent.match(/(\d+)/);
+            if (m) modalTotalBadge.textContent = `${Math.max(0, parseInt(m[1], 10) - 1)} Pending`;
+        }
+        document.querySelectorAll('#navPendingApprovalsBadge, [title*="Pending Approvals"] .badge, [title*="Pending Requests"] .badge').forEach(nb => {
+            const v = parseInt(nb.textContent.trim(), 10);
+            if (!isNaN(v)) nb.textContent = Math.max(0, v - 1);
+        });
+
+        const feedbackEl = document.getElementById('pendingModalFeedback');
+        if (feedbackEl) {
+            feedbackEl.className = 'alert alert-warning alert-dismissible fade show py-2 px-3 small mb-3 rounded-3 d-flex align-items-center justify-content-between';
+            feedbackEl.innerHTML = `<div><i class="fa-solid fa-circle-exclamation text-warning me-2"></i><span>${escDashHtml(data.message || 'Course rejected.')}</span></div><button type="button" class="btn-close py-2" data-bs-dismiss="alert" aria-label="Close"></button>`;
+            feedbackEl.classList.remove('d-none');
+        }
+    } catch (err) {
+        alert('Error rejecting course.');
+    } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = origHtml;
     }
 });
 </script>

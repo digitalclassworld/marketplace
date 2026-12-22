@@ -147,6 +147,16 @@ class CourseApprovalAndPreviewTest extends TestCase
         // Public visitors must NOT see pending courses before approval
         $this->get('/course/' . $pendingCourse->slug)->assertStatus(404);
 
+        // Super Admin Pending Approvals Central modal on Dashboard also includes Preview button, curriculum & reject modal
+        $dashView = $this->actingAs($admin)->get(route('admin.dashboard'));
+        $dashView->assertStatus(200);
+        $dashView->assertSee('openPendingCoursePreview');
+        $dashView->assertSee('pendingCoursePreviewModal');
+        $dashView->assertSee('pendingRejectCourseModal');
+        $dashView->assertSee('Cloud Architecture Bootcamp');
+        $dashView->assertSee('Module 1: Infrastructure Foundations');
+        $dashView->assertSee('VPC \u0026 Subnet Design', false);
+
         // Super Admin sees Full Admin Preview modal + curriculum + dates inside /admin/catalog/courses
         $adminView = $this->actingAs($admin)->get(route('admin.catalog.courses', ['tab' => 'pending']));
         $adminView->assertStatus(200);
