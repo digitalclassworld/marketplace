@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\ApprovalHistory;
 use App\Models\BusinessListing;
 use App\Models\Course;
 use App\Models\ElearnCourse;
@@ -1261,15 +1262,26 @@ class AdminCatalogController extends Controller
     public function approveCourse(int $id): RedirectResponse|JsonResponse
     {
         if (request()->input('source') === 'elearn' && Schema::hasTable('dc_elearn_course')) {
-            $ec = ElearnCourse::find($id);
+            $ec = ElearnCourse::with('tutor')->find($id);
             if ($ec) {
                 $ec->update(['status' => 'active']);
                 $title = $ec->course_name;
+                ApprovalHistory::recordDecision([
+                    'entity_type'  => 'course',
+                    'entity_id'    => $ec->id,
+                    'entity_code'  => 'ELC' . str_pad((string) $ec->id, 5, '0', STR_PAD_LEFT),
+                    'entity_title' => $title ?: 'Untitled Course',
+                    'source'       => 'elearn',
+                    'seller_name'  => $ec->instructor_name,
+                    'seller_code'  => 'TUTOR-' . ($ec->tutor_id ?? 0),
+                    'action'       => 'approved',
+                    'submitted_at' => !empty($ec->created_at) ? \Carbon\Carbon::parse($ec->created_at) : null,
+                ]);
             } else {
                 $title = 'Course';
             }
         } else {
-            $course = Course::find($id);
+            $course = Course::with(['seller.businessDetail', 'seller.user'])->find($id);
             if ($course) {
                 $course->update([
                     'status'           => 'approved',
@@ -1278,6 +1290,18 @@ class AdminCatalogController extends Controller
                     'approved_by'      => Auth::id(),
                 ]);
                 $title = $course->title;
+                ApprovalHistory::recordDecision([
+                    'entity_type'  => 'course',
+                    'entity_id'    => $course->id,
+                    'entity_code'  => 'CRS' . str_pad((string) $course->id, 5, '0', STR_PAD_LEFT),
+                    'entity_title' => $title,
+                    'source'       => 'modern',
+                    'seller_id'    => $course->seller_id,
+                    'seller_name'  => $course->seller?->businessDetail?->business_name ?? $course->seller?->user?->name,
+                    'seller_code'  => $course->seller?->seller_code,
+                    'action'       => 'approved',
+                    'submitted_at' => $course->created_at,
+                ]);
             } else {
                 $title = 'Digital Marketing Mastery';
             }
@@ -1298,7 +1322,7 @@ class AdminCatalogController extends Controller
         }
 
         if ($request->input('source') === 'elearn' && Schema::hasTable('dc_elearn_course')) {
-            $ec = ElearnCourse::find($id);
+            $ec = ElearnCourse::with('tutor')->find($id);
             if ($ec) {
                 $update = ['status' => 'rejected'];
                 if (Schema::hasColumn('dc_elearn_course', 'rejection_reason')) {
@@ -1309,11 +1333,23 @@ class AdminCatalogController extends Controller
                 }
                 $ec->update($update);
                 $title = $ec->course_name;
+                ApprovalHistory::recordDecision([
+                    'entity_type'  => 'course',
+                    'entity_id'    => $ec->id,
+                    'entity_code'  => 'ELC' . str_pad((string) $ec->id, 5, '0', STR_PAD_LEFT),
+                    'entity_title' => $title ?: 'Untitled Course',
+                    'source'       => 'elearn',
+                    'seller_name'  => $ec->instructor_name,
+                    'seller_code'  => 'TUTOR-' . ($ec->tutor_id ?? 0),
+                    'action'       => 'rejected',
+                    'reason'       => $reason,
+                    'submitted_at' => !empty($ec->created_at) ? \Carbon\Carbon::parse($ec->created_at) : null,
+                ]);
             } else {
                 $title = 'Course';
             }
         } else {
-            $course = Course::find($id);
+            $course = Course::with(['seller.businessDetail', 'seller.user'])->find($id);
             if ($course) {
                 $course->update([
                     'status'           => 'rejected',
@@ -1322,6 +1358,19 @@ class AdminCatalogController extends Controller
                     'approved_by'      => null,
                 ]);
                 $title = $course->title;
+                ApprovalHistory::recordDecision([
+                    'entity_type'  => 'course',
+                    'entity_id'    => $course->id,
+                    'entity_code'  => 'CRS' . str_pad((string) $course->id, 5, '0', STR_PAD_LEFT),
+                    'entity_title' => $title,
+                    'source'       => 'modern',
+                    'seller_id'    => $course->seller_id,
+                    'seller_name'  => $course->seller?->businessDetail?->business_name ?? $course->seller?->user?->name,
+                    'seller_code'  => $course->seller?->seller_code,
+                    'action'       => 'rejected',
+                    'reason'       => $reason,
+                    'submitted_at' => $course->created_at,
+                ]);
             } else {
                 $title = 'AI Tools for Business';
             }
@@ -1848,7 +1897,7 @@ class AdminCatalogController extends Controller
 
     public function approveService(int $id): RedirectResponse|JsonResponse
     {
-        $service = Service::find($id);
+        $service = Service::with(['seller.businessDetail', 'seller.user'])->find($id);
         if ($service) {
             $service->update([
                 'status'           => 'approved',
@@ -1857,6 +1906,17 @@ class AdminCatalogController extends Controller
                 'approved_by'      => Auth::id(),
             ]);
             $title = $service->title;
+            ApprovalHistory::recordDecision([
+                'entity_type'  => 'service',
+                'entity_id'    => $service->id,
+                'entity_code'  => 'SRV' . str_pad((string) $service->id, 5, '0', STR_PAD_LEFT),
+                'entity_title' => $title,
+                'seller_id'    => $service->seller_id,
+                'seller_name'  => $service->seller?->businessDetail?->business_name ?? $service->seller?->user?->name,
+                'seller_code'  => $service->seller?->seller_code,
+                'action'       => 'approved',
+                'submitted_at' => $service->created_at,
+            ]);
         } else {
             $title = 'Website Development';
         }
@@ -1870,14 +1930,28 @@ class AdminCatalogController extends Controller
 
     public function rejectService(Request $request, int $id): RedirectResponse|JsonResponse
     {
-        $reason = $request->input('reason', 'Service terms do not comply with platform standards.');
-        $service = Service::find($id);
+        $reason = trim((string) $request->input('reason', '')) ?: 'Service terms do not comply with platform standards.';
+        $service = Service::with(['seller.businessDetail', 'seller.user'])->find($id);
         if ($service) {
             $service->update([
                 'status'           => 'rejected',
                 'rejection_reason' => $reason,
+                'approved_at'      => null,
+                'approved_by'      => null,
             ]);
             $title = $service->title;
+            ApprovalHistory::recordDecision([
+                'entity_type'  => 'service',
+                'entity_id'    => $service->id,
+                'entity_code'  => 'SRV' . str_pad((string) $service->id, 5, '0', STR_PAD_LEFT),
+                'entity_title' => $title,
+                'seller_id'    => $service->seller_id,
+                'seller_name'  => $service->seller?->businessDetail?->business_name ?? $service->seller?->user?->name,
+                'seller_code'  => $service->seller?->seller_code,
+                'action'       => 'rejected',
+                'reason'       => $reason,
+                'submitted_at' => $service->created_at,
+            ]);
         } else {
             $title = 'AI Chatbot Integration';
         }
@@ -2408,7 +2482,7 @@ class AdminCatalogController extends Controller
 
     public function approveProduct(int $id): RedirectResponse|JsonResponse
     {
-        $product = Product::find($id);
+        $product = Product::with(['seller.businessDetail', 'seller.user'])->find($id);
         if ($product) {
             $product->update([
                 'status'           => 'approved',
@@ -2417,6 +2491,17 @@ class AdminCatalogController extends Controller
                 'approved_by'      => Auth::id(),
             ]);
             $title = $product->title;
+            ApprovalHistory::recordDecision([
+                'entity_type'  => 'product',
+                'entity_id'    => $product->id,
+                'entity_code'  => 'PRD' . str_pad((string) $product->id, 5, '0', STR_PAD_LEFT),
+                'entity_title' => $title,
+                'seller_id'    => $product->seller_id,
+                'seller_name'  => $product->seller?->businessDetail?->business_name ?? $product->seller?->user?->name,
+                'seller_code'  => $product->seller?->seller_code,
+                'action'       => 'approved',
+                'submitted_at' => $product->created_at,
+            ]);
         } else {
             $title = 'HP Laptop 15s';
         }
@@ -2430,14 +2515,28 @@ class AdminCatalogController extends Controller
 
     public function rejectProduct(Request $request, int $id): RedirectResponse|JsonResponse
     {
-        $reason = $request->input('reason', 'Product information is incomplete or rejected.');
-        $product = Product::find($id);
+        $reason = trim((string) $request->input('reason', '')) ?: 'Product information is incomplete or rejected.';
+        $product = Product::with(['seller.businessDetail', 'seller.user'])->find($id);
         if ($product) {
             $product->update([
                 'status'           => 'rejected',
                 'rejection_reason' => $reason,
+                'approved_at'      => null,
+                'approved_by'      => null,
             ]);
             $title = $product->title;
+            ApprovalHistory::recordDecision([
+                'entity_type'  => 'product',
+                'entity_id'    => $product->id,
+                'entity_code'  => 'PRD' . str_pad((string) $product->id, 5, '0', STR_PAD_LEFT),
+                'entity_title' => $title,
+                'seller_id'    => $product->seller_id,
+                'seller_name'  => $product->seller?->businessDetail?->business_name ?? $product->seller?->user?->name,
+                'seller_code'  => $product->seller?->seller_code,
+                'action'       => 'rejected',
+                'reason'       => $reason,
+                'submitted_at' => $product->created_at,
+            ]);
         } else {
             $title = 'Canon DSLR Camera';
         }
@@ -2700,7 +2799,7 @@ class AdminCatalogController extends Controller
 
     public function approveListing(int $id): RedirectResponse|JsonResponse
     {
-        $listing = BusinessListing::find($id);
+        $listing = BusinessListing::with(['seller.businessDetail', 'seller.user'])->find($id);
         if ($listing) {
             $listing->update([
                 'status'           => 'approved',
@@ -2709,6 +2808,17 @@ class AdminCatalogController extends Controller
                 'approved_by'      => Auth::id(),
             ]);
             $title = $listing->business_name;
+            ApprovalHistory::recordDecision([
+                'entity_type'  => 'business_listing',
+                'entity_id'    => $listing->id,
+                'entity_code'  => 'BL' . str_pad((string) $listing->id, 5, '0', STR_PAD_LEFT),
+                'entity_title' => $title,
+                'seller_id'    => $listing->seller_id,
+                'seller_name'  => $listing->seller?->businessDetail?->business_name ?? $listing->seller?->user?->name ?? $title,
+                'seller_code'  => $listing->seller?->seller_code,
+                'action'       => 'approved',
+                'submitted_at' => $listing->created_at,
+            ]);
         } else {
             $title = 'VCEC - Vinayak Computer';
         }
@@ -2722,14 +2832,28 @@ class AdminCatalogController extends Controller
 
     public function rejectListing(Request $request, int $id): RedirectResponse|JsonResponse
     {
-        $reason = $request->input('reason', 'Business details could not be verified.');
-        $listing = BusinessListing::find($id);
+        $reason = trim((string) $request->input('reason', '')) ?: 'Business details could not be verified.';
+        $listing = BusinessListing::with(['seller.businessDetail', 'seller.user'])->find($id);
         if ($listing) {
             $listing->update([
                 'status'           => 'rejected',
                 'rejection_reason' => $reason,
+                'approved_at'      => null,
+                'approved_by'      => null,
             ]);
             $title = $listing->business_name;
+            ApprovalHistory::recordDecision([
+                'entity_type'  => 'business_listing',
+                'entity_id'    => $listing->id,
+                'entity_code'  => 'BL' . str_pad((string) $listing->id, 5, '0', STR_PAD_LEFT),
+                'entity_title' => $title,
+                'seller_id'    => $listing->seller_id,
+                'seller_name'  => $listing->seller?->businessDetail?->business_name ?? $listing->seller?->user?->name ?? $title,
+                'seller_code'  => $listing->seller?->seller_code,
+                'action'       => 'rejected',
+                'reason'       => $reason,
+                'submitted_at' => $listing->created_at,
+            ]);
         } else {
             $title = 'Green Leaf Nursery';
         }
@@ -2905,7 +3029,7 @@ class AdminCatalogController extends Controller
         $adminId = Auth::id();
         $approvedTotal = 0;
 
-        $approveCatalog = static function (string $modelClass, array $ids, string $mode) use ($adminId): int {
+        $approveCatalog = static function (string $modelClass, array $ids, string $mode, string $entityType, string $codePrefix) use ($adminId): int {
             $query = $modelClass::query();
             if ($mode === 'selected') {
                 if (empty($ids)) {
@@ -2916,12 +3040,30 @@ class AdminCatalogController extends Controller
                 $query->where('status', 'pending');
             }
 
-            return (int) $query->update([
+            $rowsToLog = (clone $query)->with(['seller.businessDetail', 'seller.user'])->limit(250)->get();
+
+            $count = (int) $query->update([
                 'status'           => 'approved',
                 'rejection_reason' => null,
                 'approved_at'      => now(),
                 'approved_by'      => $adminId,
             ]);
+
+            foreach ($rowsToLog as $item) {
+                ApprovalHistory::recordDecision([
+                    'entity_type'  => $entityType,
+                    'entity_id'    => $item->id,
+                    'entity_code'  => $codePrefix . str_pad((string) $item->id, 5, '0', STR_PAD_LEFT),
+                    'entity_title' => $item->title ?? ($item->business_name ?? 'Untitled'),
+                    'seller_id'    => $item->seller_id,
+                    'seller_name'  => $item->seller?->businessDetail?->business_name ?? $item->seller?->user?->name,
+                    'seller_code'  => $item->seller?->seller_code,
+                    'action'       => 'approved',
+                    'submitted_at' => $item->created_at,
+                ]);
+            }
+
+            return $count;
         };
 
         $approveSellers = static function (array $ids, string $mode) use ($adminId): int {
@@ -2935,13 +3077,31 @@ class AdminCatalogController extends Controller
                 $query->whereIn('seller_status', [Seller::STATUS_PENDING_APPROVAL, 'Pending', 'pending', 'Under Review']);
             }
 
-            return (int) $query->update([
+            $rowsToLog = (clone $query)->with(['user', 'businessDetail'])->limit(250)->get();
+
+            $count = (int) $query->update([
                 'seller_status'       => Seller::STATUS_ACTIVE,
                 'verification_status' => Seller::VERIFICATION_VERIFIED,
                 'approved_at'         => now(),
                 'approved_by'         => $adminId,
                 'rejection_reason'    => null,
             ]);
+
+            foreach ($rowsToLog as $s) {
+                ApprovalHistory::recordDecision([
+                    'entity_type'  => 'seller',
+                    'entity_id'    => $s->id,
+                    'entity_code'  => $s->seller_code,
+                    'entity_title' => $s->businessDetail?->business_name ?? $s->user?->name ?? 'Seller',
+                    'seller_id'    => $s->id,
+                    'seller_name'  => $s->businessDetail?->business_name ?? $s->user?->name,
+                    'seller_code'  => $s->seller_code,
+                    'action'       => 'approved',
+                    'submitted_at' => $s->registration_date ?: $s->created_at,
+                ]);
+            }
+
+            return $count;
         };
 
         switch ($entity) {
@@ -2949,23 +3109,23 @@ class AdminCatalogController extends Controller
                 $approvedTotal = $approveSellers($ids, $mode);
                 break;
             case 'courses':
-                $approvedTotal = $approveCatalog(Course::class, $ids, $mode);
+                $approvedTotal = $approveCatalog(Course::class, $ids, $mode, 'course', 'CRS');
                 break;
             case 'services':
-                $approvedTotal = $approveCatalog(Service::class, $ids, $mode);
+                $approvedTotal = $approveCatalog(Service::class, $ids, $mode, 'service', 'SRV');
                 break;
             case 'listings':
-                $approvedTotal = $approveCatalog(BusinessListing::class, $ids, $mode);
+                $approvedTotal = $approveCatalog(BusinessListing::class, $ids, $mode, 'business_listing', 'BL');
                 break;
             case 'products':
-                $approvedTotal = $approveCatalog(Product::class, $ids, $mode);
+                $approvedTotal = $approveCatalog(Product::class, $ids, $mode, 'product', 'PRD');
                 break;
             case 'all':
                 $approvedTotal += $approveSellers([], 'all_pending');
-                $approvedTotal += $approveCatalog(Course::class, [], 'all_pending');
-                $approvedTotal += $approveCatalog(Service::class, [], 'all_pending');
-                $approvedTotal += $approveCatalog(BusinessListing::class, [], 'all_pending');
-                $approvedTotal += $approveCatalog(Product::class, [], 'all_pending');
+                $approvedTotal += $approveCatalog(Course::class, [], 'all_pending', 'course', 'CRS');
+                $approvedTotal += $approveCatalog(Service::class, [], 'all_pending', 'service', 'SRV');
+                $approvedTotal += $approveCatalog(BusinessListing::class, [], 'all_pending', 'business_listing', 'BL');
+                $approvedTotal += $approveCatalog(Product::class, [], 'all_pending', 'product', 'PRD');
                 break;
         }
 

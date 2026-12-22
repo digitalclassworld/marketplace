@@ -41,6 +41,9 @@
             <button type="button" class="btn btn-outline-secondary btn-sm px-3" onclick="syncSellerCoursesLive(true)" id="manualSyncBtn">
                 <i class="fa-solid fa-rotate me-1"></i> Sync Live Status
             </button>
+            <a href="{{ route('seller.bulk-import.index', ['type' => 'courses']) }}" class="btn btn-outline-primary btn-sm px-3">
+                <i class="fa-solid fa-layer-group me-1"></i> Bulk Add Courses
+            </a>
             <a href="{{ route('seller.courses.create') }}" class="btn btn-primary btn-sm px-3 shadow-sm" style="background-color: #0066ff;">
                 <i class="fa-solid fa-plus me-1"></i> Add New Course
             </a>

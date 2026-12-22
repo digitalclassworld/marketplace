@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\ApprovalHistory;
 use App\Models\Order;
 use App\Models\Seller;
 use App\Models\User;
@@ -554,6 +555,18 @@ class AdminSellerController extends Controller
             $seller->rejection_reason    = null;
             $seller->save();
 
+            ApprovalHistory::recordDecision([
+                'entity_type'  => 'seller',
+                'entity_id'    => $seller->id,
+                'entity_code'  => $seller->seller_code,
+                'entity_title' => $seller->businessDetail?->business_name ?? $seller->user?->name ?? 'Seller',
+                'seller_id'    => $seller->id,
+                'seller_name'  => $seller->businessDetail?->business_name ?? $seller->user?->name,
+                'seller_code'  => $seller->seller_code,
+                'action'       => 'approved',
+                'submitted_at' => $seller->registration_date ?: $seller->created_at,
+            ]);
+
             DB::commit();
 
             if ($request->expectsJson() || $request->ajax()) {
@@ -599,6 +612,19 @@ class AdminSellerController extends Controller
             $seller->rejected_by         = Auth::id();
             $seller->rejection_reason    = $request->input('reason', 'Application did not meet marketplace verification requirements.');
             $seller->save();
+
+            ApprovalHistory::recordDecision([
+                'entity_type'  => 'seller',
+                'entity_id'    => $seller->id,
+                'entity_code'  => $seller->seller_code,
+                'entity_title' => $seller->businessDetail?->business_name ?? $seller->user?->name ?? 'Seller',
+                'seller_id'    => $seller->id,
+                'seller_name'  => $seller->businessDetail?->business_name ?? $seller->user?->name,
+                'seller_code'  => $seller->seller_code,
+                'action'       => 'rejected',
+                'reason'       => $seller->rejection_reason,
+                'submitted_at' => $seller->registration_date ?: $seller->created_at,
+            ]);
 
             DB::commit();
 
@@ -670,6 +696,18 @@ class AdminSellerController extends Controller
             $seller->approved_by         = Auth::id();
             $seller->rejection_reason    = null;
             $seller->save();
+
+            ApprovalHistory::recordDecision([
+                'entity_type'  => 'seller',
+                'entity_id'    => $seller->id,
+                'entity_code'  => $seller->seller_code,
+                'entity_title' => $seller->businessDetail?->business_name ?? $seller->user?->name ?? 'Seller',
+                'seller_id'    => $seller->id,
+                'seller_name'  => $seller->businessDetail?->business_name ?? $seller->user?->name,
+                'seller_code'  => $seller->seller_code,
+                'action'       => 'approved',
+                'submitted_at' => $seller->registration_date ?: $seller->created_at,
+            ]);
 
             DB::commit();
 

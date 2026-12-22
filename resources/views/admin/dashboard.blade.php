@@ -926,6 +926,9 @@
                         <p class="text-muted small mb-0">Review and approve or reject incoming sellers, courses, services, businesses, and products.</p>
                     </div>
                     <div class="d-flex align-items-center gap-2">
+                        <a href="{{ route('admin.approvals.history') }}" class="btn btn-outline-primary btn-sm rounded-pill fw-bold px-3">
+                            <i class="fa-solid fa-clock-rotate-left me-1"></i> Approval History
+                        </a>
                         @if($totalPendingCount > 0)
                             <form method="POST" action="{{ route('admin.approvals.bulk-approve') }}" class="d-inline" onsubmit="return confirm('Bulk approve ALL {{ number_format($totalPendingCount) }} pending sellers, courses, services, businesses, and products now?');">
                                 @csrf

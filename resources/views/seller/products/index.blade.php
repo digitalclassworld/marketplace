@@ -34,6 +34,9 @@
                     <span class="badge bg-light text-muted border d-flex align-items-center px-3 py-2">
                         Status: All ({{ $products->total() }})
                     </span>
+                    <a href="{{ route('seller.bulk-import.index', ['type' => 'products']) }}" class="btn btn-outline-danger btn-sm px-3">
+                        <i class="fa-solid fa-layer-group me-1"></i> Bulk Add Products
+                    </a>
                     <a href="{{ route('seller.products.create') }}" class="btn btn-danger btn-sm px-3">
                         <i class="fa-solid fa-plus me-1"></i> Add New Product
                     </a>

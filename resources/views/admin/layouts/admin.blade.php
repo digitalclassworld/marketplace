@@ -458,6 +458,15 @@
                         <i class="fa-solid fa-chevron-right chevron-icon"></i>
                     </a>
                 </li>
+                <li class="admin-nav-item">
+                    <a href="{{ route('admin.approvals.history') }}" class="admin-nav-link {{ request()->routeIs('admin.approvals.history*') ? 'active' : '' }}">
+                        <div class="nav-left">
+                            <i class="fa-solid fa-clock-rotate-left menu-icon"></i>
+                            <span>Approval &amp; Reject History</span>
+                        </div>
+                        <i class="fa-solid fa-chevron-right chevron-icon"></i>
+                    </a>
+                </li>
                 @endif
                 @if($canPerm('orders'))
                 <li class="admin-nav-item">
@@ -923,6 +932,8 @@
                         <li><a class="dropdown-item py-2 d-flex justify-content-between align-items-center" href="{{ route('admin.catalog.courses', ['status' => 'pending']) }}"><span><i class="fa-solid fa-graduation-cap me-2 text-info"></i> Pending Courses</span><span class="badge bg-info-subtle text-info">{{ $navPendingBreakdown['courses'] }}</span></a></li>
                         <li><a class="dropdown-item py-2 d-flex justify-content-between align-items-center" href="{{ route('admin.catalog.services', ['status' => 'pending']) }}"><span><i class="fa-solid fa-briefcase me-2 text-warning"></i> Pending Services</span><span class="badge bg-warning-subtle text-warning">{{ $navPendingBreakdown['services'] }}</span></a></li>
                         <li><a class="dropdown-item py-2 d-flex justify-content-between align-items-center" href="{{ route('admin.catalog.products', ['status' => 'pending']) }}"><span><i class="fa-solid fa-box me-2 text-success"></i> Pending Products</span><span class="badge bg-success-subtle text-success">{{ $navPendingBreakdown['products'] }}</span></a></li>
+                        <li><hr class="dropdown-divider my-1"></li>
+                        <li><a class="dropdown-item py-2 fw-semibold text-primary" href="{{ route('admin.approvals.history') }}"><i class="fa-solid fa-clock-rotate-left me-2"></i> Approved &amp; Rejected History</a></li>
                         <li><a class="dropdown-item py-2 d-flex justify-content-between align-items-center" href="{{ route('admin.catalog.listings', ['status' => 'pending']) }}"><span><i class="fa-solid fa-building me-2 text-secondary"></i> Pending Listings</span><span class="badge bg-secondary-subtle text-secondary">{{ $navPendingBreakdown['listings'] }}</span></a></li>
                     </ul>
                 </div>

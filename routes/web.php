@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\AdminActivityController;
 use App\Http\Controllers\Admin\AdminApiController;
 use App\Http\Controllers\Admin\AdminAppController;
+use App\Http\Controllers\Admin\AdminApprovalHistoryController;
 use App\Http\Controllers\Admin\AdminAuthController;
 use App\Http\Controllers\Admin\AdminCatalogController;
 use App\Http\Controllers\Admin\AdminCmsController;
@@ -36,6 +37,7 @@ use App\Http\Controllers\CertificateController;
 use App\Http\Controllers\CouponController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Seller\SellerAnalyticsController;
+use App\Http\Controllers\Seller\SellerBulkCatalogController;
 use App\Http\Controllers\Seller\SellerBusinessListingController;
 use App\Http\Controllers\Seller\SellerCourseController;
 use App\Http\Controllers\Seller\SellerCustomerController;
@@ -327,6 +329,11 @@ Route::prefix('seller')->name('seller.')->middleware(['seller'])->group(function
         // Business Directory Listing Management
         Route::get('/listings/create', [SellerBusinessListingController::class, 'create'])->name('listings.create');
         Route::post('/listings', [SellerBusinessListingController::class, 'store'])->name('listings.store');
+
+        // Bulk Add Courses, Services, & Products
+        Route::get('/bulk-import', [SellerBulkCatalogController::class, 'index'])->name('bulk-import.index');
+        Route::get('/bulk-import/template/{type}', [SellerBulkCatalogController::class, 'downloadTemplate'])->name('bulk-import.template');
+        Route::post('/bulk-import/{type}', [SellerBulkCatalogController::class, 'store'])->name('bulk-import.store');
     });
 });
 
@@ -390,8 +397,10 @@ Route::prefix('admin')->name('admin.')->middleware(['superadmin'])->group(functi
         Route::post('/{id}/reactivate', [AdminSellerController::class, 'reactivate'])->name('reactivate');
     });
 
-    // Super Admin Bulk Approvals Central (Sellers, Courses, Services, Businesses, Products)
+    // Super Admin Bulk Approvals Central & History (Sellers, Courses, Services, Businesses, Products)
     Route::post('/approvals/bulk-approve', [AdminCatalogController::class, 'bulkApprovePending'])->name('approvals.bulk-approve');
+    Route::get('/approvals/history', [AdminApprovalHistoryController::class, 'index'])->name('approvals.history');
+    Route::get('/approvals/history/export', [AdminApprovalHistoryController::class, 'export'])->name('approvals.history.export');
 
     // Super Admin Catalog Verification Workflow
     Route::prefix('catalog')->name('catalog.')->group(function () {

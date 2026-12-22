@@ -991,14 +991,24 @@
                             </a>
                         </div>
 
-                        <!-- Action 8: Reports -->
+                        <!-- Action 8: Bulk Add Catalog -->
                         <div class="col-3">
-                            <a href="{{ route('seller.analytics.index') }}" class="dc-quick-action-btn">
-                                <div class="dc-quick-action-icon" style="background: #f1f5f9; color: #475569;">
-                                    <i class="fa-solid fa-chart-column"></i>
+                            <a href="{{ route('seller.bulk-import.index') }}" class="dc-quick-action-btn">
+                                <div class="dc-quick-action-icon" style="background: #f1f5f9; color: #0f172a;">
+                                    <i class="fa-solid fa-layer-group"></i>
                                 </div>
-                                <span class="fw-semibold text-center" style="font-size: 0.65rem; line-height: 1.2;">Reports</span>
+                                <span class="fw-semibold text-center" style="font-size: 0.65rem; line-height: 1.2;">Bulk Add</span>
                             </a>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-3 border-top">
+                        <div class="small fw-bold text-dark mb-2">
+                            <i class="fa-solid fa-bolt text-primary me-1"></i> Bulk Upload Catalog
+                        </div>
+                        <div class="d-flex flex-wrap gap-1.5">
+                            <a href="{{ route('seller.bulk-import.index', ['type' => 'courses']) }}" class="btn btn-xs btn-outline-primary rounded-pill fw-semibold px-2.5 py-1" style="font-size: 0.72rem;">+ Bulk Courses</a>
+                            <a href="{{ route('seller.bulk-import.index', ['type' => 'services']) }}" class="btn btn-xs btn-outline-success rounded-pill fw-semibold px-2.5 py-1" style="font-size: 0.72rem;">+ Bulk Services</a>
+                            <a href="{{ route('seller.bulk-import.index', ['type' => 'products']) }}" class="btn btn-xs btn-outline-danger rounded-pill fw-semibold px-2.5 py-1" style="font-size: 0.72rem;">+ Bulk Products</a>
                         </div>
                     </div>
                 </div>

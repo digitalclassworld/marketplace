@@ -34,6 +34,9 @@
                     <span class="badge bg-light text-muted border d-flex align-items-center px-3 py-2">
                         Status: All ({{ $services->total() }})
                     </span>
+                    <a href="{{ route('seller.bulk-import.index', ['type' => 'services']) }}" class="btn btn-outline-success btn-sm px-3">
+                        <i class="fa-solid fa-layer-group me-1"></i> Bulk Add Services
+                    </a>
                     <a href="{{ route('seller.services.create') }}" class="btn btn-success btn-sm px-3">
                         <i class="fa-solid fa-plus me-1"></i> Add New Service
                     </a>
