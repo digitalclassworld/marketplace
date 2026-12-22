@@ -180,6 +180,46 @@
             color: #ffffff;
         }
 
+        /* Collapsible Tree Submenu (SEO Management) */
+        .admin-submenu-tree {
+            list-style: none;
+            margin: 0.25rem 0 0.4rem 1.25rem;
+            padding: 0 0 0 0.75rem;
+            border-left: 1px solid rgba(148, 163, 184, 0.28);
+        }
+        .admin-submenu-item {
+            position: relative;
+            margin-bottom: 2px;
+        }
+        .admin-submenu-item::before {
+            content: '';
+            position: absolute;
+            left: -0.75rem;
+            top: 50%;
+            width: 0.55rem;
+            height: 1px;
+            background: rgba(148, 163, 184, 0.28);
+        }
+        .admin-submenu-link {
+            display: block;
+            padding: 0.4rem 0.75rem;
+            border-radius: 7px;
+            color: #94a3b8;
+            font-size: 0.78rem;
+            font-weight: 500;
+            text-decoration: none;
+            transition: all 0.15s ease;
+        }
+        .admin-submenu-link:hover {
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.06);
+        }
+        .admin-submenu-link.active {
+            color: #ffffff;
+            background: rgba(37, 99, 235, 0.35);
+            font-weight: 600;
+        }
+
         /* Top Bar */
         .admin-main-wrapper {
             margin-left: 255px;
@@ -548,16 +588,54 @@
 
             @if($canPerm('seo'))
             <!-- 6.5. SEO & TRAFFIC -->
+            @php
+                $isSeoRoute = request()->routeIs('admin.seo.*');
+                $activeSeoTab = $isSeoRoute ? request()->query('tab', 'global') : '';
+                if (!in_array($activeSeoTab, ['dashboard', 'global', 'categories', 'listing', 'sitemap', 'redirects', 'schema', 'blog', 'analytics'], true)) {
+                    $activeSeoTab = 'global';
+                }
+            @endphp
             <div class="admin-menu-section">SEO & TRAFFIC</div>
             <ul class="admin-nav-list">
                 <li class="admin-nav-item">
-                    <a href="{{ route('admin.seo.index') }}" class="admin-nav-link {{ request()->routeIs('admin.seo.*') ? 'active' : '' }}">
+                    <a href="{{ route('admin.seo.index', ['tab' => 'global']) }}"
+                       class="admin-nav-link {{ $isSeoRoute ? 'active' : '' }}"
+                       onclick="var m = document.getElementById('seoSubmenuTree'); if (m && {{ $isSeoRoute ? 'true' : 'false' }}) { event.preventDefault(); m.classList.toggle('d-none'); }">
                         <div class="nav-left">
                             <i class="fa-solid fa-magnifying-glass-chart menu-icon"></i>
                             <span>SEO Management</span>
                         </div>
                         <i class="fa-solid fa-chevron-right chevron-icon"></i>
                     </a>
+                    <ul class="admin-submenu-tree {{ $isSeoRoute ? '' : 'd-none' }}" id="seoSubmenuTree">
+                        <li class="admin-submenu-item">
+                            <a href="{{ route('admin.seo.index', ['tab' => 'dashboard']) }}" class="admin-submenu-link {{ $activeSeoTab === 'dashboard' ? 'active' : '' }}">SEO Dashboard</a>
+                        </li>
+                        <li class="admin-submenu-item">
+                            <a href="{{ route('admin.seo.index', ['tab' => 'global']) }}" class="admin-submenu-link {{ $activeSeoTab === 'global' ? 'active' : '' }}">Global Settings</a>
+                        </li>
+                        <li class="admin-submenu-item">
+                            <a href="{{ route('admin.seo.index', ['tab' => 'categories', 'section' => 'categories']) }}" class="admin-submenu-link {{ $activeSeoTab === 'categories' ? 'active' : '' }}">Category SEO</a>
+                        </li>
+                        <li class="admin-submenu-item">
+                            <a href="{{ route('admin.seo.index', ['tab' => 'listing', 'section' => 'courses']) }}" class="admin-submenu-link {{ $activeSeoTab === 'listing' ? 'active' : '' }}">Listing SEO</a>
+                        </li>
+                        <li class="admin-submenu-item">
+                            <a href="{{ route('admin.seo.index', ['tab' => 'sitemap']) }}" class="admin-submenu-link {{ $activeSeoTab === 'sitemap' ? 'active' : '' }}">Sitemap &amp; Robots</a>
+                        </li>
+                        <li class="admin-submenu-item">
+                            <a href="{{ route('admin.seo.index', ['tab' => 'redirects']) }}" class="admin-submenu-link {{ $activeSeoTab === 'redirects' ? 'active' : '' }}">Redirects (301/404)</a>
+                        </li>
+                        <li class="admin-submenu-item">
+                            <a href="{{ route('admin.seo.index', ['tab' => 'schema']) }}" class="admin-submenu-link {{ $activeSeoTab === 'schema' ? 'active' : '' }}">Schema Markup</a>
+                        </li>
+                        <li class="admin-submenu-item">
+                            <a href="{{ route('admin.seo.index', ['tab' => 'blog']) }}" class="admin-submenu-link {{ $activeSeoTab === 'blog' ? 'active' : '' }}">SEO Blog Templates</a>
+                        </li>
+                        <li class="admin-submenu-item">
+                            <a href="{{ route('admin.seo.index', ['tab' => 'analytics']) }}" class="admin-submenu-link {{ $activeSeoTab === 'analytics' ? 'active' : '' }}">Analytics &amp; Reports</a>
+                        </li>
+                    </ul>
                 </li>
             </ul>
             @endif

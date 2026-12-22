@@ -4,9 +4,11 @@ namespace Tests\Feature;
 
 use App\Models\BusinessListing;
 use App\Models\Course;
+use App\Models\Post;
 use App\Models\Product;
 use App\Models\Seller;
 use App\Models\SellerBusinessDetail;
+use App\Models\SeoRedirect;
 use App\Models\SeoSetting;
 use App\Models\Service;
 use App\Models\User;
@@ -104,7 +106,7 @@ class SeoTemplateTest extends TestCase
             'enable_json_ld'                => '1',
         ]);
 
-        $save->assertRedirect('/admin/seo?section=services');
+        $save->assertRedirect('/admin/seo?tab=global&section=services');
 
         $this->assertDatabaseHas('seo_settings', [
             'service_title_template'  => 'Hire {service_name} by {seller_name} in {city} | Digital Class',
@@ -238,5 +240,94 @@ class SeoTemplateTest extends TestCase
             ->assertSee('/service/custom-lms-development', false)
             ->assertSee('/product/physics-formula-handbook', false)
             ->assertSee('/business-listing/coaching/vcec-coaching-hub', false);
+    }
+
+    public function test_all_nine_seo_sidebar_tabs_redirects_middleware_blog_templates_and_csv_export(): void
+    {
+        $admin = $this->createSuperAdmin();
+
+        // 1. All 9 sidebar SEO tabs load cleanly with sidebar submenu tree present
+        foreach (['dashboard', 'global', 'categories', 'listing', 'sitemap', 'redirects', 'schema', 'blog', 'analytics'] as $t) {
+            $this->actingAs($admin)->get('/admin/seo?tab=' . $t)
+                ->assertOk()
+                ->assertSee('SEO Dashboard')
+                ->assertSee('Global Settings')
+                ->assertSee('Category SEO')
+                ->assertSee('Listing SEO')
+                ->assertSee('Sitemap & Robots')
+                ->assertSee('Redirects (301/404)')
+                ->assertSee('Schema Markup')
+                ->assertSee('SEO Blog Templates')
+                ->assertSee('Analytics & Reports');
+        }
+
+        // 2. Create 301 redirect and verify real-time middleware redirects + increments hit counter
+        $this->actingAs($admin)->post('/admin/seo/redirects', [
+            'source_path' => '/legacy-course-path',
+            'target_url'  => '/courses',
+            'status_code' => '301',
+            'notes'       => 'Old catalog path',
+        ])->assertRedirect('/admin/seo?tab=redirects');
+
+        $redirect = SeoRedirect::where('source_path', '/legacy-course-path')->firstOrFail();
+
+        $this->get('/legacy-course-path')
+            ->assertStatus(301)
+            ->assertRedirect(url('/courses'));
+
+        $this->assertDatabaseHas('seo_redirects', [
+            'id'   => $redirect->id,
+            'hits' => 1,
+        ]);
+
+        // Toggle & Delete redirect
+        $this->actingAs($admin)->post("/admin/seo/redirects/{$redirect->id}/toggle")->assertRedirect();
+        $this->assertDatabaseHas('seo_redirects', ['id' => $redirect->id, 'is_active' => false]);
+        $this->actingAs($admin)->delete("/admin/seo/redirects/{$redirect->id}")->assertRedirect();
+        $this->assertDatabaseMissing('seo_redirects', ['id' => $redirect->id]);
+
+        // 3. Save Blog SEO Templates & verify live rendering on /blog/{slug}
+        $post = Post::create([
+            'title'        => 'Future of EdTech in India',
+            'slug'         => 'future-of-edtech-in-india',
+            'category'     => 'EdTech Trends',
+            'excerpt'      => 'How AI and online courses transform learning.',
+            'content'      => 'Full article content body.',
+            'author_name'  => 'Riya Mehta',
+            'status'       => 'Published',
+            'published_at' => now(),
+        ]);
+
+        $this->actingAs($admin)->post('/admin/seo', [
+            'active_tab'                => 'blog',
+            'blog_title_template'       => 'BLOG LIVE: {post_title} | {category_name} by {author_name}',
+            'blog_description_template' => 'Read {post_title} ({category_name}) written by {author_name}.',
+            'blog_url_template'         => '/blog/{post_slug}',
+            'blog_focus_keywords'       => '{post_title}, {category_name}',
+        ])->assertRedirect('/admin/seo?tab=blog&section=courses');
+
+        SeoSetting::clearCache();
+
+        $this->get('/blog/future-of-edtech-in-india')
+            ->assertOk()
+            ->assertSee('<title>BLOG LIVE: Future of EdTech in India | EdTech Trends by Riya Mehta</title>', false)
+            ->assertSee('Read Future of EdTech in India (EdTech Trends) written by Riya Mehta.', false);
+
+        // 4. Schema customization & CSV Export
+        $this->actingAs($admin)->post('/admin/seo', [
+            'active_tab'       => 'schema',
+            'has_seo_toggles'  => '1',
+            'enable_json_ld'   => '1',
+            'schema_org_name'  => 'Digital Class India Pvt Ltd',
+            'schema_org_phone' => '+919999988888',
+            'schema_org_email' => 'seo@digitalclassworld.in',
+        ])->assertRedirect();
+
+        SeoSetting::clearCache();
+        $this->get('/')->assertOk()->assertSee('Digital Class India Pvt Ltd', false);
+
+        $exportResp = $this->actingAs($admin)->get('/admin/seo/export');
+        $exportResp->assertOk();
+        $this->assertStringContainsString('text/csv', (string) $exportResp->headers->get('content-type'));
     }
 }

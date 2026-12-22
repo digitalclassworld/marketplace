@@ -12,6 +12,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Handle dynamic 301/302 SEO redirects before route matching so legacy/404 paths resolve
+        $middleware->prepend(\App\Http\Middleware\SeoRedirectMiddleware::class);
+
         // Enforce X-Robots-Tag: noindex, nofollow on all web and API responses
         $middleware->web(append: [
             \App\Http\Middleware\NoIndexMiddleware::class,

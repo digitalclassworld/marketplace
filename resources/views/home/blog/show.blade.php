@@ -1,8 +1,17 @@
 @extends('layouts.app')
 
-@section('title', ($post->meta_title ?: $post->title) . ' - Digital Class')
-@section('meta_description', \Illuminate\Support\Str::limit(strip_tags($post->meta_description ?: ($post->excerpt ?: $post->content)), 160))
-@section('meta_keywords', $post->meta_keywords ?: ($post->title . ', ' . ($post->category ?? 'Education') . ', Digital Class Knowledge Hub, learning guide India'))
+@php
+    $blogSeo = \App\Services\SeoMetaResolver::forBlogPost($post);
+@endphp
+
+@section('title', $blogSeo['title'])
+@section('meta_description', $blogSeo['description'])
+@section('meta_keywords', $blogSeo['keywords'])
+@section('canonical_url', $blogSeo['canonical'])
+@section('og_title', $blogSeo['og_title'])
+@section('og_description', $blogSeo['og_description'])
+@section('og_image', $blogSeo['og_image'])
+@section('og_type', 'article')
 
 @section('content')
 <div class="bg-light py-3 border-bottom">

@@ -11,19 +11,30 @@ class SeoMetaResolver
     {
         $seo = SeoSetting::current();
 
+        $sameAs = array_values(array_filter(array_map('trim', preg_split('/\r?\n|,/', (string) ($seo->schema_same_as ?? '')) ?: [])));
+
         return [
             'site_title'          => $seo->site_title ?: "Digital Class — India's #1 Educational Marketplace, Courses, Coaching Institutes & Services",
             'site_tagline'        => $seo->site_tagline ?: 'Learn. Teach. Buy. Hire. All in One Educational Marketplace.',
             'meta_description'    => Str::limit(strip_tags((string) $seo->meta_description), 160),
             'default_keywords'    => (string) $seo->default_keywords,
             'social_image_url'    => $seo->social_image_url ?: asset('images/digital-class-banner.jpg'),
-            'favicon_url'         => $seo->favicon_url ?: '',
+            'favicon_url'         => $seo->favicon_url ?: asset('images/favicon.png'),
             'meta_robots'         => $seo->meta_robots ?: 'Index, Follow',
             'canonical_mode'      => $seo->canonical_mode ?: 'Auto Generated',
             'enable_open_graph'   => (bool) $seo->enable_open_graph,
             'enable_twitter_card' => (bool) $seo->enable_twitter_card,
             'enable_breadcrumbs'  => (bool) $seo->enable_breadcrumbs,
             'enable_json_ld'      => (bool) $seo->enable_json_ld,
+            'schema_org_name'     => $seo->schema_org_name ?: 'Digital Class',
+            'schema_org_phone'    => $seo->schema_org_phone ?: '+919173860404',
+            'schema_org_email'    => $seo->schema_org_email ?: 'support@digitalclassworldin.com',
+            'schema_same_as'      => $sameAs !== [] ? $sameAs : [
+                'https://www.facebook.com/digitalclassworld',
+                'https://www.instagram.com/digitalclassworld',
+                'https://www.linkedin.com/company/digitalclassworld',
+                'https://twitter.com/digitalclassw',
+            ],
         ];
     }
 
@@ -279,6 +290,57 @@ class SeoMetaResolver
             'og_description' => $metaDesc,
             'og_image'       => (string) ($seo->social_image_url ?: asset('images/digital-class-banner.jpg')),
             'og_type'        => 'website',
+            'enable_og'      => (bool) $seo->enable_open_graph,
+            'enable_twitter' => (bool) $seo->enable_twitter_card,
+            'enable_json_ld' => (bool) $seo->enable_json_ld,
+        ];
+    }
+
+    /**
+     * Resolve dynamic SEO tags for a Blog article page.
+     */
+    public static function forBlogPost(object $post): array
+    {
+        $seo = SeoSetting::current();
+
+        $title = $post->meta_title ?: ($post->title ?? 'Knowledge Hub Article');
+        $category = $post->category ?: 'Education';
+        $author = $post->author_name ?: 'Digital Class Editorial';
+        $year = !empty($post->published_at) ? date('Y', strtotime((string) $post->published_at)) : date('Y');
+        $slug = $post->slug ?? Str::slug((string) ($post->title ?? 'article'));
+
+        $vars = [
+            '{post_title}'     => $title,
+            '{category_name}'  => $category,
+            '{author_name}'    => $author,
+            '{published_year}' => $year,
+            '{post_slug}'      => $slug,
+            '{site_title}'     => $seo->site_title ?: 'Digital Class',
+        ];
+
+        $metaTitle = !empty($post->meta_title)
+            ? (string) $post->meta_title
+            : self::renderTemplate((string) $seo->blog_title_template, $vars, $title . ' - Digital Class');
+        $customDesc = !empty($post->meta_description) ? strip_tags((string) $post->meta_description) : null;
+        $metaDesc = $customDesc
+            ? Str::limit($customDesc, 160)
+            : Str::limit(self::renderTemplate((string) $seo->blog_description_template, $vars, strip_tags((string) ($post->excerpt ?: ($post->content ?? '')))), 160);
+        $metaKeywords = !empty($post->meta_keywords)
+            ? (string) $post->meta_keywords
+            : self::renderTemplate((string) $seo->blog_focus_keywords, $vars, "{$title}, {$category}, Digital Class");
+
+        $canonical = self::buildCanonical((string) $seo->blog_url_template, $vars, $seo->canonical_mode);
+        $image = !empty($post->featured_image) ? (string) $post->featured_image : (string) ($seo->social_image_url ?: asset('images/digital-class-banner.jpg'));
+
+        return [
+            'title'          => $metaTitle,
+            'description'    => $metaDesc,
+            'keywords'       => $metaKeywords,
+            'canonical'      => $canonical,
+            'og_title'       => $metaTitle,
+            'og_description' => $metaDesc,
+            'og_image'       => $image,
+            'og_type'        => 'article',
             'enable_og'      => (bool) $seo->enable_open_graph,
             'enable_twitter' => (bool) $seo->enable_twitter_card,
             'enable_json_ld' => (bool) $seo->enable_json_ld,

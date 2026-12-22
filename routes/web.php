@@ -554,6 +554,10 @@ Route::prefix('admin')->name('admin.')->middleware(['superadmin'])->group(functi
         Route::get('/', [AdminSeoController::class, 'index'])->name('index');
         Route::match(['put', 'patch', 'post'], '/', [AdminSeoController::class, 'update'])->name('update');
         Route::post('/sitemap', [AdminSeoController::class, 'generateSitemap'])->name('sitemap');
+        Route::post('/redirects', [AdminSeoController::class, 'storeRedirect'])->name('redirects.store');
+        Route::post('/redirects/{id}/toggle', [AdminSeoController::class, 'toggleRedirect'])->name('redirects.toggle');
+        Route::delete('/redirects/{id}', [AdminSeoController::class, 'destroyRedirect'])->name('redirects.destroy');
+        Route::get('/export', [AdminSeoController::class, 'export'])->name('export');
     });
 
     // Reports & Analytics Studio

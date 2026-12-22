@@ -50,27 +50,22 @@
         [
           '@' . 'type' => 'Organization',
           '@' . 'id' => url('/') . '/#organization',
-          'name' => 'Digital Class',
+          'name' => $globalSeo['schema_org_name'],
           'url' => url('/'),
-          'telephone' => '+919173860404',
-          'email' => 'support@digitalclassworldin.com',
+          'telephone' => $globalSeo['schema_org_phone'],
+          'email' => $globalSeo['schema_org_email'],
           'logo' => [
             '@' . 'type' => 'ImageObject',
             'url' => asset('images/logo.png'),
-            'caption' => 'Digital Class Logo'
+            'caption' => $globalSeo['schema_org_name'] . ' Logo'
           ],
-          'sameAs' => [
-            'https://www.facebook.com/digitalclassworld',
-            'https://www.instagram.com/digitalclassworld',
-            'https://www.linkedin.com/company/digitalclassworld',
-            'https://twitter.com/digitalclassw'
-          ]
+          'sameAs' => $globalSeo['schema_same_as']
         ],
         [
           '@' . 'type' => 'WebSite',
           '@' . 'id' => url('/') . '/#website',
           'url' => url('/'),
-          'name' => 'Digital Class',
+          'name' => $globalSeo['schema_org_name'],
           'publisher' => [
             '@' . 'id' => url('/') . '/#organization'
           ],
@@ -87,8 +82,8 @@
     @stack('schema')
 
     <!-- Favicon -->
-    <link rel="icon" type="image/png" href="{{ asset('images/favicon.png') }}">
-    <link rel="shortcut icon" href="{{ asset('favicon.ico') }}">
+    <link rel="icon" type="image/png" href="{{ $globalSeo['favicon_url'] }}">
+    <link rel="shortcut icon" href="{{ $globalSeo['favicon_url'] ?: asset('favicon.ico') }}">
     <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
 
     <!-- Google Fonts: Plus Jakarta Sans, Outfit & JetBrains Mono (Super Premium Typography) -->
