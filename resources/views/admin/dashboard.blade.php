@@ -233,7 +233,16 @@
             </h2>
             <p class="text-secondary small mb-0">Here's your live marketplace performance and database usage overview.</p>
         </div>
-        <div class="d-flex align-items-center gap-2">
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            <!-- APPROVAL HISTORY BUTTON -->
+            <a href="{{ route('admin.approvals.history') }}" class="btn btn-outline-primary bg-white fw-bold px-3 py-2 shadow-sm d-flex align-items-center gap-2" style="border-radius: 12px;">
+                <i class="fa-solid fa-list-check fs-6"></i>
+                <span style="font-size: 0.88rem;">Approval History</span>
+                <span class="badge bg-primary-subtle text-primary rounded-pill px-2 py-1" style="font-size: 0.72rem;">
+                    {{ isset($recentApprovalHistories) ? $recentApprovalHistories->count() : 0 }}
+                </span>
+            </a>
+
             <!-- PENDING REQUESTS BUTTON -->
             <button type="button" class="btn btn-warning text-dark fw-bold px-3 py-2 shadow-sm d-flex align-items-center gap-2 position-relative" data-bs-toggle="modal" data-bs-target="#pendingRequestsModal" style="border-radius: 12px; border: 1px solid #f59e0b; background: linear-gradient(135deg, #fef08a 0%, #fde047 100%);">
                 <i class="fa-solid fa-clock-rotate-left fs-6 text-dark"></i>
@@ -972,6 +981,11 @@
                                 <i class="fa-solid fa-box-open me-1"></i> Products ({{ $pendingProductsCount ?? $pendingProducts->count() }})
                             </button>
                         </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link rounded-pill px-3 py-1.5 fw-bold text-dark border bg-light" id="history-tab" data-bs-toggle="pill" data-bs-target="#tab-history" type="button" role="tab">
+                                <i class="fa-solid fa-clock-rotate-left text-primary me-1"></i> History (Approved / Rejected)
+                            </button>
+                        </li>
                     </ul>
 
                     <div class="tab-content" id="pendingTabsContent">
@@ -1305,6 +1319,72 @@
                                         </a>
                                     </div>
                                 @endif
+                            @endif
+                        </div>
+
+                        <!-- Approval & Rejection History Tab -->
+                        <div class="tab-pane fade" id="tab-history" role="tabpanel">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                                <div class="small text-muted">
+                                    Recent approved and rejected items across Sellers, Courses, Services, Businesses, and Products.
+                                </div>
+                                <a href="{{ route('admin.approvals.history') }}" class="btn btn-sm btn-primary fw-bold px-3">
+                                    <i class="fa-solid fa-up-right-from-square me-1"></i> Open Full History &amp; Export CSV
+                                </a>
+                            </div>
+                            @php $histRows = $recentApprovalHistories ?? collect(); @endphp
+                            @if($histRows->isEmpty())
+                                <div class="text-center py-5 text-muted">
+                                    <i class="fa-solid fa-clock-rotate-left fs-2 opacity-50 mb-2 d-block"></i>
+                                    <strong>No approval or rejection history recorded yet.</strong>
+                                </div>
+                            @else
+                                <div class="table-responsive">
+                                    <table class="table table-hover align-middle small">
+                                        <thead class="bg-light">
+                                            <tr>
+                                                <th>Item / Store</th>
+                                                <th>Category</th>
+                                                <th>Seller &amp; ID</th>
+                                                <th>Decision</th>
+                                                <th>Reason / Notes</th>
+                                                <th>Date</th>
+                                                <th class="text-end">Reviewed By</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach($histRows as $hr)
+                                                <tr>
+                                                    <td>
+                                                        <div class="fw-bold text-dark">{{ $hr['entity_title'] }}</div>
+                                                        <span class="text-muted font-monospace" style="font-size: 0.7rem;">{{ $hr['entity_code'] }}</span>
+                                                    </td>
+                                                    <td><span class="badge bg-light text-dark border">{{ ucfirst(str_replace('_', ' ', $hr['entity_type'])) }}</span></td>
+                                                    <td>
+                                                        <div class="fw-semibold text-dark">{{ $hr['seller_name'] }}</div>
+                                                        <span class="text-muted font-monospace" style="font-size: 0.7rem;">{{ $hr['seller_code'] }}</span>
+                                                    </td>
+                                                    <td>
+                                                        @if($hr['action'] === 'approved')
+                                                            <span class="badge bg-success-subtle text-success fw-bold">Approved</span>
+                                                        @else
+                                                            <span class="badge bg-danger-subtle text-danger fw-bold">Rejected</span>
+                                                        @endif
+                                                    </td>
+                                                    <td style="max-width: 220px;">
+                                                        @if($hr['action'] === 'rejected' && !empty($hr['reason']))
+                                                            <span class="text-danger">{{ $hr['reason'] }}</span>
+                                                        @else
+                                                            <span class="text-muted">—</span>
+                                                        @endif
+                                                    </td>
+                                                    <td class="text-muted text-nowrap">{{ $hr['action_at'] }}</td>
+                                                    <td class="text-end fw-semibold text-dark">{{ $hr['admin_name'] }}</td>
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
                             @endif
                         </div>
                     </div>

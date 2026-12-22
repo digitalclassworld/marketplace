@@ -138,6 +138,12 @@ class AdminApprovalHistoryController extends Controller
         ]);
     }
 
+    public static function recentHistory(int $limit = 25): Collection
+    {
+        ApprovalHistory::ensureTableExists();
+        return (new static())->collectCombinedHistory()->take($limit)->values();
+    }
+
     private function collectCombinedHistory(): Collection
     {
         $items = collect();

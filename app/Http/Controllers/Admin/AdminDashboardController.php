@@ -519,8 +519,9 @@ class AdminDashboardController extends Controller
             'pendingCoursesCount'  => $pendingCoursesCount,
             'pendingServicesCount' => $pendingServicesCount,
             'pendingListingsCount' => $pendingListingsCount,
-            'pendingProductsCount' => $pendingProductsCount,
-            'totalPendingCount'    => $totalPendingCount,
+            'pendingProductsCount'    => $pendingProductsCount,
+            'totalPendingCount'       => $totalPendingCount,
+            'recentApprovalHistories' => AdminApprovalHistoryController::recentHistory(25),
         ]);
     }
 

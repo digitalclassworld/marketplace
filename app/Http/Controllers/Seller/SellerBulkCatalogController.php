@@ -101,58 +101,60 @@ class SellerBulkCatalogController extends Controller
         $type = $this->normalizeType($type);
 
         $request->validate([
-            'csv_file' => ['nullable', 'file', 'mimes:csv,txt', 'max:5120'],
-            'csv_text' => ['nullable', 'string'],
-            'items'    => ['nullable', 'array'],
+            'csv_file' => ['required', 'file', 'max:5120'],
+        ], [
+            'csv_file.required' => 'Please upload a .csv file. Only CSV files are accepted.',
         ]);
 
-        $records = [];
+        $file = $request->file('csv_file');
+        $extension = strtolower((string) $file->getClientOriginalExtension());
+        if ($extension !== 'csv') {
+            return back()
+                ->withErrors(['csv_file' => 'Only .csv files are accepted. Uploaded .' . ($extension ?: 'unknown') . ' file is not allowed.'])
+                ->with('error', 'Only .csv files are accepted. Please upload a valid .csv file.');
+        }
 
-        // 1. Interactive multi-row form items
-        $formItems = $request->input('items', []);
-        if (is_array($formItems)) {
-            foreach ($formItems as $item) {
-                if (is_array($item) && trim((string) ($item['title'] ?? '')) !== '') {
-                    $records[] = array_map(fn ($v) => is_scalar($v) ? trim((string) $v) : '', $item);
+        $csvRaw = (string) file_get_contents($file->getRealPath());
+        $csvRaw = (string) preg_replace('/^\xEF\xBB\xBF/', '', $csvRaw);
+        $rows = $this->parseCsvRows($csvRaw);
+
+        if (count($rows) < 2) {
+            return back()
+                ->withErrors(['csv_file' => 'Your CSV file must contain a header row and at least one data row.'])
+                ->with('error', 'Your CSV file must contain column headers and at least one data row. Download the sample CSV to check the format.');
+        }
+
+        $headers = array_map(
+            fn ($h) => strtolower(trim((string) preg_replace('/[^a-zA-Z0-9_]+/', '_', trim((string) $h)), '_')),
+            $rows[0]
+        );
+
+        $hasTitleHeader = count(array_intersect($headers, ['title', 'course_title', 'course_name', 'name'])) > 0;
+        if (!$hasTitleHeader) {
+            return back()
+                ->withErrors(['csv_file' => 'CSV header must include a "title" column.'])
+                ->with('error', 'Invalid CSV columns: header row must include a "title" column.');
+        }
+
+        $records = [];
+        foreach (array_slice($rows, 1) as $row) {
+            $assoc = [];
+            foreach ($headers as $idx => $key) {
+                if ($key !== '') {
+                    $assoc[$key] = isset($row[$idx]) ? trim((string) $row[$idx]) : '';
                 }
             }
-        }
-
-        // 2. Uploaded CSV file or pasted CSV rows
-        $csvRaw = '';
-        if ($request->hasFile('csv_file')) {
-            $csvRaw = (string) file_get_contents($request->file('csv_file')->getRealPath());
-        } elseif (trim((string) $request->input('csv_text', '')) !== '') {
-            $csvRaw = (string) $request->input('csv_text');
-        }
-
-        if ($csvRaw !== '') {
-            $csvRaw = preg_replace('/^\xEF\xBB\xBF/', '', $csvRaw);
-            $rows = $this->parseCsvRows($csvRaw);
-            if (count($rows) >= 2) {
-                $headers = array_map(
-                    fn ($h) => strtolower(trim((string) preg_replace('/[^a-zA-Z0-9_]+/', '_', trim((string) $h)), '_')),
-                    $rows[0]
-                );
-                foreach (array_slice($rows, 1) as $row) {
-                    $assoc = [];
-                    foreach ($headers as $idx => $key) {
-                        if ($key !== '') {
-                            $assoc[$key] = isset($row[$idx]) ? trim((string) $row[$idx]) : '';
-                        }
-                    }
-                    if (!empty($assoc['title']) || !empty($assoc['name'])) {
-                        $assoc['title'] = $assoc['title'] ?? $assoc['name'];
-                        $records[] = $assoc;
-                    }
-                }
+            $rowTitle = trim((string) ($assoc['title'] ?? ($assoc['course_title'] ?? ($assoc['course_name'] ?? ($assoc['name'] ?? '')))));
+            if ($rowTitle !== '') {
+                $assoc['title'] = $rowTitle;
+                $records[] = $assoc;
             }
         }
 
         if (empty($records)) {
             return back()
-                ->withInput()
-                ->with('error', 'Please fill at least one item row or upload/paste valid CSV rows with a title column.');
+                ->withErrors(['csv_file' => 'No valid data rows found with a non-empty title in the uploaded CSV file.'])
+                ->with('error', 'No valid rows with a title were found in the uploaded CSV file.');
         }
 
         $createdCount = 0;

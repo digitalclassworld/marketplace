@@ -386,6 +386,16 @@
                         </div>
                     </a>
                 </li>
+                @if($canPerm('catalog') || $canPerm('sellers'))
+                <li class="admin-nav-item">
+                    <a href="{{ route('admin.approvals.history') }}" class="admin-nav-link {{ request()->routeIs('admin.approvals.history*') ? 'active' : '' }}">
+                        <div class="nav-left">
+                            <i class="fa-solid fa-clock-rotate-left menu-icon"></i>
+                            <span>Approval &amp; Reject History</span>
+                        </div>
+                    </a>
+                </li>
+                @endif
             </ul>
 
             @if($canPerm('users') || $canPerm('sellers'))
@@ -454,15 +464,6 @@
                         <div class="nav-left">
                             <i class="fa-solid fa-building menu-icon"></i>
                             <span>Business Listings</span>
-                        </div>
-                        <i class="fa-solid fa-chevron-right chevron-icon"></i>
-                    </a>
-                </li>
-                <li class="admin-nav-item">
-                    <a href="{{ route('admin.approvals.history') }}" class="admin-nav-link {{ request()->routeIs('admin.approvals.history*') ? 'active' : '' }}">
-                        <div class="nav-left">
-                            <i class="fa-solid fa-clock-rotate-left menu-icon"></i>
-                            <span>Approval &amp; Reject History</span>
                         </div>
                         <i class="fa-solid fa-chevron-right chevron-icon"></i>
                     </a>
@@ -912,6 +913,11 @@
                         @endif
                     </a>
                 @endif
+
+                <a href="{{ route('admin.approvals.history') }}" class="btn btn-sm btn-outline-primary fw-bold d-none d-md-inline-flex align-items-center gap-1.5 px-2.5 py-1.5 rounded-pill shadow-xs" title="View Approved & Rejected History" style="font-size: 0.76rem;">
+                    <i class="fa-solid fa-list-check"></i>
+                    <span>Approval History</span>
+                </a>
 
                 <!-- Notification Bell Dropdown -->
                 <div class="dropdown">

@@ -1,16 +1,49 @@
 @extends('seller.layouts.seller')
 
-@section('title', 'Bulk Add Courses, Services & Products - Digital Class Seller')
+@section('title', 'Bulk CSV Upload - Courses, Services & Products')
 
 @section('content')
+@php
+    $sampleSchemas = [
+        'courses' => [
+            'required' => ['title'],
+            'columns'  => ['title', 'category', 'level', 'language', 'price', 'discount_price', 'access_type', 'is_free', 'certificate_included', 'short_description', 'description', 'thumbnail', 'video_url'],
+            'headers'  => ['title', 'category', 'level', 'language', 'price', 'discount_price', 'access_type', 'is_free', 'short_description'],
+            'samples'  => [
+                ['Python Automation Bootcamp', 'Programming', 'Beginner', 'English', '4999', '2999', 'lifetime', '0', 'Hands-on Python scripting & automation projects.'],
+                ['Digital Marketing Mastery 2026', 'Marketing', 'All Levels', 'Hindi, English', '3999', '1999', 'lifetime', '0', 'Complete SEO, Meta Ads & Google Ads training.'],
+            ],
+        ],
+        'services' => [
+            'required' => ['title'],
+            'columns'  => ['title', 'category', 'package_name', 'delivery_days', 'price', 'tags', 'short_description', 'description', 'buyer_requirements', 'thumbnail'],
+            'headers'  => ['title', 'category', 'package_name', 'delivery_days', 'price', 'tags', 'short_description'],
+            'samples'  => [
+                ['SEO Website Audit & Setup', 'Digital Marketing', 'Standard Package', '5', '3499', 'seo, audit, google-ranking', 'Complete technical SEO audit and keyword strategy.'],
+                ['Institute Landing Page Design', 'Web Development', 'Starter Package', '7', '5999', 'website, landing-page', 'Mobile-responsive admissions landing page setup.'],
+            ],
+        ],
+        'products' => [
+            'required' => ['title'],
+            'columns'  => ['title', 'category', 'product_type', 'price', 'mrp', 'stock_quantity', 'sku', 'weight_grams', 'shipping_details', 'description', 'thumbnail'],
+            'headers'  => ['title', 'category', 'product_type', 'price', 'mrp', 'stock_quantity', 'sku', 'description'],
+            'samples'  => [
+                ['Complete UPSC Polity Notes PDF', 'Study Material', 'Digital', '299', '599', '999', 'SKU-UPSC-001', 'Exam-ready notes with mind maps and chapter summaries.'],
+                ['JEE Physics Formula Handbook', 'Books', 'Physical', '449', '699', '40', 'SKU-JEE-PHY', 'Printed spiral-bound formula book for JEE prep.'],
+            ],
+        ],
+    ];
+    $schema = $sampleSchemas[$activeType] ?? $sampleSchemas['courses'];
+@endphp
+
 <div class="container-fluid px-0">
     <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
         <div>
             <h1 class="h4 fw-bold text-dark mb-1">
-                <i class="fa-solid fa-layer-group text-primary me-2"></i>Bulk Add Courses, Services &amp; Products
+                <i class="fa-solid fa-file-csv text-primary me-2"></i>Bulk CSV Upload (Courses, Services &amp; Products)
             </h1>
             <p class="text-muted small mb-0">
-                Add multiple courses, services, or products at once using multi-row entry or CSV upload. All items are submitted as Pending for Super Admin review.
+                Upload a <strong>.csv</strong> file only to bulk-submit Courses, Services, or Products for Super Admin approval.
             </p>
         </div>
         <a href="{{ route('seller.dashboard') }}" class="btn btn-outline-secondary btn-sm px-3">
@@ -18,7 +51,7 @@
         </a>
     </div>
 
-    <!-- Type Selector Tabs -->
+    <!-- Category Selector Tabs & Sample CSV Download -->
     <div class="card border-0 shadow-sm rounded-4 mb-4">
         <div class="card-body p-3">
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
@@ -36,219 +69,123 @@
                         <i class="fa-solid fa-box-open me-1.5"></i> Bulk Add Products
                     </a>
                 </div>
-                <a href="{{ route('seller.bulk-import.template', $activeType) }}" class="btn btn-sm btn-outline-primary fw-semibold">
-                    <i class="fa-solid fa-file-csv me-1"></i> Download Sample {{ ucfirst($activeType) }} CSV
+                <a href="{{ route('seller.bulk-import.template', $activeType) }}" class="btn btn-sm btn-primary fw-bold px-3">
+                    <i class="fa-solid fa-download me-1"></i> Download Sample {{ ucfirst($activeType) }} CSV
                 </a>
             </div>
         </div>
     </div>
 
-    <form action="{{ route('seller.bulk-import.store', $activeType) }}" method="POST" enctype="multipart/form-data">
-        @csrf
-
-        <!-- METHOD 1: INTERACTIVE MULTI-ROW TABLE BUILDER -->
-        <div class="card border-0 shadow-sm rounded-4 mb-4">
-            <div class="card-header bg-white border-bottom px-4 py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
-                <div>
-                    <h5 class="fw-bold text-dark mb-0 fs-6">
-                        <i class="fa-solid fa-table-list text-primary me-2"></i>Quick Multi-Row Entry ({{ ucfirst($activeType) }})
-                    </h5>
-                    <small class="text-muted">Fill as many rows as you want, or leave blank if uploading a CSV below.</small>
-                </div>
-                <button type="button" class="btn btn-sm btn-primary fw-semibold" onclick="addBulkRow()">
-                    <i class="fa-solid fa-plus me-1"></i> Add Row
-                </button>
+    <!-- Sample CSV Columns & Example Data -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-header bg-white border-bottom px-4 py-3 d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div>
+                <h5 class="fw-bold text-dark mb-0 fs-6">
+                    <i class="fa-solid fa-table-columns text-primary me-2"></i>Sample CSV Column Titles &amp; Format ({{ ucfirst($activeType) }})
+                </h5>
+                <small class="text-muted">Your CSV first row must use these column names. <code>title</code> is required; all other columns are optional.</small>
             </div>
-            <div class="card-body p-0">
-                <div class="table-responsive">
-                    <table class="table align-middle mb-0" id="bulkRowsTable">
-                        <thead class="bg-light small text-uppercase text-muted">
-                            @if($activeType === 'courses')
-                                <tr>
-                                    <th class="ps-3" style="min-width: 210px;">Course Title *</th>
-                                    <th style="min-width: 140px;">Category</th>
-                                    <th style="min-width: 120px;">Level</th>
-                                    <th style="min-width: 120px;">Language</th>
-                                    <th style="min-width: 100px;">Price (₹)</th>
-                                    <th style="min-width: 110px;">Sale Price (₹)</th>
-                                    <th style="min-width: 200px;">Short Description</th>
-                                    <th class="pe-3 text-end" style="width: 60px;">Del</th>
-                                </tr>
-                            @elseif($activeType === 'services')
-                                <tr>
-                                    <th class="ps-3" style="min-width: 210px;">Service Title *</th>
-                                    <th style="min-width: 140px;">Category</th>
-                                    <th style="min-width: 140px;">Package Name</th>
-                                    <th style="min-width: 105px;">Delivery (Days)</th>
-                                    <th style="min-width: 110px;">Price (₹)</th>
-                                    <th style="min-width: 150px;">Tags (comma sep.)</th>
-                                    <th style="min-width: 200px;">Short Description</th>
-                                    <th class="pe-3 text-end" style="width: 60px;">Del</th>
-                                </tr>
-                            @else
-                                <tr>
-                                    <th class="ps-3" style="min-width: 210px;">Product Title *</th>
-                                    <th style="min-width: 140px;">Category</th>
-                                    <th style="min-width: 120px;">Type</th>
-                                    <th style="min-width: 105px;">Price (₹)</th>
-                                    <th style="min-width: 105px;">MRP (₹)</th>
-                                    <th style="min-width: 90px;">Stock</th>
-                                    <th style="min-width: 120px;">SKU</th>
-                                    <th style="min-width: 190px;">Description</th>
-                                    <th class="pe-3 text-end" style="width: 60px;">Del</th>
-                                </tr>
-                            @endif
-                        </thead>
-                        <tbody id="bulkRowsBody">
-                            @for($r = 0; $r < 2; $r++)
-                                <tr class="bulk-item-row">
-                                    @if($activeType === 'courses')
-                                        <td class="ps-3"><input type="text" name="items[{{ $r }}][title]" class="form-control form-control-sm" placeholder="e.g. Digital Marketing Mastery"></td>
-                                        <td><input type="text" name="items[{{ $r }}][category]" class="form-control form-control-sm" value="General"></td>
-                                        <td>
-                                            <select name="items[{{ $r }}][level]" class="form-select form-select-sm">
-                                                <option value="Beginner">Beginner</option>
-                                                <option value="Intermediate">Intermediate</option>
-                                                <option value="Advanced">Advanced</option>
-                                                <option value="All Levels">All Levels</option>
-                                            </select>
-                                        </td>
-                                        <td><input type="text" name="items[{{ $r }}][language]" class="form-control form-control-sm" value="English, Hindi"></td>
-                                        <td><input type="number" step="0.01" min="0" name="items[{{ $r }}][price]" class="form-control form-control-sm" placeholder="1999"></td>
-                                        <td><input type="number" step="0.01" min="0" name="items[{{ $r }}][discount_price]" class="form-control form-control-sm" placeholder="999"></td>
-                                        <td><input type="text" name="items[{{ $r }}][short_description]" class="form-control form-control-sm" placeholder="Course summary..."></td>
-                                    @elseif($activeType === 'services')
-                                        <td class="ps-3"><input type="text" name="items[{{ $r }}][title]" class="form-control form-control-sm" placeholder="e.g. Website SEO Audit"></td>
-                                        <td><input type="text" name="items[{{ $r }}][category]" class="form-control form-control-sm" value="Consulting"></td>
-                                        <td><input type="text" name="items[{{ $r }}][package_name]" class="form-control form-control-sm" value="Standard Package"></td>
-                                        <td><input type="number" min="1" name="items[{{ $r }}][delivery_days]" class="form-control form-control-sm" value="3"></td>
-                                        <td><input type="number" step="0.01" min="0" name="items[{{ $r }}][price]" class="form-control form-control-sm" placeholder="1499"></td>
-                                        <td><input type="text" name="items[{{ $r }}][tags]" class="form-control form-control-sm" placeholder="seo, coaching"></td>
-                                        <td><input type="text" name="items[{{ $r }}][short_description]" class="form-control form-control-sm" placeholder="Service summary..."></td>
-                                    @else
-                                        <td class="ps-3"><input type="text" name="items[{{ $r }}][title]" class="form-control form-control-sm" placeholder="e.g. JEE Physics Notes PDF"></td>
-                                        <td><input type="text" name="items[{{ $r }}][category]" class="form-control form-control-sm" value="Study Material"></td>
-                                        <td>
-                                            <select name="items[{{ $r }}][product_type]" class="form-select form-select-sm">
-                                                <option value="Digital">Digital</option>
-                                                <option value="Physical">Physical</option>
-                                            </select>
-                                        </td>
-                                        <td><input type="number" step="0.01" min="0" name="items[{{ $r }}][price]" class="form-control form-control-sm" placeholder="299"></td>
-                                        <td><input type="number" step="0.01" min="0" name="items[{{ $r }}][mrp]" class="form-control form-control-sm" placeholder="599"></td>
-                                        <td><input type="number" min="0" name="items[{{ $r }}][stock_quantity]" class="form-control form-control-sm" value="50"></td>
-                                        <td><input type="text" name="items[{{ $r }}][sku]" class="form-control form-control-sm" placeholder="Auto SKU"></td>
-                                        <td><input type="text" name="items[{{ $r }}][description]" class="form-control form-control-sm" placeholder="Product details..."></td>
-                                    @endif
-                                    <td class="pe-3 text-end">
-                                        <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="removeBulkRow(this)" title="Remove row">
-                                            <i class="fa-solid fa-trash-can"></i>
-                                        </button>
-                                    </td>
-                                </tr>
-                            @endfor
-                        </tbody>
-                    </table>
+            <a href="{{ route('seller.bulk-import.template', $activeType) }}" class="btn btn-sm btn-outline-primary fw-semibold">
+                <i class="fa-solid fa-file-csv me-1"></i> Download Sample CSV File
+            </a>
+        </div>
+        <div class="card-body p-4">
+            <div class="mb-3">
+                <div class="small fw-bold text-dark mb-2">Accepted Column Titles:</div>
+                <div class="d-flex flex-wrap gap-1.5">
+                    @foreach($schema['columns'] as $col)
+                        @if(in_array($col, $schema['required'], true))
+                            <span class="badge bg-primary text-white font-monospace px-2 py-1">{{ $col }} * (Required)</span>
+                        @else
+                            <span class="badge bg-light text-dark border font-monospace px-2 py-1">{{ $col }}</span>
+                        @endif
+                    @endforeach
                 </div>
+            </div>
+
+            <div class="small fw-bold text-dark mb-2">Sample CSV Preview:</div>
+            <div class="table-responsive border rounded-3">
+                <table class="table table-sm table-bordered mb-0 small align-middle">
+                    <thead class="table-light font-monospace" style="font-size: 0.74rem;">
+                        <tr>
+                            @foreach($schema['headers'] as $h)
+                                <th class="px-2 py-2">{{ $h }}</th>
+                            @endforeach
+                        </tr>
+                    </thead>
+                    <tbody style="font-size: 0.78rem;">
+                        @foreach($schema['samples'] as $sampleRow)
+                            <tr>
+                                @foreach($sampleRow as $cell)
+                                    <td class="px-2 py-1.5 text-secondary">{{ $cell }}</td>
+                                @endforeach
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
             </div>
         </div>
+    </div>
 
-        <!-- METHOD 2: CSV UPLOAD / PASTE -->
-        <div class="card border-0 shadow-sm rounded-4 mb-4">
-            <div class="card-header bg-white border-bottom px-4 py-3">
-                <h5 class="fw-bold text-dark mb-0 fs-6">
-                    <i class="fa-solid fa-file-csv text-success me-2"></i>Or Import From CSV File / Paste CSV Rows
-                </h5>
-            </div>
+    <!-- Strictly CSV Upload Form -->
+    <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-header bg-white border-bottom px-4 py-3">
+            <h5 class="fw-bold text-dark mb-0 fs-6">
+                <i class="fa-solid fa-cloud-arrow-up text-success me-2"></i>Upload {{ ucfirst($activeType) }} CSV File
+            </h5>
+        </div>
+        <form action="{{ route('seller.bulk-import.store', $activeType) }}" method="POST" enctype="multipart/form-data">
+            @csrf
             <div class="card-body p-4">
-                <div class="row g-3">
-                    <div class="col-md-5">
-                        <label class="form-label small fw-bold text-dark">Upload CSV Spreadsheet (.csv)</label>
-                        <input type="file" name="csv_file" class="form-control form-control-sm" accept=".csv,text/csv">
-                        <div class="form-text small">Download the sample template above to see supported columns.</div>
-                    </div>
-                    <div class="col-md-7">
-                        <label class="form-label small fw-bold text-dark">Or Paste CSV Rows Directly</label>
-                        <textarea name="csv_text" rows="4" class="form-control form-control-sm font-monospace" placeholder="Paste header + CSV rows here (optional)..."></textarea>
-                    </div>
+                <div class="alert alert-warning border-warning-subtle small py-2 px-3 mb-3">
+                    <i class="fa-solid fa-circle-info me-1"></i>
+                    <strong>CSV Only:</strong> Only <code>.csv</code> files are accepted (max 5 MB). Excel (<code>.xlsx</code>, <code>.xls</code>), PDF, TXT, Word, or other file types will be rejected.
+                </div>
+
+                <label for="bulkCsvFileInput" class="form-label fw-bold text-dark small">
+                    Select {{ ucfirst($activeType) }} CSV File (<code>.csv</code>) <span class="text-danger">*</span>
+                </label>
+                <input type="file"
+                       name="csv_file"
+                       id="bulkCsvFileInput"
+                       class="form-control @error('csv_file') is-invalid @enderror"
+                       accept=".csv,text/csv"
+                       required
+                       onchange="validateCsvOnlyFile(this)">
+                @error('csv_file')
+                    <div class="invalid-feedback d-block fw-semibold">{{ $message }}</div>
+                @enderror
+                <div id="csvClientError" class="text-danger small fw-semibold mt-1 d-none">
+                    Invalid file selected. Only .csv files are accepted!
                 </div>
             </div>
             <div class="card-footer bg-light px-4 py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <span class="small text-muted">
                     <i class="fa-solid fa-clock text-warning me-1"></i>
-                    All bulk-added {{ $activeType }} start as <strong>Pending Approval</strong> and go live once Super Admin approves them.
+                    Uploaded {{ $activeType }} start as <strong>Pending Approval</strong> until approved by Super Admin.
                 </span>
                 <button type="submit" class="btn btn-primary px-4 fw-bold" style="background-color: #0066ff;">
-                    <i class="fa-solid fa-cloud-arrow-up me-1.5"></i> Submit Bulk {{ ucfirst($activeType) }}
+                    <i class="fa-solid fa-file-arrow-up me-1.5"></i> Upload CSV &amp; Submit
                 </button>
             </div>
-        </div>
-    </form>
+        </form>
+    </div>
 </div>
 
 <script>
-    let bulkRowIndex = 2;
-    const activeBulkType = @json($activeType);
-
-    function addBulkRow() {
-        const tbody = document.getElementById('bulkRowsBody');
-        if (!tbody) return;
-        const i = bulkRowIndex++;
-        const tr = document.createElement('tr');
-        tr.className = 'bulk-item-row';
-
-        if (activeBulkType === 'courses') {
-            tr.innerHTML = `
-                <td class="ps-3"><input type="text" name="items[${i}][title]" class="form-control form-control-sm" placeholder="Course title..."></td>
-                <td><input type="text" name="items[${i}][category]" class="form-control form-control-sm" value="General"></td>
-                <td><select name="items[${i}][level]" class="form-select form-select-sm"><option value="Beginner">Beginner</option><option value="Intermediate">Intermediate</option><option value="Advanced">Advanced</option><option value="All Levels">All Levels</option></select></td>
-                <td><input type="text" name="items[${i}][language]" class="form-control form-control-sm" value="English, Hindi"></td>
-                <td><input type="number" step="0.01" min="0" name="items[${i}][price]" class="form-control form-control-sm" placeholder="1999"></td>
-                <td><input type="number" step="0.01" min="0" name="items[${i}][discount_price]" class="form-control form-control-sm" placeholder="999"></td>
-                <td><input type="text" name="items[${i}][short_description]" class="form-control form-control-sm" placeholder="Course summary..."></td>
-                <td class="pe-3 text-end"><button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="removeBulkRow(this)"><i class="fa-solid fa-trash-can"></i></button></td>
-            `;
-        } else if (activeBulkType === 'services') {
-            tr.innerHTML = `
-                <td class="ps-3"><input type="text" name="items[${i}][title]" class="form-control form-control-sm" placeholder="Service title..."></td>
-                <td><input type="text" name="items[${i}][category]" class="form-control form-control-sm" value="Consulting"></td>
-                <td><input type="text" name="items[${i}][package_name]" class="form-control form-control-sm" value="Standard Package"></td>
-                <td><input type="number" min="1" name="items[${i}][delivery_days]" class="form-control form-control-sm" value="3"></td>
-                <td><input type="number" step="0.01" min="0" name="items[${i}][price]" class="form-control form-control-sm" placeholder="1499"></td>
-                <td><input type="text" name="items[${i}][tags]" class="form-control form-control-sm" placeholder="seo, coaching"></td>
-                <td><input type="text" name="items[${i}][short_description]" class="form-control form-control-sm" placeholder="Service summary..."></td>
-                <td class="pe-3 text-end"><button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="removeBulkRow(this)"><i class="fa-solid fa-trash-can"></i></button></td>
-            `;
-        } else {
-            tr.innerHTML = `
-                <td class="ps-3"><input type="text" name="items[${i}][title]" class="form-control form-control-sm" placeholder="Product title..."></td>
-                <td><input type="text" name="items[${i}][category]" class="form-control form-control-sm" value="Study Material"></td>
-                <td><select name="items[${i}][product_type]" class="form-select form-select-sm"><option value="Digital">Digital</option><option value="Physical">Physical</option></select></td>
-                <td><input type="number" step="0.01" min="0" name="items[${i}][price]" class="form-control form-control-sm" placeholder="299"></td>
-                <td><input type="number" step="0.01" min="0" name="items[${i}][mrp]" class="form-control form-control-sm" placeholder="599"></td>
-                <td><input type="number" min="0" name="items[${i}][stock_quantity]" class="form-control form-control-sm" value="50"></td>
-                <td><input type="text" name="items[${i}][sku]" class="form-control form-control-sm" placeholder="Auto SKU"></td>
-                <td><input type="text" name="items[${i}][description]" class="form-control form-control-sm" placeholder="Product details..."></td>
-                <td class="pe-3 text-end"><button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="removeBulkRow(this)"><i class="fa-solid fa-trash-can"></i></button></td>
-            `;
-        }
-
-        tbody.appendChild(tr);
-    }
-
-    function removeBulkRow(btn) {
-        const tbody = document.getElementById('bulkRowsBody');
-        if (!tbody) return;
-        const rows = tbody.querySelectorAll('.bulk-item-row');
-        if (rows.length <= 1) {
-            rows[0].querySelectorAll('input').forEach(el => {
-                if (el.type === 'number' && el.name.includes('delivery_days')) el.value = '3';
-                else if (el.type === 'number' && el.name.includes('stock_quantity')) el.value = '50';
-                else if (!el.name.includes('category') && !el.name.includes('language') && !el.name.includes('package_name')) el.value = '';
-            });
+    function validateCsvOnlyFile(input) {
+        const errBox = document.getElementById('csvClientError');
+        if (!input || !input.files || input.files.length === 0) {
+            errBox?.classList.add('d-none');
             return;
         }
-        btn.closest('tr')?.remove();
+        const fileName = (input.files[0].name || '').toLowerCase();
+        if (!fileName.endsWith('.csv')) {
+            errBox?.classList.remove('d-none');
+            input.value = '';
+        } else {
+            errBox?.classList.add('d-none');
+        }
     }
 </script>
 @endsection

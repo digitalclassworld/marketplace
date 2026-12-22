@@ -9,6 +9,7 @@ use App\Models\Seller;
 use App\Models\Service;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
 class BulkCatalogAndApprovalHistoryTest extends TestCase
@@ -31,11 +32,11 @@ class BulkCatalogAndApprovalHistoryTest extends TestCase
         return [$user, $seller];
     }
 
-    public function test_seller_can_bulk_add_courses_services_and_products_from_dashboard(): void
+    public function test_seller_bulk_add_accepts_only_csv_shows_sample_columns_and_rejects_other_files(): void
     {
         [$sellerUser, $seller] = $this->createActiveSeller();
 
-        // Dashboard shows Bulk Add entry point
+        // Dashboard shows Bulk Add entry points
         $this->actingAs($sellerUser, 'seller')
             ->get(route('seller.dashboard'))
             ->assertStatus(200)
@@ -44,6 +45,15 @@ class BulkCatalogAndApprovalHistoryTest extends TestCase
             ->assertSee('+ Bulk Services')
             ->assertSee('+ Bulk Products');
 
+        // Bulk import page shows Sample Column Titles, Sample CSV Preview & Download Sample button (CSV Only)
+        $pageRes = $this->actingAs($sellerUser, 'seller')->get(route('seller.bulk-import.index', ['type' => 'courses']));
+        $pageRes->assertStatus(200);
+        $pageRes->assertSee('Sample CSV Column Titles');
+        $pageRes->assertSee('Download Sample Courses CSV');
+        $pageRes->assertSee('title * (Required)');
+        $pageRes->assertSee('Python Automation Bootcamp');
+        $pageRes->assertSee('Only .csv files are accepted');
+
         // Template download works for courses, services, products
         foreach (['courses', 'services', 'products'] as $type) {
             $tpl = $this->actingAs($sellerUser, 'seller')->get(route('seller.bulk-import.template', $type));
@@ -51,63 +61,55 @@ class BulkCatalogAndApprovalHistoryTest extends TestCase
             $this->assertStringContainsString('text/csv', (string) $tpl->headers->get('content-type'));
         }
 
-        // Bulk add courses (multi-row + CSV text combined)
+        // Reject non-CSV files (.txt, .xlsx, .pdf)
+        foreach (['notes.txt', 'catalog.xlsx', 'catalog.pdf'] as $badName) {
+            $badFile = UploadedFile::fake()->createWithContent($badName, "title,category,price\nTest Course,IT,999");
+            $badRes = $this->actingAs($sellerUser, 'seller')->post(route('seller.bulk-import.store', 'courses'), [
+                'csv_file' => $badFile,
+            ]);
+            $badRes->assertSessionHasErrors('csv_file');
+        }
+        $this->assertSame(0, Course::where('seller_id', $seller->id)->count());
+
+        // Reject missing file / plain post without csv_file
+        $emptyRes = $this->actingAs($sellerUser, 'seller')->post(route('seller.bulk-import.store', 'courses'), []);
+        $emptyRes->assertSessionHasErrors('csv_file');
+
+        // Valid CSV upload for Courses
+        $courseCsv = UploadedFile::fake()->createWithContent(
+            'courses.csv',
+            "title,category,level,language,price,discount_price,short_description\n"
+            . "CSV Course One,Programming,Beginner,English,2999,1499,First CSV course\n"
+            . "CSV Course Two,Marketing,Intermediate,Hindi,1999,,Second CSV course"
+        );
         $courseRes = $this->actingAs($sellerUser, 'seller')->post(route('seller.bulk-import.store', 'courses'), [
-            'items' => [
-                [
-                    'title'             => 'Bulk Course One',
-                    'category'          => 'Programming',
-                    'level'             => 'Beginner',
-                    'language'          => 'English',
-                    'price'             => '2999',
-                    'discount_price'    => '1499',
-                    'short_description' => 'First bulk course',
-                ],
-                [
-                    'title'             => 'Bulk Course Two',
-                    'category'          => 'Marketing',
-                    'level'             => 'Intermediate',
-                    'language'          => 'Hindi',
-                    'price'             => '1999',
-                    'short_description' => 'Second bulk course',
-                ],
-            ],
-            'csv_text' => "title,category,level,language,price\nCSV Bulk Course Three,Design,Advanced,English,3999",
+            'csv_file' => $courseCsv,
         ]);
         $courseRes->assertRedirect(route('seller.courses.index'));
-        $this->assertSame(3, Course::where('seller_id', $seller->id)->where('status', 'pending')->count());
+        $this->assertSame(2, Course::where('seller_id', $seller->id)->where('status', 'pending')->count());
 
-        // Bulk add services
+        // Valid CSV upload for Services
+        $serviceCsv = UploadedFile::fake()->createWithContent(
+            'services.csv',
+            "title,category,package_name,delivery_days,price,tags,short_description\n"
+            . "Bulk SEO Consulting,Digital Marketing,Standard Package,4,2499,\"seo, audit\",SEO service\n"
+            . "Bulk UI Audit Service,Design,Pro Review,2,1999,\"ui, ux\",UX review"
+        );
         $serviceRes = $this->actingAs($sellerUser, 'seller')->post(route('seller.bulk-import.store', 'services'), [
-            'items' => [
-                [
-                    'title'             => 'Bulk SEO Consulting',
-                    'category'          => 'Digital Marketing',
-                    'package_name'      => 'Standard Package',
-                    'delivery_days'     => '4',
-                    'price'             => '2499',
-                    'tags'              => 'seo, audit',
-                    'short_description' => 'SEO service',
-                ],
-                [
-                    'title'             => 'Bulk UI Audit Service',
-                    'category'          => 'Design',
-                    'package_name'      => 'Pro Review',
-                    'delivery_days'     => '2',
-                    'price'             => '1999',
-                    'tags'              => 'ui, ux',
-                    'short_description' => 'UX review',
-                ],
-            ],
+            'csv_file' => $serviceCsv,
         ]);
         $serviceRes->assertRedirect(route('seller.services.index'));
         $this->assertSame(2, Service::where('seller_id', $seller->id)->where('status', 'pending')->count());
 
-        // Bulk add products via CSV text
+        // Valid CSV upload for Products
+        $productCsv = UploadedFile::fake()->createWithContent(
+            'products.csv',
+            "title,category,product_type,price,mrp,stock_quantity,sku,description\n"
+            . "Bulk Notes Pack A,Study Material,Digital,199,399,100,SKU-BULK-A,Full PDF notes\n"
+            . "Bulk Flashcards Kit B,Books,Physical,499,699,25,SKU-BULK-B,Printed flashcards"
+        );
         $productRes = $this->actingAs($sellerUser, 'seller')->post(route('seller.bulk-import.store', 'products'), [
-            'csv_text' => "title,category,product_type,price,mrp,stock_quantity,sku,description\n"
-                . "Bulk Notes Pack A,Study Material,Digital,199,399,100,SKU-BULK-A,Full PDF notes\n"
-                . "Bulk Flashcards Kit B,Books,Physical,499,699,25,SKU-BULK-B,Printed flashcards",
+            'csv_file' => $productCsv,
         ]);
         $productRes->assertRedirect(route('seller.products.index'));
         $this->assertSame(2, Product::where('seller_id', $seller->id)->where('status', 'pending')->count());
@@ -120,7 +122,7 @@ class BulkCatalogAndApprovalHistoryTest extends TestCase
         $this->assertStringContainsString(route('seller.products.index'), $sidebar);
     }
 
-    public function test_super_admin_approval_and_rejection_history_records_and_filters_events(): void
+    public function test_super_admin_approval_and_rejection_history_visible_everywhere_and_filters(): void
     {
         $admin = User::factory()->create(['role' => 'superadmin', 'name' => 'Root Reviewer']);
         [, $seller] = $this->createActiveSeller();
@@ -168,18 +170,14 @@ class BulkCatalogAndApprovalHistoryTest extends TestCase
             'status'        => 'pending',
         ]);
 
-        // 1. Single approve course
         $this->actingAs($admin)->post(route('admin.catalog.courses.approve', $cApprove->id), ['source' => 'modern'])->assertRedirect();
-        // 2. Single reject course with custom reason
         $this->actingAs($admin)->post(route('admin.catalog.courses.reject', $cReject->id), [
             'source' => 'modern',
             'reason' => 'Missing syllabus videos for module 3.',
         ])->assertRedirect();
-        // 3. Reject pending seller with custom reason
         $this->actingAs($admin)->post(route('admin.sellers.reject', $pendingSeller->id), [
             'reason' => 'Invalid KYC document uploaded.',
         ])->assertRedirect();
-        // 4. Bulk approve pending service
         $this->actingAs($admin)->post(route('admin.approvals.bulk-approve'), [
             'entity' => 'services',
             'ids'    => [$sBulkApprove->id],
@@ -188,7 +186,16 @@ class BulkCatalogAndApprovalHistoryTest extends TestCase
 
         $this->assertGreaterThanOrEqual(4, ApprovalHistory::count());
 
-        // History page shows all events with Seller ID, Decision, Reason & Reviewer
+        // Visible directly on Admin Dashboard (top bar, header button, sidebar, AND Pending Approvals Central History tab)
+        $dashRes = $this->actingAs($admin)->get(route('admin.dashboard'));
+        $dashRes->assertStatus(200);
+        $dashRes->assertSee('Approval &amp; Reject History', false);
+        $dashRes->assertSee('History (Approved / Rejected)');
+        $dashRes->assertSee('Approved Course History Item');
+        $dashRes->assertSee('Rejected Course History Item');
+        $dashRes->assertSee('Missing syllabus videos for module 3.');
+
+        // Dedicated history page shows all events with Seller ID, Decision, Reason & Reviewer
         $allHistory = $this->actingAs($admin)->get(route('admin.approvals.history'));
         $allHistory->assertStatus(200);
         $allHistory->assertSee('Approved Course History Item');
