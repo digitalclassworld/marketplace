@@ -19,7 +19,7 @@ class SeoMetaResolver
             'meta_description'    => Str::limit(strip_tags((string) $seo->meta_description), 160),
             'default_keywords'    => (string) $seo->default_keywords,
             'social_image_url'    => $seo->social_image_url ?: asset('images/digital-class-banner.jpg'),
-            'favicon_url'         => $seo->favicon_url ?: asset('images/favicon.png'),
+            'favicon_url'         => (!empty($seo->favicon_url) && !str_contains((string) $seo->favicon_url, 'unsplash')) ? $seo->favicon_url : asset('images/favicon.png'),
             'meta_robots'         => $seo->meta_robots ?: 'Index, Follow',
             'canonical_mode'      => $seo->canonical_mode ?: 'Auto Generated',
             'enable_open_graph'   => (bool) $seo->enable_open_graph,

@@ -86,7 +86,7 @@ class SeoSetting extends Model
             'meta_description'              => 'Digital Class is an online marketplace for courses, services, products and business listings. Discover, learn, buy and grow with trusted educators and businesses across India.',
             'default_keywords'              => 'online courses, professional services, educational products, business listings, skill development, digital marketplace',
             'social_image_url'              => 'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=1200&q=80',
-            'favicon_url'                   => 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=64&q=80',
+            'favicon_url'                   => '/images/favicon.png',
             'meta_robots'                   => 'Index, Follow',
             'canonical_mode'                => 'Auto Generated',
             'enable_open_graph'             => true,
@@ -170,6 +170,10 @@ class SeoSetting extends Model
                 if ($current === null || $current === '') {
                     $record->setAttribute($key, $value);
                 }
+            }
+
+            if (str_contains((string) $record->getAttribute('favicon_url'), 'unsplash.com')) {
+                $record->setAttribute('favicon_url', $defaults['favicon_url']);
             }
 
             return $record;

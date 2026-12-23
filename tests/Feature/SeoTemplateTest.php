@@ -330,4 +330,29 @@ class SeoTemplateTest extends TestCase
         $exportResp->assertOk();
         $this->assertStringContainsString('text/csv', (string) $exportResp->headers->get('content-type'));
     }
+
+    public function test_original_favicon_restored_across_all_layouts_and_unsplash_favicon_removed(): void
+    {
+        $admin = $this->createSuperAdmin();
+
+        // Even if seo_settings has legacy Unsplash URL saved, public, admin, and seo studio restore original favicon
+        SeoSetting::create(array_merge(SeoSetting::defaultAttributes(), [
+            'favicon_url' => 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=64&q=80',
+        ]));
+        SeoSetting::clearCache();
+
+        foreach (['/', '/courses', '/businesses', '/services', '/products'] as $url) {
+            $res = $this->get($url);
+            $res->assertOk();
+            $res->assertSee('images/favicon.png', false);
+            $res->assertSee('favicon.ico', false);
+            $res->assertSee('apple-touch-icon.png', false);
+            $res->assertDontSee('photo-1618005182384-a83a8bd57fbe', false);
+        }
+
+        $adminSeo = $this->actingAs($admin)->get('/admin/seo');
+        $adminSeo->assertOk();
+        $adminSeo->assertSee('images/favicon.png', false);
+        $adminSeo->assertDontSee('photo-1618005182384-a83a8bd57fbe', false);
+    }
 }

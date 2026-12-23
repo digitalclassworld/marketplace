@@ -180,9 +180,13 @@ class AdminSeoController extends Controller
             ? PersistentUpload::storePublic($request->file('social_image_file'), 'uploads/seo_assets')
             : ($request->filled('social_image_url') ? $validated['social_image_url'] : ($seo->social_image_url ?: $defaults['social_image_url']));
 
+        $existingFavicon = ($seo->favicon_url && !str_contains((string) $seo->favicon_url, 'unsplash'))
+            ? $seo->favicon_url
+            : $defaults['favicon_url'];
+
         $faviconImg = $request->hasFile('favicon_file')
             ? PersistentUpload::storePublic($request->file('favicon_file'), 'uploads/seo_assets')
-            : ($request->filled('favicon_url') ? $validated['favicon_url'] : ($seo->favicon_url ?: $defaults['favicon_url']));
+            : ($request->filled('favicon_url') ? $validated['favicon_url'] : $existingFavicon);
 
         $payload = [
             'site_title'                    => $request->filled('site_title') ? $validated['site_title'] : ($seo->site_title ?: $defaults['site_title']),

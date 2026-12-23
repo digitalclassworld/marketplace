@@ -82,8 +82,8 @@
     @stack('schema')
 
     <!-- Favicon -->
-    <link rel="icon" type="image/png" href="{{ $globalSeo['favicon_url'] }}">
-    <link rel="shortcut icon" href="{{ $globalSeo['favicon_url'] ?: asset('favicon.ico') }}">
+    <link rel="icon" type="image/png" href="{{ asset('images/favicon.png') }}">
+    <link rel="shortcut icon" href="{{ asset('favicon.ico') }}">
     <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
 
     <!-- Google Fonts: Plus Jakarta Sans, Outfit & JetBrains Mono (Super Premium Typography) -->

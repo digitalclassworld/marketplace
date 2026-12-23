@@ -291,13 +291,13 @@
                             <label class="form-label small fw-semibold text-dark mb-1">Default Favicon</label>
                             <div class="p-2 rounded-3 border bg-light bg-opacity-50">
                                 <div class="d-flex align-items-center gap-2 mb-1">
-                                    <div class="rounded-2 bg-dark text-warning fw-bold d-flex align-items-center justify-content-center shadow-xs flex-shrink-0 overflow-hidden" style="width: 34px; height: 34px; font-size: 0.78rem;">
-                                        @if(!empty($seo->favicon_url) && !str_contains($seo->favicon_url, 'unsplash'))
-                                            <img src="{{ $seo->favicon_url }}" id="faviconThumb" class="w-100 h-100 object-fit-cover" alt="Favicon">
-                                        @else
-                                            <span id="faviconFallbackBadge">DC</span>
-                                            <img src="" id="faviconThumb" class="w-100 h-100 object-fit-cover d-none" alt="Favicon">
-                                        @endif
+                                    <div class="rounded-2 bg-light border d-flex align-items-center justify-content-center shadow-xs flex-shrink-0 overflow-hidden" style="width: 34px; height: 34px; font-size: 0.78rem;">
+                                        @php
+                                            $previewFavicon = (!empty($seo->favicon_url) && !str_contains((string) $seo->favicon_url, 'unsplash'))
+                                                ? $seo->favicon_url
+                                                : asset('images/favicon.png');
+                                        @endphp
+                                        <img src="{{ $previewFavicon }}" id="faviconThumb" class="w-100 h-100 object-fit-contain" alt="Favicon">
                                     </div>
                                     <label class="btn btn-xs btn-outline-secondary bg-white text-dark fw-semibold py-1 px-2 rounded-2 mb-0" style="cursor: pointer; font-size: 0.68rem;">
                                         <i class="fa-solid fa-upload me-1"></i> Change Favicon
