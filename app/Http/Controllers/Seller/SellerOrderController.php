@@ -61,11 +61,19 @@ class SellerOrderController extends Controller
         }
 
         $filteredOrders = $filteredOrders->values();
-        $perPage = 10;
+        $perPage = (int) $request->query('per_page', 10);
+        if (!in_array($perPage, [10, 25, 50], true)) {
+            $perPage = 10;
+        }
         $page = max(1, (int) $request->query('page', 1));
+        $totalFiltered = $filteredOrders->count();
+        $lastPage = max(1, (int) ceil($totalFiltered / $perPage));
+        if ($page > $lastPage) {
+            $page = $lastPage;
+        }
         $orders = new LengthAwarePaginator(
             $filteredOrders->forPage($page, $perPage)->values(),
-            $filteredOrders->count(),
+            $totalFiltered,
             $perPage,
             $page,
             ['path' => $request->url(), 'query' => $request->query()]
@@ -75,7 +83,7 @@ class SellerOrderController extends Controller
         $dbCount = $allOrdersForKpi->count();
         $realRevenue = $allOrdersForKpi->where('status', '!=', 'cancelled')->sum('amount');
         $pendingCollection = $allOrdersForKpi->whereIn('status', ['in_progress', 'processing'])->values();
-        $completedCollection = $allOrdersForKpi->whereIn('status', ['completed', 'delivered'])->values();
+        $completedCollection = $allOrdersForKpi->whereIn('status', ['completed', 'delivered', 'confirmed'])->values();
         $revenueCollection = $allOrdersForKpi->where('status', '!=', 'cancelled')->values();
 
         $realPending = $pendingCollection->count();
@@ -98,7 +106,86 @@ class SellerOrderController extends Controller
             'tab_business'     => $allOrdersForKpi->where('order_type', 'Business')->count(),
         ];
 
-        $mapOrderPopup = static function ($o): array {
+        // Batch-resolve seller course links once to wire "View Course" without N+1 queries
+        $courseUrlMap = [];
+        if ($seller) {
+            foreach (SellerLegacyDataService::getUnifiedCourses($seller) as $uc) {
+                $normTitle = mb_strtolower(trim((string) ($uc->title ?? '')));
+                if ($normTitle !== '' && !empty($uc->public_url)) {
+                    $courseUrlMap[$normTitle] = $uc->public_url;
+                }
+            }
+        }
+
+        $buildOrderPayload = static function ($o) use ($courseUrlMap): array {
+            $typeLower = strtolower(trim((string) ($o->order_type ?? 'course')));
+            $titleNorm = mb_strtolower(trim((string) ($o->item_title ?? '')));
+
+            $itemUrl = match ($typeLower) {
+                'course'   => $courseUrlMap[$titleNorm] ?? route('seller.courses.index', ['search' => $o->item_title]),
+                'service'  => route('seller.services.index', ['search' => $o->item_title]),
+                'product'  => route('seller.products.index', ['search' => $o->item_title]),
+                'business' => route('seller.listings.index', ['search' => $o->item_title]),
+                default    => route('seller.courses.index', ['search' => $o->item_title]),
+            };
+
+            $chatUrl = route('seller.customers.open-chat', [
+                'name'    => $o->customer_name ?: 'Customer',
+                'email'   => $o->customer_email,
+                'phone'   => $o->customer_phone,
+                'city'    => $o->customer_city,
+                'subject' => $o->item_title ?: ($o->order_number ?: 'Order Inquiry'),
+            ]);
+
+            $profileUrl = route('seller.customers.index', [
+                'search' => $o->customer_email ?: ($o->customer_name ?: ''),
+            ]);
+
+            $placedFormatted = $o->placed_at
+                ? $o->placed_at->format('M d, Y \a\t h:i A')
+                : ($o->created_at ? $o->created_at->format('M d, Y \a\t h:i A') : now()->format('M d, Y \a\t h:i A'));
+
+            $defaultTimeline = [
+                ['title' => 'Order Placed', 'time' => $placedFormatted, 'desc' => 'Customer placed checkout order.'],
+                ['title' => 'Payment Completed', 'time' => $placedFormatted, 'desc' => 'Payment status: ' . ucfirst(str_replace('_', ' ', (string) $o->status))],
+                ['title' => ucfirst(str_replace('_', ' ', (string) $o->status)), 'time' => $placedFormatted, 'desc' => 'Item: ' . ($o->item_title ?: '-')],
+            ];
+
+            $timeline = is_array($o->timeline) && count($o->timeline) > 0 ? $o->timeline : $defaultTimeline;
+
+            return [
+                'id'               => $o->id,
+                'order_number'     => (string) ($o->order_number ?: '#DC' . $o->id),
+                'customer_name'    => (string) ($o->customer_name ?: 'Customer'),
+                'customer_city'    => (string) ($o->customer_city ?: 'Ahmedabad, Gujarat'),
+                'customer_email'   => (string) ($o->customer_email ?: '-'),
+                'customer_phone'   => (string) ($o->customer_phone ?: '-'),
+                'customer_avatar'  => (string) ($o->customer_avatar ?: ''),
+                'order_type'       => (string) ($o->order_type ?: 'Course'),
+                'item_title'       => (string) ($o->item_title ?: 'Order Item'),
+                'item_subtext'     => (string) ($o->item_subtext ?: '1 Access'),
+                'item_thumbnail'   => (string) ($o->item_thumbnail ?: ''),
+                'amount'           => (float) ($o->amount ?? 0),
+                'subtotal'         => (float) ($o->subtotal ?? $o->amount ?? 0),
+                'discount'         => (float) ($o->discount ?? 0),
+                'status'           => (string) ($o->status ?: 'completed'),
+                'placed_formatted' => $placedFormatted,
+                'placed_date'      => $o->placed_at ? $o->placed_at->format('M d, Y') : now()->format('M d, Y'),
+                'placed_time'      => $o->placed_at ? $o->placed_at->format('h:i A') : now()->format('h:i A'),
+                'item_url'         => $itemUrl,
+                'chat_url'         => $chatUrl,
+                'profile_url'      => $profileUrl,
+                'timeline'         => $timeline,
+            ];
+        };
+
+        $ordersPayload = [];
+        foreach ($allOrdersForKpi as $o) {
+            $ordersPayload[(string) $o->id] = $buildOrderPayload($o);
+        }
+
+        $mapOrderPopup = static function ($o) use ($ordersPayload): array {
+            $payload = $ordersPayload[(string) $o->id] ?? [];
             return [
                 'id'            => $o->id,
                 'order_number'  => $o->order_number,
@@ -110,7 +197,7 @@ class SellerOrderController extends Controller
                 'net_amount'    => round(((float) $o->amount) * 0.85, 2),
                 'status'        => $o->status,
                 'placed_date'   => $o->placed_at ? $o->placed_at->format('d M Y, h:i A') : '',
-                'raw'           => $o->toArray(),
+                'raw'           => $payload,
             ];
         };
 
@@ -121,17 +208,21 @@ class SellerOrderController extends Controller
             'completed' => $completedCollection->map($mapOrderPopup)->values()->all(),
         ];
 
-        // Active selected order for drawer preview (defaults to first order in list)
+        // Active selected order for drawer preview (defaults to first order in current filtered list)
         $selectedOrder = $orders->first();
+        $selectedOrderPayload = $selectedOrder ? ($ordersPayload[(string) $selectedOrder->id] ?? $buildOrderPayload($selectedOrder)) : null;
 
         return view('seller.orders.index', [
-            'orders'        => $orders,
-            'stats'         => $stats,
-            'kpiPopupsData' => $kpiPopupsData,
-            'currentTab'    => $currentTab,
-            'selectedOrder' => $selectedOrder,
-            'seller'        => $seller,
-            'user'          => $user,
+            'orders'               => $orders,
+            'ordersPayload'        => $ordersPayload,
+            'selectedOrderPayload' => $selectedOrderPayload,
+            'stats'                => $stats,
+            'kpiPopupsData'        => $kpiPopupsData,
+            'currentTab'           => $currentTab,
+            'perPage'              => $perPage,
+            'selectedOrder'        => $selectedOrder,
+            'seller'               => $seller,
+            'user'                 => $user,
         ]);
     }
 
@@ -140,6 +231,15 @@ class SellerOrderController extends Controller
      */
     public function show(int $id)
     {
+        $seller = SellerLegacyDataService::resolveSellerForUser(Auth::user());
+        if ($seller) {
+            $order = SellerLegacyDataService::getUnifiedOrders($seller)->firstWhere('id', $id);
+            if (!$order) {
+                abort(404);
+            }
+            return response()->json($order);
+        }
+
         $order = Order::findOrFail($id);
         return response()->json($order);
     }

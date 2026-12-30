@@ -69,6 +69,10 @@
         background-color: #dcfce7;
         color: #16a34a;
     }
+    .badge-status-confirmed {
+        background-color: #dbeafe;
+        color: #1d4ed8;
+    }
     .badge-status-in_progress {
         background-color: #fef3c7;
         color: #d97706;
@@ -366,11 +370,17 @@
                             </select>
                         </div>
 
-                        <div class="col-md-4 col-12 text-md-end">
-                            <div class="btn btn-sm btn-white bg-white border text-secondary px-3 py-1 rounded-2 fw-medium d-inline-flex align-items-center gap-2" style="font-size: 0.775rem;">
-                                <i class="fa-regular fa-calendar text-muted"></i>
-                                <span>Oct 1, 2026 - Oct 31, 2026</span>
-                            </div>
+                        <div class="col-md-4 col-12 text-md-end d-flex justify-content-md-end align-items-center gap-2">
+                            <input type="hidden" name="per_page" value="{{ $perPage }}">
+                            @if(request()->filled('search') || (request('type', 'all') !== 'all') || (request('status', 'all') !== 'all'))
+                                <a href="{{ route('seller.orders.index', ['tab' => $currentTab]) }}" class="btn btn-sm btn-outline-secondary rounded-2 px-2.5" style="font-size: 0.775rem;">
+                                    Reset Filters
+                                </a>
+                            @endif
+                            <span class="btn btn-sm btn-white bg-white border text-secondary px-3 py-1 rounded-2 fw-medium d-inline-flex align-items-center gap-2" style="font-size: 0.775rem; cursor: default;">
+                                <i class="fa-regular fa-rectangle-list text-primary"></i>
+                                <span>{{ $orders->total() }} {{ Str::plural('Order', $orders->total()) }} Found</span>
+                            </span>
                         </div>
                     </div>
                 </form>
@@ -432,7 +442,10 @@
                                         default    => 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=100&auto=format&fit=crop&q=80',
                                     };
                                 @endphp
-                                <tr id="order-row-{{ $order->id }}" class="{{ $loop->first ? 'selected-row' : '' }}" style="cursor: pointer;" onclick="selectOrder({{ json_encode($order) }}, this)">
+                                @php
+                                    $rowPayload = $ordersPayload[(string) $order->id] ?? null;
+                                @endphp
+                                <tr id="order-row-{{ $order->id }}" class="{{ $loop->first ? 'selected-row' : '' }}" style="cursor: pointer;" onclick="selectOrderById({{ (int) $order->id }}, this)">
                                     <td onclick="event.stopPropagation();">
                                         <input type="checkbox" class="form-check-input">
                                     </td>
@@ -498,12 +511,42 @@
                                     </td>
                                     <td class="text-end" onclick="event.stopPropagation();">
                                         <div class="d-flex align-items-center justify-content-end gap-1">
-                                            <button type="button" class="btn btn-outline-secondary btn-sm py-1 px-2 fw-semibold" style="font-size: 0.75rem; border-radius: 6px;" onclick="selectOrder({{ json_encode($order) }}, document.getElementById('order-row-{{ $order->id }}'))">
-                                                View
+                                            <button type="button" class="btn btn-outline-primary btn-sm py-1 px-2.5 fw-semibold" style="font-size: 0.75rem; border-radius: 6px;" onclick="openOrderDetailModal({{ (int) $order->id }}, document.getElementById('order-row-{{ $order->id }}'))">
+                                                <i class="fa-regular fa-eye me-1"></i>View
                                             </button>
-                                            <button type="button" class="btn btn-link text-secondary p-1" style="font-size: 0.85rem;">
-                                                <i class="fa-solid fa-ellipsis-vertical"></i>
-                                            </button>
+                                            <div class="dropdown">
+                                                <button type="button" class="btn btn-link text-secondary p-1" data-bs-toggle="dropdown" aria-expanded="false" style="font-size: 0.85rem;">
+                                                    <i class="fa-solid fa-ellipsis-vertical"></i>
+                                                </button>
+                                                <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0" style="font-size: 0.8rem;">
+                                                    <li>
+                                                        <button type="button" class="dropdown-item" onclick="openOrderDetailModal({{ (int) $order->id }}, document.getElementById('order-row-{{ $order->id }}'))">
+                                                            <i class="fa-regular fa-eye me-2 text-primary"></i> Inspect Order
+                                                        </button>
+                                                    </li>
+                                                    @if(!empty($rowPayload['item_url']))
+                                                        <li>
+                                                            <a href="{{ $rowPayload['item_url'] }}" class="dropdown-item">
+                                                                <i class="fa-solid fa-arrow-up-right-from-square me-2 text-info"></i> View {{ $order->order_type }}
+                                                            </a>
+                                                        </li>
+                                                    @endif
+                                                    @if(!empty($rowPayload['profile_url']))
+                                                        <li>
+                                                            <a href="{{ $rowPayload['profile_url'] }}" class="dropdown-item">
+                                                                <i class="fa-regular fa-id-card me-2 text-secondary"></i> View Buyer Profile
+                                                            </a>
+                                                        </li>
+                                                    @endif
+                                                    @if(!empty($rowPayload['chat_url']))
+                                                        <li>
+                                                            <a href="{{ $rowPayload['chat_url'] }}" class="dropdown-item">
+                                                                <i class="fa-solid fa-comments me-2 text-success"></i> Contact Buyer
+                                                            </a>
+                                                        </li>
+                                                    @endif
+                                                </ul>
+                                            </div>
                                         </div>
                                     </td>
                                 </tr>
@@ -522,31 +565,68 @@
                     </table>
                 </div>
 
-                <!-- Footer Pagination Matching Design Mockup -->
+                <!-- Dynamic Pagination Footer -->
+                @php
+                    $firstItemNum = $orders->firstItem() ?? 0;
+                    $lastItemNum = $orders->lastItem() ?? 0;
+                    $totalOrdersCount = $orders->total();
+                    $currentPageNum = $orders->currentPage();
+                    $lastPageNum = max(1, $orders->lastPage());
+                @endphp
                 <div class="p-3 border-top d-flex flex-column flex-md-row justify-content-between align-items-center gap-3">
                     <small class="text-muted" style="font-size: 0.8rem;">
-                        Showing 1 to 10 of {{ $stats['total_orders'] }} orders
+                        @if($totalOrdersCount > 0)
+                            Showing {{ $firstItemNum }} to {{ $lastItemNum }} of {{ $totalOrdersCount }} {{ Str::plural('order', $totalOrdersCount) }}
+                        @else
+                            Showing 0 orders
+                        @endif
                     </small>
 
-                    <nav aria-label="Page navigation">
-                        <ul class="pagination pagination-sm mb-0">
-                            <li class="page-item disabled"><a class="page-link" href="#"><i class="fa-solid fa-chevron-left" style="font-size: 0.65rem;"></i></a></li>
-                            <li class="page-item active"><a class="page-link" href="#" style="background-color: #0066ff; border-color: #0066ff;">1</a></li>
-                            <li class="page-item"><a class="page-link" href="#">2</a></li>
-                            <li class="page-item"><a class="page-link" href="#">3</a></li>
-                            <li class="page-item"><a class="page-link" href="#">4</a></li>
-                            <li class="page-item"><a class="page-link" href="#">5</a></li>
-                            <li class="page-item disabled"><span class="page-link">...</span></li>
-                            <li class="page-item"><a class="page-link" href="#">25</a></li>
-                            <li class="page-item"><a class="page-link" href="#"><i class="fa-solid fa-chevron-right" style="font-size: 0.65rem;"></i></a></li>
-                        </ul>
-                    </nav>
+                    @if($lastPageNum > 1)
+                        <nav aria-label="Orders page navigation">
+                            <ul class="pagination pagination-sm mb-0">
+                                <li class="page-item {{ $orders->onFirstPage() ? 'disabled' : '' }}">
+                                    <a class="page-link" href="{{ $orders->previousPageUrl() ?: '#' }}" aria-label="Previous"><i class="fa-solid fa-chevron-left" style="font-size: 0.65rem;"></i></a>
+                                </li>
+                                @php
+                                    $startPage = max(1, $currentPageNum - 2);
+                                    $endPage = min($lastPageNum, $currentPageNum + 2);
+                                @endphp
+                                @if($startPage > 1)
+                                    <li class="page-item"><a class="page-link" href="{{ $orders->url(1) }}">1</a></li>
+                                    @if($startPage > 2)
+                                        <li class="page-item disabled"><span class="page-link">...</span></li>
+                                    @endif
+                                @endif
+                                @for($p = $startPage; $p <= $endPage; $p++)
+                                    <li class="page-item {{ $p === $currentPageNum ? 'active' : '' }}">
+                                        <a class="page-link" href="{{ $orders->url($p) }}" @if($p === $currentPageNum) style="background-color: #0066ff; border-color: #0066ff;" @endif>{{ $p }}</a>
+                                    </li>
+                                @endfor
+                                @if($endPage < $lastPageNum)
+                                    @if($endPage < $lastPageNum - 1)
+                                        <li class="page-item disabled"><span class="page-link">...</span></li>
+                                    @endif
+                                    <li class="page-item"><a class="page-link" href="{{ $orders->url($lastPageNum) }}">{{ $lastPageNum }}</a></li>
+                                @endif
+                                <li class="page-item {{ !$orders->hasMorePages() ? 'disabled' : '' }}">
+                                    <a class="page-link" href="{{ $orders->nextPageUrl() ?: '#' }}" aria-label="Next"><i class="fa-solid fa-chevron-right" style="font-size: 0.65rem;"></i></a>
+                                </li>
+                            </ul>
+                        </nav>
+                    @else
+                        <nav aria-label="Orders page navigation">
+                            <ul class="pagination pagination-sm mb-0">
+                                <li class="page-item active"><span class="page-link" style="background-color: #0066ff; border-color: #0066ff;">1</span></li>
+                            </ul>
+                        </nav>
+                    @endif
 
                     <div class="d-flex align-items-center gap-2">
-                        <select class="form-select form-select-sm" style="width: 110px; font-size: 0.775rem;">
-                            <option value="10" selected>10 per page</option>
-                            <option value="25">25 per page</option>
-                            <option value="50">50 per page</option>
+                        <select class="form-select form-select-sm" style="width: 115px; font-size: 0.775rem;" onchange="changeOrdersPerPage(this.value)">
+                            <option value="10" {{ (int) ($perPage ?? 10) === 10 ? 'selected' : '' }}>10 per page</option>
+                            <option value="25" {{ (int) ($perPage ?? 10) === 25 ? 'selected' : '' }}>25 per page</option>
+                            <option value="50" {{ (int) ($perPage ?? 10) === 50 ? 'selected' : '' }}>50 per page</option>
                         </select>
                     </div>
                 </div>
@@ -600,12 +680,12 @@
                         </div>
 
                         <div class="d-flex gap-2">
-                            <button type="button" class="btn btn-outline-secondary btn-sm flex-fill fw-semibold py-1" id="drawerBtnView" style="font-size: 0.775rem;">
+                            <a href="{{ $selectedOrderPayload['item_url'] ?? route('seller.courses.index') }}" class="btn btn-outline-secondary btn-sm flex-fill fw-semibold py-1" id="drawerBtnView" style="font-size: 0.775rem;">
                                 View {{ $selectedOrder->order_type }}
-                            </button>
-                            <button type="button" class="btn btn-primary btn-sm flex-fill fw-semibold py-1" style="background-color: #0066ff; font-size: 0.775rem;">
+                            </a>
+                            <a href="{{ $selectedOrderPayload['chat_url'] ?? route('seller.messages.index') }}" class="btn btn-primary btn-sm flex-fill fw-semibold py-1" id="drawerContactBtn" style="background-color: #0066ff; font-size: 0.775rem;">
                                 Contact Buyer
-                            </button>
+                            </a>
                         </div>
                     </div>
 
@@ -626,9 +706,9 @@
                                     </small>
                                 </div>
                             </div>
-                            <button type="button" class="btn btn-outline-secondary btn-sm py-1 px-2 fw-semibold rounded-pill" style="font-size: 0.725rem;">
+                            <a href="{{ $selectedOrderPayload['profile_url'] ?? route('seller.customers.index') }}" id="drawerProfileBtn" class="btn btn-outline-secondary btn-sm py-1 px-2 fw-semibold rounded-pill" style="font-size: 0.725rem;">
                                 View Profile
-                            </button>
+                            </a>
                         </div>
 
                         <div class="d-flex flex-column gap-1 small ps-1" style="font-size: 0.775rem;">
@@ -654,15 +734,15 @@
                         </div>
                         <div class="d-flex justify-content-between py-1 small" style="font-size: 0.8rem;">
                             <span class="text-muted">Order Type:</span>
-                            <span class="badge badge-type-course" id="drawerSummaryType">{{ $selectedOrder->order_type }}</span>
+                            <span class="badge badge-type-{{ strtolower($selectedOrder->order_type) }}" id="drawerSummaryType">{{ $selectedOrder->order_type }}</span>
                         </div>
                         <div class="d-flex justify-content-between py-1 small" style="font-size: 0.8rem;">
                             <span class="text-muted">Subtotal:</span>
-                            <span class="fw-semibold text-dark font-mono-code" id="drawerSummarySubtotal">₹{{ number_format($selectedOrder->amount) }}</span>
+                            <span class="fw-semibold text-dark font-mono-code" id="drawerSummarySubtotal">₹{{ number_format($selectedOrder->subtotal ?? $selectedOrder->amount) }}</span>
                         </div>
                         <div class="d-flex justify-content-between py-1 small" style="font-size: 0.8rem;">
                             <span class="text-muted">Discount:</span>
-                            <span class="text-success font-mono-code">- ₹0</span>
+                            <span class="text-success font-mono-code" id="drawerSummaryDiscount">- ₹{{ number_format($selectedOrder->discount ?? 0) }}</span>
                         </div>
                         <div class="d-flex justify-content-between pt-2 border-top mt-1" style="font-size: 0.95rem;">
                             <span class="fw-bold text-dark">Total Amount:</span>
@@ -677,39 +757,25 @@
                         </span>
 
                         <div class="dc-timeline" id="drawerTimeline">
-                            <div class="dc-timeline-step">
-                                <div class="dc-timeline-dot"><i class="fa-solid fa-check"></i></div>
-                                <h6 class="fw-bold text-dark mb-0" style="font-size: 0.825rem;">Order Placed</h6>
-                                <small class="text-muted" style="font-size: 0.7rem;">Oct 30, 2026, 10:24 AM</small>
-                            </div>
-
-                            <div class="dc-timeline-step">
-                                <div class="dc-timeline-dot"><i class="fa-solid fa-check"></i></div>
-                                <h6 class="fw-bold text-dark mb-0" style="font-size: 0.825rem;">Payment Completed</h6>
-                                <small class="text-muted" style="font-size: 0.7rem;">Oct 30, 2026, 10:25 AM</small>
-                            </div>
-
-                            <div class="dc-timeline-step">
-                                <div class="dc-timeline-dot"><i class="fa-solid fa-check"></i></div>
-                                <h6 class="fw-bold text-dark mb-0" style="font-size: 0.825rem;">Access Granted</h6>
-                                <small class="text-muted d-block" style="font-size: 0.7rem;">Oct 30, 2026, 10:26 AM</small>
-                                <span class="text-secondary" style="font-size: 0.7rem;">Course access has been provided to the buyer.</span>
-                            </div>
-
-                            <div class="dc-timeline-step">
-                                <div class="dc-timeline-dot"><i class="fa-solid fa-check"></i></div>
-                                <h6 class="fw-bold text-dark mb-0" style="font-size: 0.825rem;">Order Completed</h6>
-                                <small class="text-muted" style="font-size: 0.7rem;">Oct 30, 2026, 10:26 AM</small>
-                            </div>
+                            @foreach(($selectedOrderPayload['timeline'] ?? []) as $step)
+                                <div class="dc-timeline-step">
+                                    <div class="dc-timeline-dot"><i class="fa-solid fa-check"></i></div>
+                                    <h6 class="fw-bold text-dark mb-0" style="font-size: 0.825rem;">{{ $step['title'] ?? 'Order Update' }}</h6>
+                                    <small class="text-muted d-block" style="font-size: 0.7rem;">{{ $step['time'] ?? '' }}</small>
+                                    @if(!empty($step['desc']))
+                                        <span class="text-secondary" style="font-size: 0.7rem;">{{ $step['desc'] }}</span>
+                                    @endif
+                                </div>
+                            @endforeach
                         </div>
                     </div>
 
                     <!-- Actions Footer -->
                     <div class="d-flex gap-2 pt-2 border-top">
-                        <button type="button" class="btn btn-outline-secondary btn-sm flex-fill fw-semibold py-2">
+                        <a href="{{ $selectedOrderPayload['chat_url'] ?? route('seller.messages.index') }}" id="drawerSendMsgBtn" class="btn btn-outline-secondary btn-sm flex-fill fw-semibold py-2">
                             <i class="fa-regular fa-envelope me-1"></i> Send Message
-                        </button>
-                        <button type="button" class="btn btn-outline-secondary btn-sm flex-fill fw-semibold py-2">
+                        </a>
+                        <button type="button" id="drawerInvoiceBtn" class="btn btn-outline-secondary btn-sm flex-fill fw-semibold py-2" onclick="openActiveOrderInvoice()">
                             <i class="fa-regular fa-file-lines me-1"></i> View Invoice
                         </button>
                     </div>
@@ -806,6 +872,33 @@
 </div>
 @endsection
 
+<!-- Full Order View Popup Modal -->
+<div class="modal fade" id="orderDetailPopupModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header border-bottom">
+                <div>
+                    <div class="d-flex align-items-center gap-2">
+                        <h5 class="modal-title fw-bold mb-0 font-mono-code" id="odModalNumber">Order Details</h5>
+                        <span class="badge badge-status" id="odModalStatus"></span>
+                    </div>
+                    <small class="text-muted" id="odModalDate"></small>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="odModalBody"></div>
+            <div class="modal-footer bg-light justify-content-between">
+                <div class="d-flex gap-2 flex-wrap">
+                    <a href="#" id="odModalViewItemBtn" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold">View Item</a>
+                    <a href="#" id="odModalProfileBtn" class="btn btn-outline-secondary btn-sm rounded-pill px-3 fw-semibold">View Buyer Profile</a>
+                    <a href="#" id="odModalChatBtn" class="btn btn-primary btn-sm rounded-pill px-3 fw-semibold">Contact Buyer</a>
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm rounded-pill px-3" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Orders KPI Popup Modal -->
 <div class="modal fade" id="ordersKpiPopupModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl">
@@ -851,10 +944,102 @@
 @section('scripts')
 <script>
     const orderKpiBuckets = @json($kpiPopupsData ?? []);
+    const sellerOrdersMap = @json($ordersPayload ?? []);
+    let activeOrderId = {{ $selectedOrder ? (int) $selectedOrder->id : 'null' }};
     let activeOrderKpiRows = [];
 
     function escOrderHtml(v) {
         return String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    function changeOrdersPerPage(val) {
+        const url = new URL(window.location.href);
+        url.searchParams.set('per_page', val);
+        url.searchParams.set('page', '1');
+        window.location.href = url.toString();
+    }
+
+    function selectOrderById(orderId, rowElement) {
+        const order = sellerOrdersMap[String(orderId)];
+        if (order) {
+            selectOrder(order, rowElement);
+        }
+    }
+
+    function openOrderDetailModal(orderId, rowElement) {
+        const order = sellerOrdersMap[String(orderId)];
+        if (!order) return;
+        selectOrder(order, rowElement);
+
+        document.getElementById('odModalNumber').textContent = 'Order ' + (order.order_number || '');
+        const stLower = String(order.status || 'completed').toLowerCase();
+        const stLabel = stLower.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+        const stEl = document.getElementById('odModalStatus');
+        stEl.className = 'badge badge-status badge-status-' + stLower;
+        stEl.textContent = stLabel;
+        document.getElementById('odModalDate').textContent = 'Placed on ' + (order.placed_formatted || '-');
+
+        const tl = Array.isArray(order.timeline) ? order.timeline : [];
+        const tlHtml = tl.map(s => `
+            <div class="dc-timeline-step">
+                <div class="dc-timeline-dot"><i class="fa-solid fa-check"></i></div>
+                <h6 class="fw-bold text-dark mb-0" style="font-size: 0.825rem;">${escOrderHtml(s.title)}</h6>
+                <small class="text-muted d-block" style="font-size: 0.72rem;">${escOrderHtml(s.time || '')}</small>
+                ${s.desc ? `<span class="text-secondary" style="font-size: 0.74rem;">${escOrderHtml(s.desc)}</span>` : ''}
+            </div>
+        `).join('');
+
+        document.getElementById('odModalBody').innerHTML = `
+            <div class="p-3 rounded-3 bg-light border mb-3 d-flex justify-content-between align-items-center gap-3 flex-wrap">
+                <div class="d-flex align-items-center gap-3">
+                    <img src="${escOrderHtml(order.item_thumbnail || 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=100')}" class="rounded-3 border object-fit-cover" style="width:54px;height:54px;" alt="">
+                    <div>
+                        <div class="fw-bold text-dark">${escOrderHtml(order.item_title)}</div>
+                        <small class="text-muted">${escOrderHtml(order.order_type)} &bull; ${escOrderHtml(order.item_subtext || '1 Access')}</small>
+                    </div>
+                </div>
+                <div class="fw-bold fs-5 text-dark font-mono-code">₹${Number(order.amount || 0).toLocaleString()}</div>
+            </div>
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <div class="border rounded-3 p-3 h-100">
+                        <div class="small fw-bold text-uppercase text-muted mb-2">Buyer Details</div>
+                        <div class="fw-bold text-dark">${escOrderHtml(order.customer_name)}</div>
+                        <div class="small text-muted mb-1">📍 ${escOrderHtml(order.customer_city)}</div>
+                        <div class="small text-secondary"><i class="fa-regular fa-envelope me-1"></i>${escOrderHtml(order.customer_email)}</div>
+                        <div class="small text-secondary"><i class="fa-solid fa-phone me-1"></i>${escOrderHtml(order.customer_phone)}</div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="border rounded-3 p-3 h-100">
+                        <div class="small fw-bold text-uppercase text-muted mb-2">Payment Summary</div>
+                        <div class="d-flex justify-content-between small mb-1"><span>Order ID</span><strong class="font-mono-code">${escOrderHtml(String(order.order_number || '').replace('#', ''))}</strong></div>
+                        <div class="d-flex justify-content-between small mb-1"><span>Subtotal</span><span class="font-mono-code">₹${Number(order.subtotal || order.amount || 0).toLocaleString()}</span></div>
+                        <div class="d-flex justify-content-between small mb-2"><span>Discount</span><span class="text-success font-mono-code">- ₹${Number(order.discount || 0).toLocaleString()}</span></div>
+                        <div class="d-flex justify-content-between fw-bold border-top pt-2"><span>Total Amount</span><span class="font-mono-code">₹${Number(order.amount || 0).toLocaleString()}</span></div>
+                    </div>
+                </div>
+            </div>
+            <div class="border rounded-3 p-3">
+                <div class="small fw-bold text-uppercase text-muted mb-2">Order Timeline</div>
+                <div class="dc-timeline">${tlHtml}</div>
+            </div>
+        `;
+
+        const viewItemBtn = document.getElementById('odModalViewItemBtn');
+        viewItemBtn.href = order.item_url || '#';
+        viewItemBtn.textContent = 'View ' + (order.order_type || 'Item');
+        document.getElementById('odModalProfileBtn').href = order.profile_url || '#';
+        document.getElementById('odModalChatBtn').href = order.chat_url || '#';
+
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('orderDetailPopupModal')).show();
+    }
+
+    function openActiveOrderInvoice() {
+        const order = sellerOrdersMap[String(activeOrderId)];
+        if (order) {
+            openOrderDetailModal(order.id, null);
+        }
     }
 
     function openOrderKpiPopup(key, title, sub) {
@@ -907,6 +1092,8 @@
         `).join('');
     }
     function selectOrder(order, rowElement) {
+        if (!order) return;
+        activeOrderId = order.id || activeOrderId;
         // Highlight clicked row
         document.querySelectorAll('.dc-table tr').forEach(r => r.classList.remove('selected-row'));
         if (rowElement) {
@@ -924,13 +1111,14 @@
 
         const orderStatus = document.getElementById('drawerOrderStatus');
         if (orderStatus) {
-            orderStatus.className = 'badge badge-status badge-status-' + order.status.toLowerCase();
-            orderStatus.textContent = order.status.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase());
+            const st = String(order.status || 'completed').toLowerCase();
+            orderStatus.className = 'badge badge-status badge-status-' + st;
+            orderStatus.textContent = st.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase());
         }
 
         const datePlaced = document.getElementById('drawerOrderPlacedDate');
         if (datePlaced) {
-            datePlaced.textContent = 'Placed on ' + (order.placed_at ? new Date(order.placed_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Oct 30, 2026 at 10:24 AM');
+            datePlaced.textContent = 'Placed on ' + (order.placed_formatted || (order.placed_at ? new Date(order.placed_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-'));
         }
 
         const itemTitle = document.getElementById('drawerItemTitle');
@@ -949,7 +1137,19 @@
         if (itemImg && order.item_thumbnail) itemImg.src = order.item_thumbnail;
 
         const btnView = document.getElementById('drawerBtnView');
-        if (btnView) btnView.textContent = 'View ' + order.order_type;
+        if (btnView) {
+            btnView.textContent = 'View ' + order.order_type;
+            if (order.item_url) btnView.href = order.item_url;
+        }
+
+        const contactBtn = document.getElementById('drawerContactBtn');
+        if (contactBtn && order.chat_url) contactBtn.href = order.chat_url;
+
+        const profileBtn = document.getElementById('drawerProfileBtn');
+        if (profileBtn && order.profile_url) profileBtn.href = order.profile_url;
+
+        const sendMsgBtn = document.getElementById('drawerSendMsgBtn');
+        if (sendMsgBtn && order.chat_url) sendMsgBtn.href = order.chat_url;
 
         const buyerAvatar = document.getElementById('drawerBuyerAvatar');
         if (buyerAvatar && order.customer_avatar) {
@@ -969,19 +1169,34 @@
         if (buyerPhone) buyerPhone.textContent = order.customer_phone || '+91 98765 43210';
 
         const summaryId = document.getElementById('drawerSummaryId');
-        if (summaryId) summaryId.textContent = order.order_number.replace('#', '');
+        if (summaryId) summaryId.textContent = String(order.order_number || '').replace('#', '');
 
         const summaryType = document.getElementById('drawerSummaryType');
         if (summaryType) {
-            summaryType.className = 'badge badge-type-' + order.order_type.toLowerCase();
+            summaryType.className = 'badge badge-type-' + String(order.order_type || 'course').toLowerCase();
             summaryType.textContent = order.order_type;
         }
 
         const summarySubtotal = document.getElementById('drawerSummarySubtotal');
-        if (summarySubtotal) summarySubtotal.textContent = '₹' + Number(order.amount).toLocaleString();
+        if (summarySubtotal) summarySubtotal.textContent = '₹' + Number(order.subtotal ?? order.amount).toLocaleString();
+
+        const summaryDiscount = document.getElementById('drawerSummaryDiscount');
+        if (summaryDiscount) summaryDiscount.textContent = '- ₹' + Number(order.discount ?? 0).toLocaleString();
 
         const summaryTotal = document.getElementById('drawerSummaryTotal');
         if (summaryTotal) summaryTotal.textContent = '₹' + Number(order.amount).toLocaleString();
+
+        const timelineEl = document.getElementById('drawerTimeline');
+        if (timelineEl && Array.isArray(order.timeline) && order.timeline.length) {
+            timelineEl.innerHTML = order.timeline.map(s => `
+                <div class="dc-timeline-step">
+                    <div class="dc-timeline-dot"><i class="fa-solid fa-check"></i></div>
+                    <h6 class="fw-bold text-dark mb-0" style="font-size: 0.825rem;">${escOrderHtml(s.title)}</h6>
+                    <small class="text-muted d-block" style="font-size: 0.7rem;">${escOrderHtml(s.time || '')}</small>
+                    ${s.desc ? `<span class="text-secondary" style="font-size: 0.7rem;">${escOrderHtml(s.desc)}</span>` : ''}
+                </div>
+            `).join('');
+        }
     }
 
     function updateSimDefaults(type) {
