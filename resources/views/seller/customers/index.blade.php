@@ -46,8 +46,8 @@
     </div>
 
     <!-- 5 Clickable KPI Cards -->
-    <div class="row g-3 mb-4">
-        <div class="col-xl col-sm-6">
+    <div class="row row-cols-1 row-cols-sm-2 row-cols-lg-3 row-cols-xxl-5 g-3 mb-4">
+        <div class="col">
             <div class="cust-kpi-card" role="button" tabindex="0" onclick="openCustKpi('all', 'All Customer / Students', 'Every unique buyer, student, and inquiry lead across your store')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
@@ -59,7 +59,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-xl col-sm-6">
+        <div class="col">
             <div class="cust-kpi-card" role="button" tabindex="0" onclick="openCustKpi('enrolled', 'Enrolled Students & Progress', 'Students enrolled in your courses with live lesson completion')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
@@ -71,7 +71,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-xl col-sm-6">
+        <div class="col">
             <div class="cust-kpi-card" role="button" tabindex="0" onclick="openCustKpi('repeat', 'Repeat Buyers', 'Loyal customers who placed 2 or more orders')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
@@ -83,7 +83,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-xl col-sm-6">
+        <div class="col">
             <div class="cust-kpi-card" role="button" tabindex="0" onclick="openCustKpi('new_month', 'New Customer / Students This Month', 'First-time buyers, students, and inquiries added this month')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
@@ -95,7 +95,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-xl col-sm-6">
+        <div class="col">
             <div class="cust-kpi-card" role="button" tabindex="0" onclick="openCustKpi('top_spenders', 'Top Spending Customers', 'Highest lifetime value buyers in your store')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
@@ -140,7 +140,7 @@
                     <tr>
                         <th class="ps-3">Customer / Student</th>
                         <th>Location &amp; Phone</th>
-                        <th style="min-width: 280px;">Course Progress &amp; What Learned</th>
+                        <th>Course Progress</th>
                         <th>Orders</th>
                         <th>Lifetime Spend</th>
                         <th>Last Activity</th>
@@ -183,7 +183,7 @@
                                 <div class="text-dark small">{{ $c['city'] }}</div>
                                 <small class="text-muted">{{ $c['phone'] }}</small>
                             </td>
-                            <td style="max-width: 340px;">
+                            <td style="max-width: 250px;">
                                 @if(!empty($enrs))
                                     @foreach(array_slice($enrs, 0, 2) as $enr)
                                         @php
@@ -193,20 +193,18 @@
                                             $badgeCls = $isDone
                                                 ? 'bg-success-subtle text-success'
                                                 : ($pct > 0 ? 'bg-primary-subtle text-primary' : 'bg-secondary-subtle text-secondary');
-                                            $learnedTitles = collect($enr['completed_lessons'] ?? [])->pluck('title')->take(2)->all();
-                                            $extraLearned = max(0, count($enr['completed_lessons'] ?? []) - 2);
                                         @endphp
-                                        <div class="mb-2 {{ !$loop->last ? 'pb-2 border-bottom' : '' }}">
+                                        <div class="{{ !$loop->last ? 'mb-2 pb-1 border-bottom' : '' }}">
                                             <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
                                                 <span class="fw-semibold text-dark text-truncate" title="{{ $enr['course_title'] }}">{{ $enr['course_title'] }}</span>
                                                 <span class="badge {{ $badgeCls }} rounded-pill flex-shrink-0" style="font-size: 0.68rem;">
                                                     {{ $enr['status'] }} ({{ $pct }}%)
                                                 </span>
                                             </div>
-                                            <div class="progress mb-1" style="height: 6px; background: #e2e8f0;">
+                                            <div class="progress mb-1" style="height: 5px; background: #e2e8f0;">
                                                 <div class="progress-bar {{ $barColor }}" role="progressbar" style="width: {{ $pct }}%;" aria-valuenow="{{ $pct }}" aria-valuemin="0" aria-valuemax="100"></div>
                                             </div>
-                                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-1 text-muted" style="font-size: 0.74rem;">
+                                            <div class="d-flex align-items-center justify-content-between gap-2 text-muted" style="font-size: 0.72rem;">
                                                 <span>
                                                     @if(($enr['total_lessons'] ?? 0) > 0)
                                                         {{ $enr['completed_count'] }}/{{ $enr['total_lessons'] }} lessons
@@ -215,28 +213,17 @@
                                                     @endif
                                                 </span>
                                                 @if($isDone && !empty($enr['completed_at']))
-                                                    <span class="text-success fw-semibold">Finished {{ $enr['completed_at'] }}</span>
-                                                @elseif(!empty($enr['current_lesson']))
-                                                    <span class="text-truncate" style="max-width: 190px;" title="{{ $enr['current_lesson'] }}">
-                                                        <i class="fa-solid fa-play-circle text-primary me-1"></i>{{ $enr['current_lesson'] }}
-                                                    </span>
+                                                    <span class="text-success fw-semibold">{{ $enr['completed_at'] }}</span>
                                                 @endif
                                             </div>
-                                            @if(!empty($learnedTitles))
-                                                <div class="text-success mt-1 text-truncate" style="font-size: 0.73rem;" title="{{ implode(', ', collect($enr['completed_lessons'] ?? [])->pluck('title')->all()) }}">
-                                                    <i class="fa-solid fa-circle-check me-1"></i>Learned: {{ implode(', ', $learnedTitles) }}@if($extraLearned > 0) +{{ $extraLearned }} more @endif
-                                                </div>
-                                            @endif
                                         </div>
                                     @endforeach
                                     @if(count($enrs) > 2)
-                                        <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" style="font-size: 0.74rem;" onclick="openCustomerDossier(@js($c))">
-                                            +{{ count($enrs) - 2 }} more enrolled course(s) — View all
-                                        </button>
+                                        <small class="text-primary fw-semibold">+{{ count($enrs) - 2 }} more course(s)</small>
                                     @endif
                                 @else
                                     <div class="text-truncate fw-semibold text-secondary">{{ $c['last_item'] }}</div>
-                                    <small class="text-muted" style="font-size: 0.74rem;">Order / Inquiry</small>
+                                    <small class="text-muted" style="font-size: 0.72rem;">Order / Inquiry</small>
                                 @endif
                             </td>
                             <td>
@@ -244,13 +231,18 @@
                             </td>
                             <td class="fw-bold text-success">₹{{ number_format($c['total_spent']) }}</td>
                             <td class="text-muted small">{{ $c['last_activity'] ?: '-' }}</td>
-                            <td class="text-end pe-3 text-nowrap">
-                                <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-2.5 me-1" onclick="openCustomerDossier(@js($c))">
-                                    <i class="fa-solid fa-book-open-reader me-1"></i> {{ !empty($enrs) ? 'Learning & Details' : 'Details' }}
-                                </button>
-                                <a href="{{ $custChatUrl }}" class="btn btn-primary btn-sm rounded-pill px-2.5">
-                                    <i class="fa-solid fa-comments me-1"></i> Message
-                                </a>
+                            <td class="text-end pe-3">
+                                <div class="d-inline-flex flex-wrap justify-content-end gap-1">
+                                    <button type="button" class="btn btn-info text-white btn-sm rounded-pill px-2.5 fw-semibold" onclick="openStudentProgressModal(@js($c))">
+                                        <i class="fa-solid fa-chart-line me-1"></i> See Progress
+                                    </button>
+                                    <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-2.5" onclick="openCustomerDossier(@js($c))">
+                                        <i class="fa-regular fa-id-card me-1"></i> Details
+                                    </button>
+                                    <a href="{{ $custChatUrl }}" class="btn btn-primary btn-sm rounded-pill px-2.5">
+                                        <i class="fa-solid fa-comments me-1"></i> Message
+                                    </a>
+                                </div>
                             </td>
                         </tr>
                     @empty
@@ -264,6 +256,29 @@
                     @endforelse
                 </tbody>
             </table>
+        </div>
+    </div>
+</div>
+
+<!-- Dedicated Student Course Progress Popup Modal -->
+<div class="modal fade" id="studentProgressModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-xl modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header border-bottom bg-light-subtle">
+                <div>
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <h5 class="modal-title fw-bold mb-0" id="spName">Student Progress</h5>
+                        <span class="badge bg-info-subtle text-info rounded-pill" id="spSummaryBadge">0 Courses</span>
+                    </div>
+                    <small class="text-muted" id="spMeta"></small>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="spBody"></div>
+            <div class="modal-footer bg-light justify-content-between">
+                <span class="small text-muted" id="spFooterNote"></span>
+                <button type="button" class="btn btn-secondary btn-sm rounded-pill px-3" data-bs-dismiss="modal">Close</button>
+            </div>
         </div>
     </div>
 </div>
@@ -418,81 +433,97 @@
         }).join('');
     }
 
+    function renderEnrollmentProgressHtml(c) {
+        const enrollments = Array.isArray(c.enrollments) ? c.enrollments : [];
+        if (!enrollments.length) {
+            return `
+                <div class="alert alert-light border rounded-3 py-3 px-3 small text-muted mb-0">
+                    <i class="fa-solid fa-circle-info me-1"></i> This customer has no course enrollments yet (product/service order or direct inquiry).
+                </div>
+            `;
+        }
+        return `
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+                <h6 class="fw-bold small text-uppercase text-muted mb-0">Course Completion &amp; What Student Learned</h6>
+                <span class="badge bg-info-subtle text-info rounded-pill">${enrollments.length} Enrolled Course(s) • ${escC(c.avg_progress || 0)}% Avg Completion</span>
+            </div>
+            <div class="d-flex flex-column gap-3">
+                ${enrollments.map(enr => {
+                    const pct = Number(enr.progress_percent || 0);
+                    const isDone = enr.status === 'Completed';
+                    const barCls = isDone ? 'bg-success' : (pct > 0 ? 'bg-primary' : 'bg-secondary');
+                    const badgeCls = isDone ? 'bg-success-subtle text-success' : (pct > 0 ? 'bg-primary-subtle text-primary' : 'bg-secondary-subtle text-secondary');
+                    const completed = Array.isArray(enr.completed_lessons) ? enr.completed_lessons : [];
+                    const remaining = Array.isArray(enr.remaining_lessons) ? enr.remaining_lessons : [];
+                    const completedListHtml = completed.length
+                        ? completed.map(l => `
+                            <li class="list-group-item px-0 py-1.5 border-0 d-flex justify-content-between align-items-start gap-2" style="font-size:0.82rem;">
+                                <span><i class="fa-solid fa-circle-check text-success me-1"></i><strong>${escC(l.title)}</strong> <span class="text-muted">(${escC(l.section)})</span></span>
+                                ${l.completed_at ? `<span class="text-muted text-nowrap" style="font-size:0.74rem;">${escC(l.completed_at)}</span>` : ''}
+                            </li>`).join('')
+                        : '<div class="text-muted small fst-italic py-1">No lessons completed yet.</div>';
+                    const remainingListHtml = remaining.length
+                        ? remaining.map(l => `
+                            <li class="list-group-item px-0 py-1 border-0 text-muted" style="font-size:0.8rem;">
+                                <i class="fa-regular fa-circle me-1"></i>${escC(l.title)} <span class="opacity-75">(${escC(l.section)})</span>
+                            </li>`).join('')
+                        : '<div class="text-success small fw-semibold py-1"><i class="fa-solid fa-award me-1"></i>All modules completed!</div>';
+
+                    return `
+                    <div class="border rounded-4 p-3 bg-light-subtle">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                            <div>
+                                <div class="fw-bold text-dark fs-6">${escC(enr.course_title)}</div>
+                                <div class="small text-muted">Enrolled: ${escC(enr.enrolled_at || '-')}${enr.completed_at ? ` • Completed: <strong class="text-success">${escC(enr.completed_at)}</strong>` : ''}</div>
+                            </div>
+                            <span class="badge ${badgeCls} rounded-pill px-3 py-1">${escC(enr.status)} — ${pct}%</span>
+                        </div>
+                        <div class="progress mb-2" style="height: 8px; background: #e2e8f0;">
+                            <div class="progress-bar ${barCls}" style="width: ${pct}%;"></div>
+                        </div>
+                        <div class="d-flex flex-wrap justify-content-between gap-2 small mb-3">
+                            <span class="text-dark fw-semibold">${escC(enr.completed_count || 0)} of ${escC(enr.total_lessons || 0)} lessons completed</span>
+                            <span class="text-primary fw-semibold"><i class="fa-solid fa-bullseye me-1"></i>Current / Next Topic: ${escC(enr.current_lesson || '-')}</span>
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <div class="bg-white border rounded-3 p-2.5 h-100">
+                                    <div class="small fw-bold text-success mb-1"><i class="fa-solid fa-check-double me-1"></i>What Student Learned (${completed.length})</div>
+                                    <ul class="list-group list-group-flush">${completedListHtml}</ul>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="bg-white border rounded-3 p-2.5 h-100">
+                                    <div class="small fw-bold text-secondary mb-1"><i class="fa-regular fa-clock me-1"></i>Remaining Lessons (${remaining.length})</div>
+                                    <ul class="list-group list-group-flush">${remainingListHtml}</ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>`;
+                }).join('')}
+            </div>
+        `;
+    }
+
+    function openStudentProgressModal(c) {
+        const enrollments = Array.isArray(c.enrollments) ? c.enrollments : [];
+        document.getElementById('spName').textContent = (c.name || 'Student') + ' — Course Progress';
+        document.getElementById('spMeta').textContent = `${c.email || '-'} • ${c.phone || '-'} • ${c.city || '-'}`;
+        document.getElementById('spSummaryBadge').textContent = enrollments.length
+            ? `${enrollments.length} Enrolled Course(s) • ${Number(c.avg_progress || 0)}% Avg`
+            : 'No Course Enrollment';
+        document.getElementById('spBody').innerHTML = renderEnrollmentProgressHtml(c);
+        document.getElementById('spFooterNote').textContent = c.last_activity
+            ? `Last learning / store activity: ${c.last_activity}`
+            : 'Live progress fetched from student enrollments and completed lessons';
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('studentProgressModal')).show();
+    }
+
     function openCustomerDossier(c) {
         document.getElementById('cdName').textContent = c.name || 'Customer / Student';
         document.getElementById('cdMeta').textContent = `${c.email || '-'} • ${c.phone || '-'} • ${c.city || '-'}`;
 
-        const learningEl = document.getElementById('cdLearningSection');
-        const enrollments = Array.isArray(c.enrollments) ? c.enrollments : [];
-        if (enrollments.length) {
-            learningEl.innerHTML = `
-                <div class="d-flex align-items-center justify-content-between mb-2">
-                    <h6 class="fw-bold small text-uppercase text-muted mb-0">Course Completion &amp; What Student Learned</h6>
-                    <span class="badge bg-info-subtle text-info rounded-pill">${enrollments.length} Enrolled Course(s) • ${escC(c.avg_progress || 0)}% Avg Completion</span>
-                </div>
-                <div class="d-flex flex-column gap-3">
-                    ${enrollments.map(enr => {
-                        const pct = Number(enr.progress_percent || 0);
-                        const isDone = enr.status === 'Completed';
-                        const barCls = isDone ? 'bg-success' : (pct > 0 ? 'bg-primary' : 'bg-secondary');
-                        const badgeCls = isDone ? 'bg-success-subtle text-success' : (pct > 0 ? 'bg-primary-subtle text-primary' : 'bg-secondary-subtle text-secondary');
-                        const completed = Array.isArray(enr.completed_lessons) ? enr.completed_lessons : [];
-                        const remaining = Array.isArray(enr.remaining_lessons) ? enr.remaining_lessons : [];
-                        const completedListHtml = completed.length
-                            ? completed.map(l => `
-                                <li class="list-group-item px-0 py-1.5 border-0 d-flex justify-content-between align-items-start gap-2" style="font-size:0.82rem;">
-                                    <span><i class="fa-solid fa-circle-check text-success me-1"></i><strong>${escC(l.title)}</strong> <span class="text-muted">(${escC(l.section)})</span></span>
-                                    ${l.completed_at ? `<span class="text-muted text-nowrap" style="font-size:0.74rem;">${escC(l.completed_at)}</span>` : ''}
-                                </li>`).join('')
-                            : '<div class="text-muted small fst-italic py-1">No lessons completed yet.</div>';
-                        const remainingListHtml = remaining.length
-                            ? remaining.map(l => `
-                                <li class="list-group-item px-0 py-1 border-0 text-muted" style="font-size:0.8rem;">
-                                    <i class="fa-regular fa-circle me-1"></i>${escC(l.title)} <span class="opacity-75">(${escC(l.section)})</span>
-                                </li>`).join('')
-                            : '<div class="text-success small fw-semibold py-1"><i class="fa-solid fa-award me-1"></i>All modules completed!</div>';
-
-                        return `
-                        <div class="border rounded-4 p-3 bg-light-subtle">
-                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-                                <div>
-                                    <div class="fw-bold text-dark">${escC(enr.course_title)}</div>
-                                    <div class="small text-muted">Enrolled: ${escC(enr.enrolled_at || '-')}${enr.completed_at ? ` • Completed: <strong class="text-success">${escC(enr.completed_at)}</strong>` : ''}</div>
-                                </div>
-                                <span class="badge ${badgeCls} rounded-pill px-3 py-1">${escC(enr.status)} — ${pct}%</span>
-                            </div>
-                            <div class="progress mb-2" style="height: 8px; background: #e2e8f0;">
-                                <div class="progress-bar ${barCls}" style="width: ${pct}%;"></div>
-                            </div>
-                            <div class="d-flex flex-wrap justify-content-between gap-2 small mb-3">
-                                <span class="text-dark fw-semibold">${escC(enr.completed_count || 0)} of ${escC(enr.total_lessons || 0)} lessons completed</span>
-                                <span class="text-primary fw-semibold"><i class="fa-solid fa-bullseye me-1"></i>Current / Next Topic: ${escC(enr.current_lesson || '-')}</span>
-                            </div>
-                            <div class="row g-3">
-                                <div class="col-md-6">
-                                    <div class="bg-white border rounded-3 p-2.5 h-100">
-                                        <div class="small fw-bold text-success mb-1"><i class="fa-solid fa-check-double me-1"></i>What Student Learned (${completed.length})</div>
-                                        <ul class="list-group list-group-flush">${completedListHtml}</ul>
-                                    </div>
-                                </div>
-                                <div class="col-md-6">
-                                    <div class="bg-white border rounded-3 p-2.5 h-100">
-                                        <div class="small fw-bold text-secondary mb-1"><i class="fa-regular fa-clock me-1"></i>Remaining Lessons (${remaining.length})</div>
-                                        <ul class="list-group list-group-flush">${remainingListHtml}</ul>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>`;
-                    }).join('')}
-                </div>
-            `;
-        } else {
-            learningEl.innerHTML = `
-                <div class="alert alert-light border rounded-3 py-2 px-3 small text-muted mb-0">
-                    <i class="fa-solid fa-circle-info me-1"></i> This customer has no course enrollments yet (product order or direct inquiry).
-                </div>
-            `;
-        }
+        document.getElementById('cdLearningSection').innerHTML = renderEnrollmentProgressHtml(c);
 
         const tbody = document.getElementById('cdOrdersBody');
         const ords = Array.isArray(c.orders) ? c.orders : [];

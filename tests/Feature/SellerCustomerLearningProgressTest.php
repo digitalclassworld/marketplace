@@ -128,7 +128,10 @@ class SellerCustomerLearningProgressTest extends TestCase
 
         $response->assertStatus(200)
             ->assertSee('Customer / Students', false)
-            ->assertSee('Course Progress &amp; What Learned', false)
+            ->assertSee('Course Progress', false)
+            ->assertSee('See Progress', false)
+            ->assertSee('studentProgressModal', false)
+            ->assertSee('openStudentProgressModal', false)
             ->assertSee('Aarav Patel')
             ->assertSee('Priya Sharma')
             ->assertSee('Full Stack Laravel Bootcamp')
@@ -136,9 +139,8 @@ class SellerCustomerLearningProgressTest extends TestCase
             ->assertSee('Completed (100%)')
             ->assertSee('1/2 lessons')
             ->assertSee('2/2 lessons')
-            ->assertSee('Routing &amp; Controllers Basics', false)
-            ->assertSee('Eloquent Relationships Deep Dive', false)
-            ->assertSee('Learned:');
+            ->assertSee('Routing \u0026 Controllers Basics', false)
+            ->assertSee('Eloquent Relationships Deep Dive', false);
 
         // Searching by learned lesson title filters cleanly
         $this->actingAs($sellerUser, 'web')
