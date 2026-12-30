@@ -7,29 +7,29 @@
     $sampleSchemas = [
         'courses' => [
             'required' => ['title'],
-            'columns'  => ['title', 'category', 'level', 'language', 'price', 'discount_price', 'access_type', 'is_free', 'certificate_included', 'short_description', 'description', 'thumbnail', 'video_url'],
-            'headers'  => ['title', 'category', 'level', 'language', 'price', 'discount_price', 'access_type', 'is_free', 'short_description'],
+            'columns'  => ['title', 'category', 'level', 'language', 'price', 'discount_price', 'access_type', 'is_free', 'certificate_included', 'short_description', 'description', 'img_url', 'thumbnail', 'video_url'],
+            'headers'  => ['title', 'category', 'level', 'language', 'price', 'discount_price', 'access_type', 'is_free', 'img_url', 'short_description'],
             'samples'  => [
-                ['Python Automation Bootcamp', 'Programming', 'Beginner', 'English', '4999', '2999', 'lifetime', '0', 'Hands-on Python scripting & automation projects.'],
-                ['Digital Marketing Mastery 2026', 'Marketing', 'All Levels', 'Hindi, English', '3999', '1999', 'lifetime', '0', 'Complete SEO, Meta Ads & Google Ads training.'],
+                ['Python Automation Bootcamp', 'Programming', 'Beginner', 'English', '4999', '2999', 'lifetime', '0', 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800', 'Hands-on Python scripting & automation projects.'],
+                ['Digital Marketing Mastery 2026', 'Marketing', 'All Levels', 'Hindi, English', '3999', '1999', 'lifetime', '0', 'https://images.unsplash.com/photo-1533750349088-cd871a92f312?w=800', 'Complete SEO, Meta Ads & Google Ads training.'],
             ],
         ],
         'services' => [
             'required' => ['title'],
-            'columns'  => ['title', 'category', 'package_name', 'delivery_days', 'price', 'tags', 'short_description', 'description', 'buyer_requirements', 'thumbnail'],
-            'headers'  => ['title', 'category', 'package_name', 'delivery_days', 'price', 'tags', 'short_description'],
+            'columns'  => ['title', 'category', 'package_name', 'delivery_days', 'price', 'tags', 'short_description', 'description', 'buyer_requirements', 'img_url', 'thumbnail'],
+            'headers'  => ['title', 'category', 'package_name', 'delivery_days', 'price', 'tags', 'img_url', 'short_description'],
             'samples'  => [
-                ['SEO Website Audit & Setup', 'Digital Marketing', 'Standard Package', '5', '3499', 'seo, audit, google-ranking', 'Complete technical SEO audit and keyword strategy.'],
-                ['Institute Landing Page Design', 'Web Development', 'Starter Package', '7', '5999', 'website, landing-page', 'Mobile-responsive admissions landing page setup.'],
+                ['SEO Website Audit & Setup', 'Digital Marketing', 'Standard Package', '5', '3499', 'seo, audit, google-ranking', 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=800', 'Complete technical SEO audit and keyword strategy.'],
+                ['Institute Landing Page Design', 'Web Development', 'Starter Package', '7', '5999', 'website, landing-page', 'https://images.unsplash.com/photo-1551434678-e076c223a692?w=800', 'Mobile-responsive admissions landing page setup.'],
             ],
         ],
         'products' => [
             'required' => ['title'],
-            'columns'  => ['title', 'category', 'product_type', 'price', 'mrp', 'stock_quantity', 'sku', 'weight_grams', 'shipping_details', 'description', 'thumbnail'],
-            'headers'  => ['title', 'category', 'product_type', 'price', 'mrp', 'stock_quantity', 'sku', 'description'],
+            'columns'  => ['title', 'category', 'product_type', 'price', 'mrp', 'stock_quantity', 'sku', 'weight_grams', 'shipping_details', 'description', 'img_url', 'thumbnail'],
+            'headers'  => ['title', 'category', 'product_type', 'price', 'mrp', 'stock_quantity', 'sku', 'img_url', 'description'],
             'samples'  => [
-                ['Complete UPSC Polity Notes PDF', 'Study Material', 'Digital', '299', '599', '999', 'SKU-UPSC-001', 'Exam-ready notes with mind maps and chapter summaries.'],
-                ['JEE Physics Formula Handbook', 'Books', 'Physical', '449', '699', '40', 'SKU-JEE-PHY', 'Printed spiral-bound formula book for JEE prep.'],
+                ['Complete UPSC Polity Notes PDF', 'Study Material', 'Digital', '299', '599', '999', 'SKU-UPSC-001', 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=800', 'Exam-ready notes with mind maps and chapter summaries.'],
+                ['JEE Physics Formula Handbook', 'Books', 'Physical', '449', '699', '40', 'SKU-JEE-PHY', 'https://images.unsplash.com/photo-1518455027359-f3f8164ba6bd?w=800', 'Printed spiral-bound formula book for JEE prep.'],
             ],
         ],
     ];

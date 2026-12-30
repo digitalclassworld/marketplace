@@ -51,14 +51,16 @@ class BulkCatalogAndApprovalHistoryTest extends TestCase
         $pageRes->assertSee('Sample CSV Column Titles');
         $pageRes->assertSee('Download Sample Courses CSV');
         $pageRes->assertSee('title * (Required)');
+        $pageRes->assertSee('img_url');
         $pageRes->assertSee('Python Automation Bootcamp');
         $pageRes->assertSee('Only .csv files are accepted');
 
-        // Template download works for courses, services, products
+        // Template download works for courses, services, products and includes img_url column
         foreach (['courses', 'services', 'products'] as $type) {
             $tpl = $this->actingAs($sellerUser, 'seller')->get(route('seller.bulk-import.template', $type));
             $tpl->assertStatus(200);
             $this->assertStringContainsString('text/csv', (string) $tpl->headers->get('content-type'));
+            $this->assertStringContainsString('img_url', (string) $tpl->streamedContent());
         }
 
         // Reject non-CSV files (.txt, .xlsx, .pdf)
@@ -75,18 +77,22 @@ class BulkCatalogAndApprovalHistoryTest extends TestCase
         $emptyRes = $this->actingAs($sellerUser, 'seller')->post(route('seller.bulk-import.store', 'courses'), []);
         $emptyRes->assertSessionHasErrors('csv_file');
 
-        // Valid CSV upload for Courses
+        // Valid CSV upload for Courses including img_url
         $courseCsv = UploadedFile::fake()->createWithContent(
             'courses.csv',
-            "title,category,level,language,price,discount_price,short_description\n"
-            . "CSV Course One,Programming,Beginner,English,2999,1499,First CSV course\n"
-            . "CSV Course Two,Marketing,Intermediate,Hindi,1999,,Second CSV course"
+            "title,category,level,language,price,discount_price,img_url,short_description\n"
+            . "CSV Course One,Programming,Beginner,English,2999,1499,https://example.com/course-one.jpg,First CSV course\n"
+            . "CSV Course Two,Marketing,Intermediate,Hindi,1999,,https://example.com/course-two.png,Second CSV course"
         );
         $courseRes = $this->actingAs($sellerUser, 'seller')->post(route('seller.bulk-import.store', 'courses'), [
             'csv_file' => $courseCsv,
         ]);
         $courseRes->assertRedirect(route('seller.courses.index'));
         $this->assertSame(2, Course::where('seller_id', $seller->id)->where('status', 'pending')->count());
+        $createdCourseOne = Course::where('seller_id', $seller->id)->where('title', 'CSV Course One')->first();
+        $this->assertNotNull($createdCourseOne);
+        $this->assertSame('https://example.com/course-one.jpg', $createdCourseOne->getRawOriginal('thumbnail'));
+        $this->assertSame('https://example.com/course-one.jpg', $createdCourseOne->getRawOriginal('cover_image'));
 
         // Valid CSV upload for Services
         $serviceCsv = UploadedFile::fake()->createWithContent(

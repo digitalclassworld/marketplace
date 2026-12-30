@@ -52,36 +52,38 @@ class SellerBulkCatalogController extends Controller
                 fputcsv($out, [
                     'title', 'category', 'level', 'language', 'price', 'discount_price',
                     'access_type', 'is_free', 'certificate_included', 'short_description',
-                    'description', 'thumbnail', 'video_url',
+                    'description', 'img_url', 'video_url',
                 ]);
                 fputcsv($out, [
                     'Python Automation Bootcamp', 'Programming', 'Beginner', 'English',
                     '4999', '2999', 'lifetime', '0', '1',
                     'Hands-on Python scripting & automation projects.',
                     'Learn Python from scratch with real automation scripts and assignments.',
-                    '', '',
+                    'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800&auto=format&fit=crop&q=80', '',
                 ]);
             } elseif ($type === 'services') {
                 fputcsv($out, [
                     'title', 'category', 'package_name', 'delivery_days', 'price',
-                    'tags', 'short_description', 'description', 'buyer_requirements', 'thumbnail',
+                    'tags', 'short_description', 'description', 'buyer_requirements', 'img_url',
                 ]);
                 fputcsv($out, [
                     'SEO Website Audit & Setup', 'Digital Marketing', 'Standard Package',
                     '5', '3499', 'seo, audit, google-ranking',
                     'Complete technical SEO audit and keyword strategy.',
                     'Detailed site speed, meta tag, schema, and backlink roadmap.',
-                    'Website URL and target keywords', '',
+                    'Website URL and target keywords',
+                    'https://images.unsplash.com/photo-1460925895917-afdab827c52f?w=800&auto=format&fit=crop&q=80',
                 ]);
             } else {
                 fputcsv($out, [
                     'title', 'category', 'product_type', 'price', 'mrp',
-                    'stock_quantity', 'sku', 'weight_grams', 'shipping_details', 'description', 'thumbnail',
+                    'stock_quantity', 'sku', 'weight_grams', 'shipping_details', 'description', 'img_url',
                 ]);
                 fputcsv($out, [
                     'Complete UPSC Polity Notes PDF Bundle', 'Study Material', 'Digital',
                     '299', '599', '999', 'SKU-UPSC-001', '0', 'Instant digital download',
-                    'Exam-ready notes with mind maps and chapter summaries.', '',
+                    'Exam-ready notes with mind maps and chapter summaries.',
+                    'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=800&auto=format&fit=crop&q=80',
                 ]);
             }
 
@@ -167,6 +169,8 @@ class SellerBulkCatalogController extends Controller
                     continue;
                 }
 
+                $imgUrl = $this->resolveImageUrl($row);
+
                 if ($type === 'courses') {
                     $priceRaw = preg_replace('/[^0-9.]/', '', (string) ($row['price'] ?? '0'));
                     $discRaw = preg_replace('/[^0-9.]/', '', (string) ($row['discount_price'] ?? ''));
@@ -179,6 +183,7 @@ class SellerBulkCatalogController extends Controller
                     $certIncluded = !in_array($certFlag, ['0', 'false', 'no', 'n'], true);
                     $shortDesc = trim((string) ($row['short_description'] ?? ''));
                     $fullDesc = trim((string) ($row['description'] ?? ''));
+                    $coverImgUrl = trim((string) ($row['cover_img_url'] ?? ($row['cover_image'] ?? ''))) ?: $imgUrl;
 
                     $baseSlug = Str::slug($title) ?: 'course';
                     $slug = $baseSlug;
@@ -196,7 +201,8 @@ class SellerBulkCatalogController extends Controller
                         'language'             => Str::limit(trim((string) ($row['language'] ?? '')) ?: 'English, Hindi', 50, ''),
                         'short_description'    => $shortDesc !== '' ? $shortDesc : null,
                         'description'          => $fullDesc !== '' ? $fullDesc : ($shortDesc !== '' ? $shortDesc : null),
-                        'thumbnail'            => trim((string) ($row['thumbnail'] ?? '')) ?: null,
+                        'thumbnail'            => $imgUrl,
+                        'cover_image'          => $coverImgUrl,
                         'video_url'            => trim((string) ($row['video_url'] ?? '')) ?: null,
                         'is_free'              => $isFree,
                         'price'                => $isFree ? 0.00 : $price,
@@ -230,7 +236,8 @@ class SellerBulkCatalogController extends Controller
                         'short_description'  => $shortDesc !== '' ? $shortDesc : null,
                         'description'        => $fullDesc !== '' ? $fullDesc : ($shortDesc !== '' ? $shortDesc : null),
                         'buyer_requirements' => trim((string) ($row['buyer_requirements'] ?? '')) ?: null,
-                        'thumbnail'          => trim((string) ($row['thumbnail'] ?? '')) ?: null,
+                        'thumbnail'          => $imgUrl,
+                        'cover_image'        => $imgUrl,
                         'status'             => 'pending',
                     ]);
                     $createdCount++;
@@ -264,7 +271,8 @@ class SellerBulkCatalogController extends Controller
                         'stock_quantity'   => $stock,
                         'weight_grams'     => $weightRaw !== '' ? (int) $weightRaw : null,
                         'shipping_details' => trim((string) ($row['shipping_details'] ?? '')) ?: null,
-                        'thumbnail'        => trim((string) ($row['thumbnail'] ?? '')) ?: null,
+                        'thumbnail'        => $imgUrl,
+                        'cover_image'      => $imgUrl,
                         'status'           => 'pending',
                     ]);
                     $createdCount++;
@@ -294,6 +302,17 @@ class SellerBulkCatalogController extends Controller
         return redirect()
             ->route($redirectRoute)
             ->with('success', "Bulk uploaded {$createdCount} {$label} successfully! Submitted for Super Admin approval.");
+    }
+
+    private function resolveImageUrl(array $row): ?string
+    {
+        foreach (['img_url', 'course_img_url', 'image_url', 'service_img_url', 'product_img_url', 'thumbnail', 'image'] as $key) {
+            $val = trim((string) ($row[$key] ?? ''));
+            if ($val !== '') {
+                return Str::limit($val, 500, '');
+            }
+        }
+        return null;
     }
 
     private function parseCsvRows(string $content): array
