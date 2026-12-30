@@ -1,6 +1,6 @@
 @extends('seller.layouts.seller')
 
-@section('title', 'Customers - Seller Dashboard')
+@section('title', 'Customer / Students - Seller Dashboard')
 
 @section('styles')
 <style>
@@ -37,21 +37,21 @@
 <div class="container-fluid px-0">
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
         <div>
-            <h2 class="fw-bold text-dark mb-1" style="font-size: 1.6rem;">Customers</h2>
-            <p class="text-muted small mb-0">View all students, buyers, and leads across your orders and direct inquiries.</p>
+            <h2 class="fw-bold text-dark mb-1" style="font-size: 1.6rem;">Customer / Students</h2>
+            <p class="text-muted small mb-0">Track buyers, enrolled students, course completion progress, and what each student is learning.</p>
         </div>
         <a href="{{ route('seller.messages.index') }}" class="btn btn-primary btn-sm rounded-pill px-3 fw-semibold">
             <i class="fa-solid fa-comments me-1"></i> Open Seller Messenger
         </a>
     </div>
 
-    <!-- 4 Clickable KPI Cards -->
+    <!-- 5 Clickable KPI Cards -->
     <div class="row g-3 mb-4">
-        <div class="col-xl-3 col-sm-6">
-            <div class="cust-kpi-card" role="button" tabindex="0" onclick="openCustKpi('all', 'All Customers', 'Every unique buyer & inquiry lead across your store')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
+        <div class="col-xl col-sm-6">
+            <div class="cust-kpi-card" role="button" tabindex="0" onclick="openCustKpi('all', 'All Customer / Students', 'Every unique buyer, student, and inquiry lead across your store')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
-                        <div class="text-muted small fw-semibold">Total Customers</div>
+                        <div class="text-muted small fw-semibold">Total Customer / Students</div>
                         <h3 class="fw-bold text-dark mb-0 mt-1">{{ number_format($kpis['total_customers']) }}</h3>
                         <small class="text-muted">Click for directory popup</small>
                     </div>
@@ -59,7 +59,19 @@
                 </div>
             </div>
         </div>
-        <div class="col-xl-3 col-sm-6">
+        <div class="col-xl col-sm-6">
+            <div class="cust-kpi-card" role="button" tabindex="0" onclick="openCustKpi('enrolled', 'Enrolled Students & Progress', 'Students enrolled in your courses with live lesson completion')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="text-muted small fw-semibold">Enrolled Students</div>
+                        <h3 class="fw-bold text-dark mb-0 mt-1">{{ number_format($kpis['enrolled_students'] ?? 0) }}</h3>
+                        <small class="text-muted">{{ number_format($kpis['completed_courses'] ?? 0) }} course completions</small>
+                    </div>
+                    <div class="cust-kpi-icon" style="background: #ecfeff; color: #0891b2;"><i class="fa-solid fa-graduation-cap"></i></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl col-sm-6">
             <div class="cust-kpi-card" role="button" tabindex="0" onclick="openCustKpi('repeat', 'Repeat Buyers', 'Loyal customers who placed 2 or more orders')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
@@ -71,8 +83,8 @@
                 </div>
             </div>
         </div>
-        <div class="col-xl-3 col-sm-6">
-            <div class="cust-kpi-card" role="button" tabindex="0" onclick="openCustKpi('new_month', 'New Customers This Month', 'First-time buyers and inquiries added this month')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
+        <div class="col-xl col-sm-6">
+            <div class="cust-kpi-card" role="button" tabindex="0" onclick="openCustKpi('new_month', 'New Customer / Students This Month', 'First-time buyers, students, and inquiries added this month')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
                         <div class="text-muted small fw-semibold">New This Month</div>
@@ -83,7 +95,7 @@
                 </div>
             </div>
         </div>
-        <div class="col-xl-3 col-sm-6">
+        <div class="col-xl col-sm-6">
             <div class="cust-kpi-card" role="button" tabindex="0" onclick="openCustKpi('top_spenders', 'Top Spending Customers', 'Highest lifetime value buyers in your store')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
@@ -102,11 +114,12 @@
         <div class="card-body p-3">
             <form method="GET" action="{{ route('seller.customers.index') }}" class="row g-2 align-items-center">
                 <div class="col-md-5">
-                    <input type="text" name="search" value="{{ $search }}" class="form-control form-control-sm" placeholder="Search name, email, phone, city, or purchased item...">
+                    <input type="text" name="search" value="{{ $search }}" class="form-control form-control-sm" placeholder="Search student name, email, course, or learned lesson...">
                 </div>
                 <div class="col-md-3">
                     <select name="sort" class="form-select form-select-sm" onchange="this.form.submit()">
                         <option value="recent" {{ $sortBy === 'recent' ? 'selected' : '' }}>Most Recent Activity</option>
+                        <option value="progress" {{ $sortBy === 'progress' ? 'selected' : '' }}>Highest Course Progress</option>
                         <option value="spent" {{ $sortBy === 'spent' ? 'selected' : '' }}>Highest Lifetime Spend</option>
                         <option value="orders" {{ $sortBy === 'orders' ? 'selected' : '' }}>Most Orders</option>
                     </select>
@@ -119,15 +132,15 @@
         </div>
     </div>
 
-    <!-- Customers Table -->
+    <!-- Customer / Students Table -->
     <div class="card border-0 shadow-sm rounded-4 overflow-hidden bg-white">
         <div class="table-responsive">
             <table class="table align-middle mb-0" style="font-size: 0.86rem;">
                 <thead class="table-light">
                     <tr>
-                        <th class="ps-3">Customer</th>
+                        <th class="ps-3">Customer / Student</th>
                         <th>Location &amp; Phone</th>
-                        <th>Latest Interest</th>
+                        <th style="min-width: 280px;">Course Progress &amp; What Learned</th>
                         <th>Orders</th>
                         <th>Lifetime Spend</th>
                         <th>Last Activity</th>
@@ -147,6 +160,7 @@
                                     'subject' => $c['last_item'],
                                 ]);
                             $custInitials = \App\Support\ChatAttachmentHelper::initials($c['name']);
+                            $enrs = $c['enrollments'] ?? [];
                         @endphp
                         <tr>
                             <td class="ps-3">
@@ -155,7 +169,12 @@
                                         {{ $custInitials }}
                                     </div>
                                     <div>
-                                        <div class="fw-bold text-dark">{{ $c['name'] }}</div>
+                                        <div class="fw-bold text-dark d-flex align-items-center gap-1 flex-wrap">
+                                            <span>{{ $c['name'] }}</span>
+                                            @if(!empty($enrs))
+                                                <span class="badge bg-info-subtle text-info rounded-pill" style="font-size: 0.68rem;">Student</span>
+                                            @endif
+                                        </div>
                                         <small class="text-muted">{{ $c['email'] }}</small>
                                     </div>
                                 </a>
@@ -164,8 +183,61 @@
                                 <div class="text-dark small">{{ $c['city'] }}</div>
                                 <small class="text-muted">{{ $c['phone'] }}</small>
                             </td>
-                            <td style="max-width: 240px;">
-                                <div class="text-truncate fw-semibold text-secondary">{{ $c['last_item'] }}</div>
+                            <td style="max-width: 340px;">
+                                @if(!empty($enrs))
+                                    @foreach(array_slice($enrs, 0, 2) as $enr)
+                                        @php
+                                            $pct = (int) ($enr['progress_percent'] ?? 0);
+                                            $isDone = ($enr['status'] ?? '') === 'Completed';
+                                            $barColor = $isDone ? 'bg-success' : ($pct > 0 ? 'bg-primary' : 'bg-secondary');
+                                            $badgeCls = $isDone
+                                                ? 'bg-success-subtle text-success'
+                                                : ($pct > 0 ? 'bg-primary-subtle text-primary' : 'bg-secondary-subtle text-secondary');
+                                            $learnedTitles = collect($enr['completed_lessons'] ?? [])->pluck('title')->take(2)->all();
+                                            $extraLearned = max(0, count($enr['completed_lessons'] ?? []) - 2);
+                                        @endphp
+                                        <div class="mb-2 {{ !$loop->last ? 'pb-2 border-bottom' : '' }}">
+                                            <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+                                                <span class="fw-semibold text-dark text-truncate" title="{{ $enr['course_title'] }}">{{ $enr['course_title'] }}</span>
+                                                <span class="badge {{ $badgeCls }} rounded-pill flex-shrink-0" style="font-size: 0.68rem;">
+                                                    {{ $enr['status'] }} ({{ $pct }}%)
+                                                </span>
+                                            </div>
+                                            <div class="progress mb-1" style="height: 6px; background: #e2e8f0;">
+                                                <div class="progress-bar {{ $barColor }}" role="progressbar" style="width: {{ $pct }}%;" aria-valuenow="{{ $pct }}" aria-valuemin="0" aria-valuemax="100"></div>
+                                            </div>
+                                            <div class="d-flex flex-wrap align-items-center justify-content-between gap-1 text-muted" style="font-size: 0.74rem;">
+                                                <span>
+                                                    @if(($enr['total_lessons'] ?? 0) > 0)
+                                                        {{ $enr['completed_count'] }}/{{ $enr['total_lessons'] }} lessons
+                                                    @else
+                                                        {{ $pct }}% progress
+                                                    @endif
+                                                </span>
+                                                @if($isDone && !empty($enr['completed_at']))
+                                                    <span class="text-success fw-semibold">Finished {{ $enr['completed_at'] }}</span>
+                                                @elseif(!empty($enr['current_lesson']))
+                                                    <span class="text-truncate" style="max-width: 190px;" title="{{ $enr['current_lesson'] }}">
+                                                        <i class="fa-solid fa-play-circle text-primary me-1"></i>{{ $enr['current_lesson'] }}
+                                                    </span>
+                                                @endif
+                                            </div>
+                                            @if(!empty($learnedTitles))
+                                                <div class="text-success mt-1 text-truncate" style="font-size: 0.73rem;" title="{{ implode(', ', collect($enr['completed_lessons'] ?? [])->pluck('title')->all()) }}">
+                                                    <i class="fa-solid fa-circle-check me-1"></i>Learned: {{ implode(', ', $learnedTitles) }}@if($extraLearned > 0) +{{ $extraLearned }} more @endif
+                                                </div>
+                                            @endif
+                                        </div>
+                                    @endforeach
+                                    @if(count($enrs) > 2)
+                                        <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none" style="font-size: 0.74rem;" onclick="openCustomerDossier(@js($c))">
+                                            +{{ count($enrs) - 2 }} more enrolled course(s) — View all
+                                        </button>
+                                    @endif
+                                @else
+                                    <div class="text-truncate fw-semibold text-secondary">{{ $c['last_item'] }}</div>
+                                    <small class="text-muted" style="font-size: 0.74rem;">Order / Inquiry</small>
+                                @endif
                             </td>
                             <td>
                                 <span class="badge bg-primary-subtle text-primary rounded-pill px-2.5">{{ $c['orders_count'] }}</span>
@@ -174,7 +246,7 @@
                             <td class="text-muted small">{{ $c['last_activity'] ?: '-' }}</td>
                             <td class="text-end pe-3 text-nowrap">
                                 <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-2.5 me-1" onclick="openCustomerDossier(@js($c))">
-                                    <i class="fa-regular fa-id-card me-1"></i> Details
+                                    <i class="fa-solid fa-book-open-reader me-1"></i> {{ !empty($enrs) ? 'Learning & Details' : 'Details' }}
                                 </button>
                                 <a href="{{ $custChatUrl }}" class="btn btn-primary btn-sm rounded-pill px-2.5">
                                     <i class="fa-solid fa-comments me-1"></i> Message
@@ -185,8 +257,8 @@
                         <tr>
                             <td colspan="7" class="text-center py-5 text-muted">
                                 <i class="fa-solid fa-users fs-2 mb-2 d-block opacity-50"></i>
-                                <div class="fw-semibold text-dark">No customers recorded yet</div>
-                                <div class="small">Customers from orders and direct chats appear here automatically.</div>
+                                <div class="fw-semibold text-dark">No customer / students recorded yet</div>
+                                <div class="small">Students from course enrollments, buyers from orders, and direct chats appear here automatically.</div>
                             </td>
                         </tr>
                     @endforelse
@@ -196,18 +268,19 @@
     </div>
 </div>
 
-<!-- Customer Details Modal -->
+<!-- Customer / Student Details & Learning Progress Modal -->
 <div class="modal fade" id="customerDossierModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+    <div class="modal-dialog modal-dialog-centered modal-xl modal-dialog-scrollable">
         <div class="modal-content border-0 shadow-lg rounded-4">
             <div class="modal-header border-bottom">
                 <div>
-                    <h5 class="modal-title fw-bold mb-0" id="cdName">Customer Profile</h5>
+                    <h5 class="modal-title fw-bold mb-0" id="cdName">Customer / Student Profile</h5>
                     <small class="text-muted" id="cdMeta"></small>
                 </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
+                <div id="cdLearningSection" class="mb-4"></div>
                 <h6 class="fw-bold small text-uppercase text-muted mb-2">Purchase History</h6>
                 <div class="table-responsive border rounded-3">
                     <table class="table align-middle mb-0" style="font-size: 0.85rem;">
@@ -280,8 +353,9 @@
                     <table class="table align-middle mb-0" style="font-size: 0.85rem;">
                         <thead class="table-light">
                             <tr>
-                                <th class="ps-3">Customer</th>
+                                <th class="ps-3">Customer / Student</th>
                                 <th>City / Phone</th>
+                                <th>Course Progress</th>
                                 <th>Orders</th>
                                 <th>Lifetime Spend</th>
                                 <th class="text-end pe-3">Last Activity</th>
@@ -317,35 +391,114 @@
     function filterCustKpi() {
         const t = (document.getElementById('ckSearch').value || '').trim().toLowerCase();
         if (!t) return renderCustRows(activeCustRows);
-        renderCustRows(activeCustRows.filter(c => `${c.name} ${c.email} ${c.city} ${c.phone}`.toLowerCase().includes(t)));
+        renderCustRows(activeCustRows.filter(c => `${c.name} ${c.email} ${c.city} ${c.phone} ${c.current_learning || ''}`.toLowerCase().includes(t)));
     }
 
     function renderCustRows(rows) {
         document.getElementById('ckCount').textContent = rows.length;
         const tbody = document.getElementById('ckBody');
         if (!rows.length) {
-            tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-muted">No customers in this segment.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-muted">No customer / students in this segment.</td></tr>';
             return;
         }
-        tbody.innerHTML = rows.map(c => `
+        tbody.innerHTML = rows.map(c => {
+            const progHtml = (c.enrolled_count > 0)
+                ? `<div class="fw-semibold text-primary">${escC(c.avg_progress)}% avg (${escC(c.completed_lessons_count)}/${escC(c.total_lessons_count)} lessons)</div><small class="text-muted">${escC(c.current_learning || '-')}</small>`
+                : `<span class="text-muted small">${escC(c.last_item || 'Buyer / Lead')}</span>`;
+            return `
             <tr>
                 <td class="ps-3"><div class="fw-bold">${escC(c.name)}</div><small class="text-muted">${escC(c.email)}</small></td>
                 <td><div>${escC(c.city)}</div><small class="text-muted">${escC(c.phone)}</small></td>
+                <td>${progHtml}</td>
                 <td><span class="badge bg-primary-subtle text-primary rounded-pill">${escC(c.orders_count)}</span></td>
                 <td class="fw-bold text-success">₹${Number(c.total_spent || 0).toLocaleString()}</td>
                 <td class="text-end pe-3 text-muted small">${escC(c.last_activity || '-')}</td>
             </tr>
-        `).join('');
+        `;
+        }).join('');
     }
 
     function openCustomerDossier(c) {
-        document.getElementById('cdName').textContent = c.name || 'Customer';
+        document.getElementById('cdName').textContent = c.name || 'Customer / Student';
         document.getElementById('cdMeta').textContent = `${c.email || '-'} • ${c.phone || '-'} • ${c.city || '-'}`;
+
+        const learningEl = document.getElementById('cdLearningSection');
+        const enrollments = Array.isArray(c.enrollments) ? c.enrollments : [];
+        if (enrollments.length) {
+            learningEl.innerHTML = `
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <h6 class="fw-bold small text-uppercase text-muted mb-0">Course Completion &amp; What Student Learned</h6>
+                    <span class="badge bg-info-subtle text-info rounded-pill">${enrollments.length} Enrolled Course(s) • ${escC(c.avg_progress || 0)}% Avg Completion</span>
+                </div>
+                <div class="d-flex flex-column gap-3">
+                    ${enrollments.map(enr => {
+                        const pct = Number(enr.progress_percent || 0);
+                        const isDone = enr.status === 'Completed';
+                        const barCls = isDone ? 'bg-success' : (pct > 0 ? 'bg-primary' : 'bg-secondary');
+                        const badgeCls = isDone ? 'bg-success-subtle text-success' : (pct > 0 ? 'bg-primary-subtle text-primary' : 'bg-secondary-subtle text-secondary');
+                        const completed = Array.isArray(enr.completed_lessons) ? enr.completed_lessons : [];
+                        const remaining = Array.isArray(enr.remaining_lessons) ? enr.remaining_lessons : [];
+                        const completedListHtml = completed.length
+                            ? completed.map(l => `
+                                <li class="list-group-item px-0 py-1.5 border-0 d-flex justify-content-between align-items-start gap-2" style="font-size:0.82rem;">
+                                    <span><i class="fa-solid fa-circle-check text-success me-1"></i><strong>${escC(l.title)}</strong> <span class="text-muted">(${escC(l.section)})</span></span>
+                                    ${l.completed_at ? `<span class="text-muted text-nowrap" style="font-size:0.74rem;">${escC(l.completed_at)}</span>` : ''}
+                                </li>`).join('')
+                            : '<div class="text-muted small fst-italic py-1">No lessons completed yet.</div>';
+                        const remainingListHtml = remaining.length
+                            ? remaining.map(l => `
+                                <li class="list-group-item px-0 py-1 border-0 text-muted" style="font-size:0.8rem;">
+                                    <i class="fa-regular fa-circle me-1"></i>${escC(l.title)} <span class="opacity-75">(${escC(l.section)})</span>
+                                </li>`).join('')
+                            : '<div class="text-success small fw-semibold py-1"><i class="fa-solid fa-award me-1"></i>All modules completed!</div>';
+
+                        return `
+                        <div class="border rounded-4 p-3 bg-light-subtle">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                <div>
+                                    <div class="fw-bold text-dark">${escC(enr.course_title)}</div>
+                                    <div class="small text-muted">Enrolled: ${escC(enr.enrolled_at || '-')}${enr.completed_at ? ` • Completed: <strong class="text-success">${escC(enr.completed_at)}</strong>` : ''}</div>
+                                </div>
+                                <span class="badge ${badgeCls} rounded-pill px-3 py-1">${escC(enr.status)} — ${pct}%</span>
+                            </div>
+                            <div class="progress mb-2" style="height: 8px; background: #e2e8f0;">
+                                <div class="progress-bar ${barCls}" style="width: ${pct}%;"></div>
+                            </div>
+                            <div class="d-flex flex-wrap justify-content-between gap-2 small mb-3">
+                                <span class="text-dark fw-semibold">${escC(enr.completed_count || 0)} of ${escC(enr.total_lessons || 0)} lessons completed</span>
+                                <span class="text-primary fw-semibold"><i class="fa-solid fa-bullseye me-1"></i>Current / Next Topic: ${escC(enr.current_lesson || '-')}</span>
+                            </div>
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <div class="bg-white border rounded-3 p-2.5 h-100">
+                                        <div class="small fw-bold text-success mb-1"><i class="fa-solid fa-check-double me-1"></i>What Student Learned (${completed.length})</div>
+                                        <ul class="list-group list-group-flush">${completedListHtml}</ul>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="bg-white border rounded-3 p-2.5 h-100">
+                                        <div class="small fw-bold text-secondary mb-1"><i class="fa-regular fa-clock me-1"></i>Remaining Lessons (${remaining.length})</div>
+                                        <ul class="list-group list-group-flush">${remainingListHtml}</ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>`;
+                    }).join('')}
+                </div>
+            `;
+        } else {
+            learningEl.innerHTML = `
+                <div class="alert alert-light border rounded-3 py-2 px-3 small text-muted mb-0">
+                    <i class="fa-solid fa-circle-info me-1"></i> This customer has no course enrollments yet (product order or direct inquiry).
+                </div>
+            `;
+        }
+
         const tbody = document.getElementById('cdOrdersBody');
         const ords = Array.isArray(c.orders) ? c.orders : [];
         tbody.innerHTML = ords.length
             ? ords.map(o => `<tr><td class="ps-3 font-monospace fw-bold">${escC(o.order_number)}<div class="small fw-normal text-muted">${escC(o.date)}</div></td><td>${escC(o.item_title)}</td><td>${escC(o.order_type)}</td><td class="fw-bold">₹${Number(o.amount||0).toLocaleString()}</td><td>${escC(o.status)}</td></tr>`).join('')
-            : '<tr><td colspan="5" class="text-center py-4 text-muted">Engaged via direct chat / inquiry (no paid orders yet).</td></tr>';
+            : '<tr><td colspan="5" class="text-center py-4 text-muted">Enrolled directly or engaged via inquiry chat.</td></tr>';
         bootstrap.Modal.getOrCreateInstance(document.getElementById('customerDossierModal')).show();
     }
 

@@ -608,11 +608,11 @@
                 </a>
             </li>
 
-            <!-- 10. Customers -->
+            <!-- 10. Customer / Students -->
             <li class="dc-menu-item">
                 <a href="{{ route('seller.customers.index') }}" class="dc-menu-link {{ request()->routeIs('seller.customers.*') ? 'active' : '' }}">
                     <i class="fa-solid fa-users menu-icon"></i>
-                    <span>Customers</span>
+                    <span>Customer / Students</span>
                 </a>
             </li>
 
