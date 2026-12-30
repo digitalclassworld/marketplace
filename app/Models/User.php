@@ -23,6 +23,7 @@ class User extends Authenticatable
      * @var list<string>
      */
     protected $fillable = [
+        'customer_code',
         'name',
         'email',
         'google_id',
@@ -89,6 +90,84 @@ class User extends Authenticatable
     }
 
     protected static bool $credentialColumnsChecked = false;
+    protected static bool $customerCodeColumnChecked = false;
+
+    protected static function booted(): void
+    {
+        static::created(function (User $user): void {
+            if (empty($user->attributes['customer_code'])) {
+                $user->ensureUniqueCodeSaved();
+            }
+        });
+    }
+
+    /**
+     * Format deterministic unique ID for a customer account.
+     */
+    public static function formatCustomerCode(int $id): string
+    {
+        return 'DC-CUST-' . str_pad((string) max(1, $id), 6, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Accessor returning persistent or formatted Unique Customer ID.
+     */
+    public function getCustomerCodeAttribute($value): string
+    {
+        $clean = trim((string) ($value ?? ''));
+        if ($clean !== '') {
+            return $clean;
+        }
+        return static::formatCustomerCode((int) ($this->id ?? 0));
+    }
+
+    /**
+     * Ensure customer_code column exists on users table (idempotent).
+     */
+    public static function ensureCustomerCodeColumnExist(): void
+    {
+        if (static::$customerCodeColumnChecked) {
+            return;
+        }
+        static::$customerCodeColumnChecked = true;
+
+        try {
+            if (Schema::hasTable('users') && !Schema::hasColumn('users', 'customer_code')) {
+                Schema::table('users', function (Blueprint $table) {
+                    $table->string('customer_code', 32)->nullable()->unique()->after('id');
+                });
+            }
+        } catch (\Throwable $e) {
+            // Silently ignore if DDL is disallowed in current runtime
+        }
+    }
+
+    /**
+     * Persist generated Unique Customer ID when missing.
+     */
+    public function ensureUniqueCodeSaved(): string
+    {
+        $existing = trim((string) ($this->attributes['customer_code'] ?? ''));
+        if ($existing !== '') {
+            return $existing;
+        }
+
+        $code = static::formatCustomerCode((int) ($this->id ?? 0));
+        static::ensureCustomerCodeColumnExist();
+
+        try {
+            if ($this->id && Schema::hasTable('users') && Schema::hasColumn('users', 'customer_code')) {
+                \Illuminate\Support\Facades\DB::table('users')
+                    ->where('id', $this->id)
+                    ->whereNull('customer_code')
+                    ->update(['customer_code' => $code]);
+                $this->setRawAttributes(array_merge($this->attributes, ['customer_code' => $code]), true);
+            }
+        } catch (\Throwable $e) {
+        }
+
+        return $code;
+    }
 
     /**
      * Ensure admin credential & block columns exist on the users table cleanly (idempotent).

@@ -79,6 +79,14 @@ class AdminUserController extends Controller
                   ->orWhere('city', 'like', "%{$search}%")
                   ->orWhere('profession', 'like', "%{$search}%");
 
+                if (Schema::hasColumn('users', 'customer_code')) {
+                    $q->orWhere('customer_code', 'like', "%{$search}%");
+                }
+
+                if (preg_match('/^DC-CUST-0*(\d+)$/i', $search, $cm) && (int) $cm[1] > 0) {
+                    $q->orWhere('id', (int) $cm[1]);
+                }
+
                 if (is_numeric($search)) {
                     $q->orWhere('id', (int) $search);
                 }
@@ -401,7 +409,7 @@ class AdminUserController extends Controller
 
             return [
                 'id'                  => $u->id,
-                'code'                => $sellerObj?->seller_code ?: ('UDC' . str_pad((string)$u->id, 5, '0', STR_PAD_LEFT)),
+                'code'                => $sellerObj?->seller_code ?: $u->customer_code,
                 'name'                => $u->name,
                 'email'               => $u->email,
                 'phone'               => $u->phone ?: 'N/A',
@@ -959,6 +967,14 @@ class AdminUserController extends Controller
                   ->orWhere('city', 'like', "%{$search}%")
                   ->orWhere('profession', 'like', "%{$search}%");
 
+                if (Schema::hasColumn('users', 'customer_code')) {
+                    $q->orWhere('customer_code', 'like', "%{$search}%");
+                }
+
+                if (preg_match('/^DC-CUST-0*(\d+)$/i', $search, $cm) && (int) $cm[1] > 0) {
+                    $q->orWhere('id', (int) $cm[1]);
+                }
+
                 if (is_numeric($search)) {
                     $q->orWhere('id', (int) $search);
                 }
@@ -991,7 +1007,7 @@ class AdminUserController extends Controller
 
             return [
                 'id'            => $u->id,
-                'code'          => $sellerObj?->seller_code ?: ('UDC' . str_pad((string) $u->id, 5, '0', STR_PAD_LEFT)),
+                'code'          => $sellerObj?->seller_code ?: $u->customer_code,
                 'name'          => $u->name,
                 'email'         => $u->email,
                 'phone'         => $u->phone ?: 'N/A',

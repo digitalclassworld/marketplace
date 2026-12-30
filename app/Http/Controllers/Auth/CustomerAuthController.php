@@ -353,6 +353,8 @@ class CustomerAuthController extends Controller
             return redirect()->route('customer.login')->with('warning', 'Please login to access your account.');
         }
 
+        $user->ensureUniqueCodeSaved();
+
         $ordersCount = Order::where(function($q) use ($user) {
             if ($user->email) $q->where('customer_email', $user->email);
             if ($user->phone) $q->orWhere('customer_phone', $user->phone);

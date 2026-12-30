@@ -675,6 +675,9 @@
                     ];
                     $displayName = $loggedUser->name ?? 'Student';
                     $initials = strtoupper(substr($displayName, 0, 1));
+                    $loggedCustomerCode = ($loggedUser instanceof \App\Models\User)
+                        ? $loggedUser->customer_code
+                        : null;
                 @endphp
                 <div class="dropdown">
                     <div class="topbar-user-pill dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
@@ -685,14 +688,27 @@
                         @endif
                         <div class="topbar-user-info">
                             <div class="topbar-user-name">{{ Str::limit($displayName, 14) }}</div>
-                            <div class="topbar-user-role">{{ $loggedUser->profession ?: 'Student' }}</div>
+                            <div class="topbar-user-role">
+                                @if($loggedCustomerCode)
+                                    <span class="text-primary fw-semibold font-monospace">{{ $loggedCustomerCode }}</span>
+                                @else
+                                    {{ $loggedUser->profession ?: 'Student' }}
+                                @endif
+                            </div>
                         </div>
                         <i class="fa-solid fa-chevron-down text-muted small ms-1" style="font-size: 0.65rem;"></i>
                     </div>
-                    <ul class="dropdown-menu dropdown-menu-end shadow border-0 rounded-3 p-2 mt-2" style="font-size: 0.85rem; min-width: 210px;">
+                    <ul class="dropdown-menu dropdown-menu-end shadow border-0 rounded-3 p-2 mt-2" style="font-size: 0.85rem; min-width: 225px;">
                         <li class="px-2 py-1">
                             <div class="fw-bold text-dark">{{ $displayName }}</div>
                             <div class="text-muted small">{{ $loggedUser->email ?? 'student@digitalclass.com' }}</div>
+                            @if($loggedCustomerCode)
+                                <div class="mt-1">
+                                    <span class="badge bg-primary-subtle text-primary font-monospace fw-bold px-2 py-1 rounded-pill" style="font-size: 0.72rem;">
+                                        ID: {{ $loggedCustomerCode }}
+                                    </span>
+                                </div>
+                            @endif
                         </li>
                         <li><hr class="dropdown-divider my-2"></li>
                         <li><a class="dropdown-item rounded-2 py-2" href="{{ route('customer.dashboard') }}"><i class="fa-solid fa-house me-2 text-primary"></i> Dashboard</a></li>

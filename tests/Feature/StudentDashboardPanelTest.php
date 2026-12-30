@@ -390,4 +390,39 @@ class StudentDashboardPanelTest extends TestCase
             ->assertSee($bizName)
             ->assertSee('savedBizKpiModal', false);
     }
+
+    public function test_customer_unique_id_is_generated_and_shown_in_profile_and_navbar(): void
+    {
+        $expectedCode = \App\Models\User::formatCustomerCode((int) $this->student->id);
+
+        // Visiting customer profile ensures existing customers have customer_code persisted & shown
+        $profileRes = $this->actingAs($this->student, 'web')->get(route('customer.profile'));
+        $profileRes->assertStatus(200)
+            ->assertSee('Unique Customer ID')
+            ->assertSee('Customer ID: ' . $expectedCode)
+            ->assertSee('ID: ' . $expectedCode)
+            ->assertSee('value="' . $expectedCode . '"', false);
+
+        $this->assertDatabaseHas('users', [
+            'id'            => $this->student->id,
+            'customer_code' => $expectedCode,
+        ]);
+
+        // Also visible on dashboard top navbar
+        $this->actingAs($this->student, 'web')->get(route('customer.dashboard'))
+            ->assertStatus(200)
+            ->assertSee($expectedCode);
+
+        // Newly created users automatically receive a persistent Unique Customer ID
+        $freshCustomer = \App\Models\User::factory()->create([
+            'role'       => 'customer',
+            'profession' => 'Student / Learner',
+        ]);
+        $freshExpected = \App\Models\User::formatCustomerCode((int) $freshCustomer->id);
+        $this->assertSame($freshExpected, $freshCustomer->fresh()->customer_code);
+        $this->assertDatabaseHas('users', [
+            'id'            => $freshCustomer->id,
+            'customer_code' => $freshExpected,
+        ]);
+    }
 }

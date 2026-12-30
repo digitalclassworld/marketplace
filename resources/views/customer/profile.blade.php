@@ -106,18 +106,24 @@
 @endsection
 
 @section('content')
+@php
+    $customerCode = $user->customer_code;
+@endphp
 <div class="dc-profile-wrapper">
     <div class="container">
 
         <!-- Page Header -->
         <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-3">
             <div>
-                <div class="d-flex align-items-center gap-2 mb-1">
+                <div class="d-flex align-items-center gap-2 flex-wrap mb-1">
                     <span class="badge bg-primary-subtle text-primary fw-bold px-2.5 py-1 rounded-pill" style="font-size: 0.72rem;">
                         <i class="fa-solid fa-user-gear me-1"></i> Account Settings
                     </span>
                     <span class="badge bg-success-subtle text-success fw-bold px-2.5 py-1 rounded-pill" style="font-size: 0.72rem;">
                         <i class="fa-solid fa-circle-check me-1"></i> Active Customer
+                    </span>
+                    <span class="badge bg-dark-subtle text-dark font-monospace fw-bold px-2.5 py-1 rounded-pill" style="font-size: 0.72rem;">
+                        <i class="fa-solid fa-id-badge me-1 text-primary"></i> Customer ID: {{ $customerCode }}
                     </span>
                 </div>
                 <h3 class="fw-bold text-dark mb-0">My Account</h3>
@@ -185,6 +191,13 @@
                     <h5 class="fw-bold text-dark mb-0.5">{{ $user->name }}</h5>
                     <p class="text-muted small text-truncate mb-2">{{ $user->email }}</p>
 
+                    <div class="d-inline-flex align-items-center gap-2 px-3 py-1.5 rounded-pill bg-primary bg-opacity-10 border border-primary border-opacity-25 mb-3">
+                        <span class="text-primary fw-bold font-monospace small" id="leftCardUniqueId">{{ $customerCode }}</span>
+                        <button type="button" class="btn btn-link btn-sm p-0 text-primary text-decoration-none" title="Copy Unique Customer ID" onclick="copyCustomerUniqueId('{{ $customerCode }}', this)">
+                            <i class="fa-regular fa-copy"></i>
+                        </button>
+                    </div>
+
                     <div class="d-flex align-items-center justify-content-center gap-1.5 flex-wrap mb-3">
                         <span class="badge bg-primary bg-opacity-10 text-primary fw-bold px-2.5 py-1 rounded-pill" style="font-size: 0.75rem;">
                             {{ $user->profession ?: 'Student / Learner' }}
@@ -197,8 +210,8 @@
                     <!-- Quick Information List -->
                     <div class="text-start p-3 rounded-3 bg-light border small text-secondary mb-3">
                         <div class="d-flex justify-content-between py-1.5 border-bottom">
-                            <span class="text-muted">Account ID:</span>
-                            <span class="fw-bold text-dark font-monospace">UDC{{ str_pad((string)$user->id, 5, '0', STR_PAD_LEFT) }}</span>
+                            <span class="text-muted">Unique Customer ID:</span>
+                            <span class="fw-bold text-primary font-monospace">{{ $customerCode }}</span>
                         </div>
                         <div class="d-flex justify-content-between py-1.5 border-bottom">
                             <span class="text-muted">Mobile:</span>
@@ -273,6 +286,20 @@
                             <p class="text-muted small mb-3">Your primary identity details used across orders and invoices</p>
 
                             <div class="row g-3">
+                                <div class="col-12">
+                                    <label class="form-label small fw-bold text-dark mb-1">
+                                        Unique Customer ID
+                                    </label>
+                                    <div class="input-group profile-input-group">
+                                        <span class="input-group-text"><i class="fa-solid fa-id-card text-primary"></i></span>
+                                        <input type="text" id="customerUniqueIdField" class="form-control font-monospace fw-bold text-primary" value="{{ $customerCode }}" readonly>
+                                        <button class="btn btn-outline-primary border-0 btn-sm px-3 fw-semibold" type="button" onclick="copyCustomerUniqueId('{{ $customerCode }}', this)">
+                                            <i class="fa-regular fa-copy me-1"></i> Copy ID
+                                        </button>
+                                    </div>
+                                    <div class="form-text small text-muted" style="font-size: 0.72rem;">Your permanent Unique Customer ID used for support, orders, and educator chats</div>
+                                </div>
+
                                 <div class="col-md-6">
                                     <label class="form-label small fw-bold text-dark mb-1">
                                         Full Name <span class="text-danger">*</span>
@@ -376,6 +403,20 @@
                             <p class="text-muted small mb-3">Your default city and state for marketplace shipping and local services</p>
 
                             <div class="row g-3">
+                                <div class="col-12">
+                                    <label class="form-label small fw-bold text-dark mb-1">
+                                        Unique Customer ID
+                                    </label>
+                                    <div class="input-group profile-input-group">
+                                        <span class="input-group-text"><i class="fa-solid fa-id-card text-primary"></i></span>
+                                        <input type="text" id="customerUniqueIdField" class="form-control font-monospace fw-bold text-primary" value="{{ $customerCode }}" readonly>
+                                        <button class="btn btn-outline-primary border-0 btn-sm px-3 fw-semibold" type="button" onclick="copyCustomerUniqueId('{{ $customerCode }}', this)">
+                                            <i class="fa-regular fa-copy me-1"></i> Copy ID
+                                        </button>
+                                    </div>
+                                    <div class="form-text small text-muted" style="font-size: 0.72rem;">Your permanent Unique Customer ID used for support, orders, and educator chats</div>
+                                </div>
+
                                 <div class="col-md-6">
                                     <label class="form-label small fw-bold text-dark mb-1">
                                         City
@@ -548,6 +589,28 @@ function togglePasswordVisibility(inputId, btn) {
         input.type = 'password';
         icon.classList.remove('fa-eye-slash');
         icon.classList.add('fa-eye');
+    }
+}
+
+function copyCustomerUniqueId(code, btn) {
+    if (!code) return;
+    const origHtml = btn ? btn.innerHTML : '';
+    const finishCopy = function() {
+        if (btn) {
+            btn.innerHTML = '<i class="fa-solid fa-check text-success me-1"></i> Copied';
+            setTimeout(() => { btn.innerHTML = origHtml; }, 1800);
+        }
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(code).then(finishCopy).catch(finishCopy);
+    } else {
+        const tmp = document.createElement('input');
+        tmp.value = code;
+        document.body.appendChild(tmp);
+        tmp.select();
+        document.execCommand('copy');
+        document.body.removeChild(tmp);
+        finishCopy();
     }
 }
 </script>
