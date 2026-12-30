@@ -474,10 +474,11 @@
     <aside class="dc-student-sidebar" id="studentSidebar">
         <div>
             <!-- Sidebar Header Brand -->
-            <div class="dc-sidebar-header">
+            <div class="dc-sidebar-header flex-column align-items-start gap-2">
                 <a href="{{ route('customer.dashboard') }}" class="d-inline-flex align-items-center text-decoration-none">
                     <img src="{{ asset('images/logo.png') }}" alt="Digital Class" class="dc-sidebar-logo">
                 </a>
+                <span class="badge bg-primary text-uppercase px-2.5 py-1" style="font-size: 0.68rem; letter-spacing: 0.06em; font-weight: 700; border-radius: 6px;">Customer</span>
             </div>
 
             <!-- Sidebar Navigation Links -->

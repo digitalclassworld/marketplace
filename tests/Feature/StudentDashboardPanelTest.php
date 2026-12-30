@@ -408,9 +408,10 @@ class StudentDashboardPanelTest extends TestCase
             'customer_code' => $expectedCode,
         ]);
 
-        // Also visible on dashboard top navbar
+        // Also visible on dashboard top navbar + Customer badge under sidebar logo
         $this->actingAs($this->student, 'web')->get(route('customer.dashboard'))
             ->assertStatus(200)
+            ->assertSee('>Customer</span>', false)
             ->assertSee($expectedCode);
 
         // Newly created users automatically receive a persistent Unique Customer ID
