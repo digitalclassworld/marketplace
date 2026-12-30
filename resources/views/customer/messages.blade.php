@@ -6,28 +6,43 @@
 <style>
     .chat-container-layout {
         display: grid;
-        grid-template-columns: 330px 1fr 300px;
-        gap: 1.25rem;
-        height: calc(100vh - 200px);
-        min-height: 640px;
+        grid-template-columns: 280px minmax(0, 1fr) 265px;
+        gap: 1rem;
+        height: calc(100vh - 205px);
+        min-height: 540px;
+        max-height: 780px;
     }
 
-    @media (max-width: 1200px) {
+    .cust-info-toggle-btn {
+        display: none;
+    }
+
+    @media (max-width: 1359px) {
         .chat-container-layout {
-            grid-template-columns: 300px 1fr;
+            grid-template-columns: 270px minmax(0, 1fr);
         }
         .chat-info-column {
-            display: none;
+            display: none !important;
+        }
+        .cust-info-toggle-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
         }
     }
 
-    @media (max-width: 900px) {
+    @media (max-width: 991px) {
         .chat-container-layout {
-            grid-template-columns: 1fr;
+            grid-template-columns: minmax(0, 1fr);
             height: auto;
+            max-height: none;
         }
         .chat-sidebar-column {
-            max-height: 360px;
+            max-height: 320px;
+        }
+        .chat-main-column {
+            height: 68vh;
+            min-height: 480px;
         }
     }
 
@@ -38,37 +53,43 @@
         display: flex;
         flex-direction: column;
         overflow: hidden;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+        min-width: 0;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
     }
 
     .chat-tabs-bar {
-        padding: 0.75rem 0.75rem 0.5rem;
-        display: flex;
-        gap: 0.3rem;
+        padding: 0.6rem;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.35rem;
         border-bottom: 1px solid #f1f5f9;
-        overflow-x: auto;
+        background: #ffffff;
     }
 
     .chat-tab-pill {
-        border: none;
-        background: transparent;
-        color: #64748b;
-        font-size: 0.78rem;
+        border: 1px solid transparent;
+        background: #f8fafc;
+        color: #475569;
+        font-size: 0.75rem;
         font-weight: 600;
-        padding: 0.35rem 0.65rem;
-        border-radius: 20px;
+        padding: 0.38rem 0.5rem;
+        border-radius: 10px;
         white-space: nowrap;
+        text-align: center;
+        overflow: hidden;
+        text-overflow: ellipsis;
         cursor: pointer;
         text-decoration: none;
         transition: all 0.2s;
     }
     .chat-tab-pill:hover {
         background: #f1f5f9;
-        color: #1e293b;
+        color: #0f172a;
     }
     .chat-tab-pill.active {
         background: #0066ff;
         color: #ffffff;
+        box-shadow: 0 2px 6px rgba(0, 102, 255, 0.2);
     }
 
     .conversation-list-scroll {
@@ -179,17 +200,20 @@
         display: flex;
         flex-direction: column;
         overflow: hidden;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+        min-width: 0;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
         position: relative;
     }
 
     .chat-header-bar {
-        padding: 0.85rem 1.25rem;
+        padding: 0.75rem 1.15rem;
         border-bottom: 1px solid #e2e8f0;
         display: flex;
         justify-content: space-between;
         align-items: center;
+        gap: 0.75rem;
         background: #ffffff;
+        flex-shrink: 0;
     }
 
     .chat-header-subject-thumb {
@@ -433,16 +457,18 @@
 
     .chat-info-column {
         overflow-y: auto;
+        min-width: 0;
         display: flex;
         flex-direction: column;
-        gap: 1rem;
+        gap: 0.75rem;
     }
     .chat-card {
         background: #ffffff;
         border-radius: 16px;
         border: 1px solid #e2e8f0;
-        padding: 1.15rem;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+        padding: 0.95rem;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+        word-break: break-word;
     }
     .quick-action-btn {
         width: 100%;
@@ -471,46 +497,46 @@
 @endsection
 
 @section('content')
-<div class="py-4 bg-light" style="min-height: calc(100vh - 200px);">
-    <div class="container">
+<div class="py-3 bg-light" style="min-height: calc(100vh - 90px);">
+    <div class="container-fluid px-3 px-lg-4">
         <!-- Header -->
-        <div class="d-flex align-items-center justify-content-between mb-4 flex-wrap gap-2">
+        <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
             <div>
-                <h3 class="fw-bold text-dark mb-1">
+                <h4 class="fw-bold text-dark mb-0">
                     <i class="fa-regular fa-message text-primary me-2"></i> Messages &amp; Support Desk
-                </h3>
+                </h4>
                 <p class="text-muted small mb-0">Direct communication with Digital Class support advisors and verified sellers / instructors</p>
             </div>
             <div class="d-flex align-items-center gap-2">
-                <a href="{{ route('customer.dashboard') }}" class="btn btn-outline-secondary btn-sm fw-semibold rounded-pill px-3">
+                <a href="{{ route('customer.dashboard') }}" class="btn btn-outline-secondary btn-sm fw-semibold rounded-pill px-3 text-nowrap">
                     <i class="fa-solid fa-arrow-left me-1"></i> Dashboard
                 </a>
-                <a href="https://wa.me/919876543210?text=Hello%20Digital%20Class%20Support" target="_blank" class="btn btn-success btn-sm fw-semibold rounded-pill px-3 shadow-sm">
+                <a href="https://wa.me/919876543210?text=Hello%20Digital%20Class%20Support" target="_blank" class="btn btn-success btn-sm fw-semibold rounded-pill px-3 shadow-sm text-nowrap">
                     <i class="fa-brands fa-whatsapp me-1"></i> WhatsApp Support
                 </a>
             </div>
         </div>
 
         @if(session('success'))
-            <div class="alert alert-success alert-dismissible fade show border-0 rounded-3 shadow-sm mb-4" role="alert">
+            <div class="alert alert-success alert-dismissible fade show border-0 rounded-3 shadow-sm mb-3 py-2" role="alert">
                 <i class="fa-solid fa-circle-check me-2"></i> {{ session('success') }}
                 <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
             </div>
         @endif
         @if(session('error'))
-            <div class="alert alert-danger alert-dismissible fade show border-0 rounded-3 shadow-sm mb-4" role="alert">
+            <div class="alert alert-danger alert-dismissible fade show border-0 rounded-3 shadow-sm mb-3 py-2" role="alert">
                 <i class="fa-solid fa-circle-exclamation me-2"></i> {{ session('error') }}
                 <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
             </div>
         @endif
 
         <!-- Message Mode Nav Tabs: 1) Msg to Digital Class Support, 2) Msg to Seller -->
-        <div class="card border-0 shadow-sm rounded-4 p-2 bg-white mb-4">
+        <div class="card border-0 shadow-sm rounded-4 p-1.5 bg-white mb-3">
             <ul class="nav nav-pills nav-fill gap-2" id="messageHubTabs" role="tablist">
                 <li class="nav-item" role="presentation">
                     <a href="{{ route('customer.messages', ['tab' => 'support']) }}"
-                       class="nav-link rounded-3 fw-bold py-2.5 d-flex align-items-center justify-content-center gap-2 {{ ($activeTab ?? 'support') === 'support' ? 'active bg-primary text-white shadow-sm' : 'text-dark bg-light' }}">
-                        <i class="fa-solid fa-headset fs-5"></i>
+                       class="nav-link rounded-3 fw-bold py-2 d-flex align-items-center justify-content-center gap-2 {{ ($activeTab ?? 'support') === 'support' ? 'active bg-primary text-white shadow-sm' : 'text-dark bg-light' }}">
+                        <i class="fa-solid fa-headset"></i>
                         <span>Digital Class Support Desk</span>
                         @if(isset($conversations) && $conversations->isNotEmpty())
                             <span class="badge rounded-pill {{ ($activeTab ?? 'support') === 'support' ? 'bg-white text-primary' : 'bg-primary text-white' }} small">
@@ -521,8 +547,8 @@
                 </li>
                 <li class="nav-item" role="presentation">
                     <a href="{{ route('customer.messages', ['tab' => 'sellers']) }}"
-                       class="nav-link rounded-3 fw-bold py-2.5 d-flex align-items-center justify-content-center gap-2 {{ ($activeTab ?? 'support') === 'sellers' ? 'active bg-primary text-white shadow-sm' : 'text-dark bg-light' }}">
-                        <i class="fa-solid fa-store fs-5"></i>
+                       class="nav-link rounded-3 fw-bold py-2 d-flex align-items-center justify-content-center gap-2 {{ ($activeTab ?? 'support') === 'sellers' ? 'active bg-primary text-white shadow-sm' : 'text-dark bg-light' }}">
+                        <i class="fa-solid fa-store"></i>
                         <span>Messages to Sellers &amp; Instructors</span>
                         @if(isset($sellerChats) && $sellerChats->isNotEmpty())
                             <span class="badge rounded-pill {{ ($activeTab ?? 'support') === 'sellers' ? 'bg-white text-primary' : 'bg-primary text-white' }} small">
@@ -693,11 +719,22 @@
                 $unstartedSellerProfiles = $sellerProfilesCol->filter(fn($p) => !in_array((int) $p['seller_id'], $chattedSellerIds, true))->values();
                 $allSidebarCount = $sellerChats->count() + $unstartedSellerProfiles->count();
 
-                $activeCustomInst = ($activeSellerChat && !empty($activeSellerChat->subject_type) && !str_starts_with((string)$activeSellerChat->subject_type, 'Course: #') && $activeSellerChat->subject_type !== 'Course Inquiry' && $activeSellerChat->subject_type !== 'Course / Service Query')
-                    ? $activeSellerChat->subject_type
-                    : null;
+                $genericSubjects = ['course inquiry', 'customer inquiry', 'service inquiry', 'general inquiry', 'course / service query', 'order support', 'support'];
+                $resolveChatSellerName = static function ($chat) use ($genericSubjects) {
+                    $st = trim((string) ($chat->subject_type ?? ''));
+                    $useCustom = $st !== ''
+                        && !str_starts_with($st, 'Course: #')
+                        && !in_array(strtolower($st), $genericSubjects, true);
+                    if ($useCustom) {
+                        return $st;
+                    }
+                    return $chat->seller?->businessDetail?->business_name
+                        ?: ($chat->seller?->store_name
+                        ?: ($chat->seller?->user?->name ?: 'Course Seller'));
+                };
+
                 $activeSellerName = $activeSellerChat
-                    ? ($activeCustomInst ?: ($activeSellerChat->seller?->businessDetail?->business_name ?: ($activeSellerChat->seller?->store_name ?: ($activeSellerChat->seller?->user?->name ?: 'Course Seller'))))
+                    ? $resolveChatSellerName($activeSellerChat)
                     : ($activeSellerProfile['name'] ?? 'Course Seller');
                 $activeSellerAvatar = $activeSellerChat
                     ? \App\Support\ChatAttachmentHelper::resolveAvatarUrl($activeSellerChat->seller?->user?->avatar)
@@ -819,10 +856,7 @@
                         @else
                             @forelse($sellerChats as $chat)
                                 @php
-                                    $customSubjectInst = (!empty($chat->subject_type) && !str_starts_with((string)$chat->subject_type, 'Course: #') && $chat->subject_type !== 'Course Inquiry' && $chat->subject_type !== 'Course / Service Query')
-                                        ? $chat->subject_type
-                                        : null;
-                                    $sellerName = $customSubjectInst ?: ($chat->seller?->businessDetail?->business_name ?: ($chat->seller?->store_name ?: ($chat->seller?->user?->name ?: 'Course Seller')));
+                                    $sellerName = $resolveChatSellerName($chat);
                                     $isActive = isset($activeSellerChat) && $activeSellerChat->id === $chat->id;
                                     $sellerAvatar = \App\Support\ChatAttachmentHelper::resolveAvatarUrl($chat->seller?->user?->avatar);
                                     $sellerInitials = \App\Support\ChatAttachmentHelper::initials($sellerName);
@@ -906,7 +940,7 @@
                 <div class="chat-main-column">
                     @if(isset($activeSellerChat) && $activeSellerChat)
                         <div class="chat-header-bar">
-                            <div class="d-flex align-items-center gap-2">
+                            <div class="d-flex align-items-center gap-2.5" style="min-width: 0; flex: 1;">
                                 @if($activeSellerAvatar)
                                     <img src="{{ $activeSellerAvatar }}" alt="{{ $activeSellerName }}" class="rounded-circle object-fit-cover flex-shrink-0" style="width: 38px; height: 38px;">
                                 @else
@@ -914,27 +948,33 @@
                                         <i class="fa-solid fa-chalkboard-user"></i>
                                     </div>
                                 @endif
-                                <div>
-                                    <div class="fw-bold text-dark" style="font-size: 0.95rem; line-height: 1.2;">
-                                        {{ $activeSellerName }}
-                                        <span class="text-muted fw-normal small">&bull; {{ $activeSellerChat->subject_title }}</span>
+                                <div style="min-width: 0; flex: 1;">
+                                    <div class="d-flex align-items-center gap-2 flex-wrap" style="line-height: 1.25;">
+                                        <span class="fw-bold text-dark text-truncate" style="font-size: 0.95rem; max-width: 240px;">{{ $activeSellerName }}</span>
+                                        <span class="badge bg-primary-subtle text-primary rounded-pill text-truncate fw-semibold" style="font-size: 0.72rem; max-width: 260px;">
+                                            {{ $activeSellerChat->subject_title }}
+                                        </span>
                                     </div>
-                                    <div class="text-secondary small d-flex align-items-center gap-2 mt-1">
-                                        <span>Verified Educator &amp; Seller</span>
+                                    <div class="text-secondary d-flex align-items-center gap-2 mt-1 flex-wrap" style="font-size: 0.75rem;">
+                                        <span class="text-nowrap">Verified Educator &amp; Seller</span>
                                         @if($activeSellerChat->last_message_at)
                                             <span>&bull;</span>
-                                            <span class="text-success fw-medium">
+                                            <span class="text-success fw-medium text-nowrap">
                                                 <span class="chat-header-status-dot"></span>{{ $activeSellerChat->status ?: 'Active' }} &bull; {{ $activeSellerChat->last_message_at->diffForHumans() }}
                                             </span>
                                         @endif
                                     </div>
                                 </div>
                             </div>
-                            <div class="d-flex align-items-center gap-2">
-                                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-2.5 fw-semibold" data-bs-toggle="modal" data-bs-target="#newSellerChatModal">
+                            <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                                <button type="button" class="btn btn-sm btn-light border rounded-pill px-2.5 fw-semibold text-nowrap cust-info-toggle-btn" data-bs-toggle="modal" data-bs-target="#sellerInfoDrawerModal">
+                                    <i class="fa-solid fa-circle-info text-primary"></i>
+                                    <span>Seller Info</span>
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold text-nowrap" data-bs-toggle="modal" data-bs-target="#newSellerChatModal">
                                     <i class="fa-solid fa-plus me-1"></i> New Topic
                                 </button>
-                                <div class="dropdown">
+                                <div class="dropdown flex-shrink-0">
                                     <button class="btn btn-sm btn-light border-0 rounded-circle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
                                         <i class="fa-solid fa-ellipsis-vertical text-secondary"></i>
                                     </button>
@@ -1037,8 +1077,12 @@
                                     </div>
                                 @endif
                             @empty
-                                <div class="text-center py-5 text-muted small">
-                                    No messages yet. Send a message, PDF, or image below to start chatting with {{ $activeSellerName }}.
+                                <div class="my-auto text-center py-5 px-3 text-muted small">
+                                    <div class="rounded-circle bg-white border shadow-sm mx-auto d-flex align-items-center justify-content-center mb-3" style="width: 56px; height: 56px;">
+                                        <i class="fa-regular fa-paper-plane text-primary fs-5"></i>
+                                    </div>
+                                    <div class="fw-semibold text-dark mb-1">No messages yet</div>
+                                    <div>Send a message, PDF, or image below to start chatting with {{ $activeSellerName }}.</div>
                                 </div>
                             @endforelse
                         </div>
@@ -1119,35 +1163,35 @@
                         <div class="chat-card text-center">
                             <div class="position-relative d-inline-block mb-2">
                                 @if($activeSellerAvatar)
-                                    <img src="{{ $activeSellerAvatar }}" alt="{{ $activeSellerName }}" class="rounded-circle shadow-sm" style="width: 72px; height: 72px; object-fit: cover;">
+                                    <img src="{{ $activeSellerAvatar }}" alt="{{ $activeSellerName }}" class="rounded-circle shadow-sm" style="width: 60px; height: 60px; object-fit: cover;">
                                 @else
-                                    <div class="conv-avatar-fallback mx-auto shadow-sm" style="width: 72px; height: 72px; font-size: 1.45rem;">{{ $activeSellerInitials }}</div>
+                                    <div class="conv-avatar-fallback mx-auto shadow-sm" style="width: 60px; height: 60px; font-size: 1.25rem;">{{ $activeSellerInitials }}</div>
                                 @endif
-                                <span class="position-absolute bottom-0 end-0 bg-success border border-2 border-white rounded-circle" style="width: 14px; height: 14px;"></span>
+                                <span class="position-absolute bottom-0 end-0 bg-success border border-2 border-white rounded-circle" style="width: 13px; height: 13px;"></span>
                             </div>
-                            <h5 class="fw-bold text-dark mb-0">{{ $activeSellerName }}</h5>
-                            <div class="text-success small fw-medium mb-3">
+                            <h6 class="fw-bold text-dark mb-0 text-truncate">{{ $activeSellerName }}</h6>
+                            <div class="text-success small fw-medium mb-2">
                                 <span class="chat-header-status-dot"></span>Verified Seller
                             </div>
 
-                            <div class="text-start border-top pt-3 small text-secondary">
+                            <div class="text-start border-top pt-2 small text-secondary">
                                 @if(!empty($activeSellerProfile['city']))
-                                    <div class="d-flex align-items-center gap-2 mb-2">
-                                        <i class="fa-solid fa-location-dot text-muted" style="width: 16px;"></i>
-                                        <span>{{ $activeSellerProfile['city'] }}</span>
+                                    <div class="d-flex align-items-center gap-2 mb-1.5">
+                                        <i class="fa-solid fa-location-dot text-muted flex-shrink-0" style="width: 15px;"></i>
+                                        <span class="text-truncate">{{ $activeSellerProfile['city'] }}</span>
                                     </div>
                                 @endif
                                 <div class="d-flex align-items-start gap-2 mb-2">
-                                    <i class="fa-solid fa-tag text-muted mt-1" style="width: 16px;"></i>
+                                    <i class="fa-solid fa-tag text-muted mt-1 flex-shrink-0" style="width: 15px;"></i>
                                     <span class="fw-medium text-dark">Topic: {{ $activeSellerChat->subject_title }}</span>
                                 </div>
                                 @if(!empty($activeSellerProfile['items']))
                                     <div class="mt-2 pt-2 border-top">
-                                        <div class="fw-semibold text-dark mb-1" style="font-size: 0.78rem;">Your Purchased Items:</div>
+                                        <div class="fw-semibold text-dark mb-1" style="font-size: 0.76rem;">Your Purchased Items:</div>
                                         @foreach(array_slice($activeSellerProfile['items'], 0, 4) as $pItem)
-                                            <div class="small text-muted text-truncate mb-1">
+                                            <div class="small text-muted text-truncate mb-1" title="{{ $pItem['title'] }}">
                                                 <i class="fa-solid fa-circle-check text-success me-1"></i>
-                                                {{ $pItem['title'] }} ({{ ucfirst($pItem['type'] ?? 'course') }})
+                                                {{ $pItem['title'] }}
                                             </div>
                                         @endforeach
                                     </div>
@@ -1162,7 +1206,7 @@
                         </div>
 
                         <div class="chat-card">
-                            <h6 class="fw-bold text-dark mb-3" style="font-size: 0.85rem;">Quick Questions</h6>
+                            <h6 class="fw-bold text-dark mb-2" style="font-size: 0.84rem;">Quick Questions</h6>
                             <button type="button" class="quick-action-btn" onclick="insertCustQuickPrompt('Hi, could you please share the updated syllabus / brochure PDF?')">
                                 <span>📄</span><span>Request Syllabus / PDF</span>
                             </button>
@@ -1178,18 +1222,18 @@
                         </div>
 
                         <div class="chat-card">
-                            <h6 class="fw-bold text-dark mb-3" style="font-size: 0.85rem;">Conversation Summary</h6>
-                            <div class="d-flex justify-content-between align-items-center mb-2 small">
+                            <h6 class="fw-bold text-dark mb-2" style="font-size: 0.84rem;">Conversation Summary</h6>
+                            <div class="d-flex justify-content-between align-items-center mb-1.5 small">
                                 <span class="text-secondary">Total Messages</span>
                                 <span class="fw-bold text-dark">{{ $activeSellerChat->messages->count() }}</span>
                             </div>
-                            <div class="d-flex justify-content-between align-items-center mb-2 small">
+                            <div class="d-flex justify-content-between align-items-center mb-1.5 small">
                                 <span class="text-secondary">Active Since</span>
                                 <span class="fw-medium text-dark">
                                     {{ $activeSellerChat->active_since ? $activeSellerChat->active_since->format('M d, Y') : ($activeSellerChat->created_at ? $activeSellerChat->created_at->format('M d, Y') : '-') }}
                                 </span>
                             </div>
-                            <div class="d-flex justify-content-between align-items-center mb-2 small">
+                            <div class="d-flex justify-content-between align-items-center mb-1.5 small">
                                 <span class="text-secondary">Last Message</span>
                                 <span class="fw-medium text-dark">
                                     {{ $activeSellerChat->last_message_at ? $activeSellerChat->last_message_at->format('g:i A') : '-' }}
@@ -1217,6 +1261,50 @@
                     @endif
                 </div>
             </div>
+
+            @if(isset($activeSellerChat) && $activeSellerChat)
+            <!-- Mobile / Laptop Seller Info & Quick Questions Modal -->
+            <div class="modal fade" id="sellerInfoDrawerModal" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+                    <div class="modal-content border-0 shadow-lg rounded-4">
+                        <div class="modal-header border-bottom">
+                            <h6 class="modal-title fw-bold mb-0">{{ $activeSellerName }} &bull; Seller Details</h6>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body d-flex flex-column gap-3">
+                            <div class="text-center">
+                                @if($activeSellerAvatar)
+                                    <img src="{{ $activeSellerAvatar }}" alt="{{ $activeSellerName }}" class="rounded-circle shadow-sm mb-2" style="width: 64px; height: 64px; object-fit: cover;">
+                                @else
+                                    <div class="conv-avatar-fallback mx-auto shadow-sm mb-2" style="width: 64px; height: 64px; font-size: 1.3rem;">{{ $activeSellerInitials }}</div>
+                                @endif
+                                <h6 class="fw-bold text-dark mb-0">{{ $activeSellerName }}</h6>
+                                <small class="text-success fw-semibold">Verified Seller</small>
+                            </div>
+                            <div class="border-top pt-2 small text-secondary">
+                                @if(!empty($activeSellerProfile['city']))
+                                    <div class="mb-1"><i class="fa-solid fa-location-dot me-1"></i> {{ $activeSellerProfile['city'] }}</div>
+                                @endif
+                                <div class="mb-2 text-dark fw-medium"><i class="fa-solid fa-tag me-1 text-muted"></i> Topic: {{ $activeSellerChat->subject_title }}</div>
+                                @if(!empty($activeSellerProfile['items']))
+                                    <div class="fw-semibold text-dark mb-1">Your Purchased Items:</div>
+                                    @foreach($activeSellerProfile['items'] as $pItem)
+                                        <div class="small text-muted mb-1"><i class="fa-solid fa-circle-check text-success me-1"></i> {{ $pItem['title'] }} ({{ ucfirst($pItem['type'] ?? 'course') }})</div>
+                                    @endforeach
+                                @endif
+                            </div>
+                            <div class="border-top pt-2">
+                                <div class="fw-bold small text-dark mb-2">Quick Questions</div>
+                                <button type="button" class="quick-action-btn" onclick="insertCustQuickPrompt('Hi, could you please share the updated syllabus / brochure PDF?')"><span>📄</span><span>Request Syllabus / PDF</span></button>
+                                <button type="button" class="quick-action-btn" onclick="insertCustQuickPrompt('Hello, what are the upcoming batch / session timings?')"><span>⏰</span><span>Ask About Batch Timings</span></button>
+                                <button type="button" class="quick-action-btn" onclick="insertCustQuickPrompt('Could you help me with my assignment / project query?')"><span>💬</span><span>Project / Doubt Support</span></button>
+                                <button type="button" class="quick-action-btn mb-0" onclick="insertCustQuickPrompt('Hi, I need assistance with my course / service access and certificate.')"><span>🎓</span><span>Certificate &amp; Access Help</span></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            @endif
         @endif
 
     </div>
@@ -1369,6 +1457,11 @@
     }
 
     function insertCustQuickPrompt(promptText) {
+        const drawerEl = document.getElementById('sellerInfoDrawerModal');
+        if (drawerEl) {
+            const modalInst = bootstrap.Modal.getInstance(drawerEl);
+            if (modalInst) modalInst.hide();
+        }
         const input = document.getElementById('custChatMsgInput');
         if (!input) return;
         input.value = promptText;
