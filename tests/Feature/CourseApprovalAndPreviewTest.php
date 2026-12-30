@@ -206,4 +206,116 @@ class CourseApprovalAndPreviewTest extends TestCase
             ->assertStatus(200)
             ->assertSee($pendingCourse->approved_at->format('d M Y'));
     }
+
+    public function test_seller_can_preview_edit_and_delete_own_course_with_ownership_protection(): void
+    {
+        [$sellerUser, $seller] = $this->createSeller();
+
+        $otherUser = User::factory()->create(['role' => 'seller']);
+        Seller::create([
+            'user_id'             => $otherUser->id,
+            'seller_code'         => 'DC-SELL-8899',
+            'account_type'        => Seller::ACCOUNT_TYPE_INDIVIDUAL,
+            'seller_status'       => Seller::STATUS_ACTIVE,
+            'verification_status' => Seller::VERIFICATION_VERIFIED,
+            'registration_date'   => now(),
+            'approved_at'         => now(),
+        ]);
+
+        $course = Course::create([
+            'seller_id'            => $seller->id,
+            'title'                => 'Original Seller Course',
+            'slug'                 => 'original-seller-course',
+            'category'             => 'Programming',
+            'language'             => 'English',
+            'level'                => 'Beginner',
+            'short_description'    => 'Initial summary',
+            'description'          => 'Initial detailed curriculum description',
+            'price'                => 2999,
+            'discount_price'       => 1499,
+            'access_type'          => 'lifetime',
+            'status'               => 'rejected',
+            'rejection_reason'     => 'Need updated thumbnail and lecture 2.',
+        ]);
+
+        CourseContent::create([
+            'course_id'     => $course->id,
+            'section_title' => 'Section 1',
+            'lecture_title' => 'Intro Lesson',
+            'duration'      => '12:00',
+            'sort_order'    => 1,
+        ]);
+
+        // Index shows Preview, Edit, Delete buttons & modals
+        $indexRes = $this->actingAs($sellerUser, 'seller')->get(route('seller.courses.index'));
+        $indexRes->assertStatus(200);
+        $indexRes->assertSee('openSellerCoursePreview');
+        $indexRes->assertSee('openDeleteSellerCourseModal');
+        $indexRes->assertSee(route('seller.courses.edit', ['id' => $course->id, 'source' => 'catalog']), false);
+        $indexRes->assertSee('sellerCoursePreviewModal');
+        $indexRes->assertSee('deleteSellerCourseModal');
+        $indexRes->assertSee('Intro Lesson');
+
+        // Seller edits course and resubmits
+        $editPage = $this->actingAs($sellerUser, 'seller')->get(route('seller.courses.edit', ['id' => $course->id, 'source' => 'catalog']));
+        $editPage->assertStatus(200);
+        $editPage->assertSee('Need updated thumbnail and lecture 2.');
+        $editPage->assertSee('Intro Lesson');
+
+        $updateRes = $this->actingAs($sellerUser, 'seller')->put(route('seller.courses.update', $course->id), [
+            'source'                => 'catalog',
+            'title'                 => 'Updated Seller Course Pro',
+            'category'              => 'Web Development',
+            'language'              => 'English, Hindi',
+            'level'                 => 'Intermediate',
+            'short_description'     => 'Updated summary',
+            'description'           => 'Updated full overview',
+            'thumbnail'             => 'https://example.com/updated-thumb.jpg',
+            'price'                 => 3999,
+            'discount_price'        => 1999,
+            'access_type'           => 'lifetime',
+            'certificate_included'  => '1',
+            'qa_enabled'            => '1',
+            'resubmit_for_approval' => '1',
+            'sections_submitted'    => '1',
+            'sections'              => [
+                [
+                    'section_title' => 'Section 1',
+                    'lecture_title' => 'Updated Lecture One',
+                    'duration'      => '15:00',
+                    'video_url'     => 'https://example.com/v1.mp4',
+                ],
+                [
+                    'section_title' => 'Section 1',
+                    'lecture_title' => 'New Lecture Two',
+                    'duration'      => '20:00',
+                    'video_url'     => 'https://example.com/v2.mp4',
+                ],
+            ],
+        ]);
+        $updateRes->assertRedirect(route('seller.courses.index'));
+
+        $course->refresh();
+        $this->assertSame('Updated Seller Course Pro', $course->title);
+        $this->assertSame('pending', $course->status);
+        $this->assertNull($course->rejection_reason);
+        $this->assertSame('https://example.com/updated-thumb.jpg', $course->getRawOriginal('thumbnail'));
+        $this->assertSame(2, CourseContent::where('course_id', $course->id)->count());
+
+        // Another seller cannot edit or delete someone else's course
+        $this->actingAs($otherUser, 'seller')
+            ->get(route('seller.courses.edit', $course->id))
+            ->assertStatus(404);
+        $this->actingAs($otherUser, 'seller')
+            ->delete(route('seller.courses.destroy', $course->id))
+            ->assertStatus(404);
+
+        // Owning seller deletes course cleanly
+        $delRes = $this->actingAs($sellerUser, 'seller')->delete(route('seller.courses.destroy', $course->id), [
+            'source' => 'catalog',
+        ]);
+        $delRes->assertRedirect(route('seller.courses.index'));
+        $this->assertNull(Course::find($course->id));
+        $this->assertSame(0, CourseContent::where('course_id', $course->id)->count());
+    }
 }

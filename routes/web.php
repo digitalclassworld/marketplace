@@ -256,6 +256,9 @@ Route::prefix('seller')->name('seller.')->middleware(['seller'])->group(function
 
     // Seller Catalog Index Pages (Accessible to see their submissions)
     Route::get('/courses', [SellerCourseController::class, 'index'])->name('courses.index');
+    Route::get('/courses/{id}/edit', [SellerCourseController::class, 'edit'])->whereNumber('id')->name('courses.edit');
+    Route::put('/courses/{id}', [SellerCourseController::class, 'update'])->whereNumber('id')->name('courses.update');
+    Route::delete('/courses/{id}', [SellerCourseController::class, 'destroy'])->whereNumber('id')->name('courses.destroy');
     Route::get('/services', [SellerServiceController::class, 'index'])->name('services.index');
     Route::get('/products', [SellerProductController::class, 'index'])->name('products.index');
     Route::get('/listings', [SellerBusinessListingController::class, 'index'])->name('listings.index');

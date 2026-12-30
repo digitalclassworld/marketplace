@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Seller;
 use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\CourseContent;
+use App\Models\ElearnCourse;
+use App\Models\InstituteCourse;
 use App\Models\Seller;
 use App\Services\SellerLegacyDataService;
 use App\Traits\HandlesSellerMediaUploads;
@@ -247,6 +249,284 @@ class SellerCourseController extends Controller
         }
 
         return redirect()->route('seller.courses.index')->with('success', 'Course submitted successfully! It has been submitted for admin approval and will appear on the marketplace once approved.');
+    }
+
+    private function resolveOwnedCourse(Seller $seller, int $id, string $source = 'catalog'): ?object
+    {
+        $source = strtolower(trim($source));
+
+        if ($source === 'elearn' && \Illuminate\Support\Facades\Schema::hasTable('dc_elearn_course')) {
+            $ec = ElearnCourse::find($id);
+            if ($ec && in_array((int) $ec->tutor_id, SellerLegacyDataService::relatedTutorIds($seller), true)) {
+                return (object) ['source' => 'elearn', 'model' => $ec];
+            }
+            return null;
+        }
+
+        if ($source === 'institute' && \Illuminate\Support\Facades\Schema::hasTable('dc_affiliate_institute_course')) {
+            $ic = InstituteCourse::find($id);
+            if ($ic) {
+                $affIds = SellerLegacyDataService::relatedAffiliateIds($seller);
+                $emails = SellerLegacyDataService::sellerEmails($seller);
+                $names = SellerLegacyDataService::sellerNames($seller);
+                $owns = in_array((int) $ic->affiliate_id, $affIds, true)
+                    || (!empty($ic->email) && in_array(strtolower(trim((string) $ic->email)), $emails, true))
+                    || (!empty($ic->course_by) && in_array(strtolower(trim((string) $ic->course_by)), $names, true));
+                if ($owns) {
+                    return (object) ['source' => 'institute', 'model' => $ic];
+                }
+            }
+            return null;
+        }
+
+        $sellerIds = SellerLegacyDataService::relatedSellerIds($seller);
+        $course = Course::with('contents')->whereIn('seller_id', $sellerIds)->find($id);
+        if ($course) {
+            return (object) ['source' => 'catalog', 'model' => $course];
+        }
+
+        return null;
+    }
+
+    public function edit(Request $request, int $id): View
+    {
+        $seller = $this->getSeller();
+        if (!$seller) {
+            abort(403, 'Seller profile not found.');
+        }
+
+        $source = strtolower(trim((string) $request->query('source', 'catalog')));
+        $resolved = $this->resolveOwnedCourse($seller, $id, $source);
+        if (!$resolved) {
+            abort(404, 'Course not found.');
+        }
+
+        $model = $resolved->model;
+        $actualSource = $resolved->source;
+
+        if ($actualSource === 'elearn') {
+            $courseForm = (object) [
+                'id'                   => $model->id,
+                'source'               => 'elearn',
+                'title'                => $model->course_name,
+                'category'             => $model->category ?: 'General Education',
+                'level'                => $model->course_level ?? 'All Levels',
+                'language'             => $model->course_language ?? 'English, Hindi',
+                'short_description'    => $model->short_desc ?? '',
+                'description'          => $model->course_desc ?? '',
+                'thumbnail'            => $model->thumbnail_url,
+                'cover_image'          => $model->thumbnail_url,
+                'video_url'            => $model->promo_video ?? ($model->video_url ?? ''),
+                'is_free'              => (float) ($model->price ?? 0) <= 0,
+                'price'                => (float) ($model->original_price > 0 ? $model->original_price : ($model->price ?? 0)),
+                'discount_price'       => ($model->original_price > $model->price && $model->price > 0) ? (float) $model->price : null,
+                'access_type'          => 'lifetime',
+                'certificate_included' => true,
+                'qa_enabled'           => true,
+                'status'               => in_array(strtolower((string) $model->status), ['active', 'approved'], true) ? 'approved' : (string) ($model->status ?: 'pending'),
+                'rejection_reason'     => $model->rejection_reason ?? null,
+            ];
+            $contents = collect();
+        } elseif ($actualSource === 'institute') {
+            $courseForm = (object) [
+                'id'                   => $model->id,
+                'source'               => 'institute',
+                'title'                => $model->course_name,
+                'category'             => 'Institute Training',
+                'level'                => $model->duration ?: 'All Levels',
+                'language'             => $model->course_language ?: 'English, Hindi',
+                'short_description'    => strip_tags((string) ($model->course_desc ?? '')),
+                'description'          => $model->course_desc ?? '',
+                'thumbnail'            => $model->thumbnail_url,
+                'cover_image'          => $model->thumbnail_url,
+                'video_url'            => '',
+                'is_free'              => (float) ($model->price ?? 0) <= 0,
+                'price'                => (float) ($model->course_price ?: ($model->price ?? 0)),
+                'discount_price'       => ($model->course_discount_price > 0) ? (float) $model->course_discount_price : null,
+                'access_type'          => 'lifetime',
+                'certificate_included' => true,
+                'qa_enabled'           => true,
+                'status'               => 'approved',
+                'rejection_reason'     => null,
+            ];
+            $contents = collect();
+        } else {
+            $courseForm = $model;
+            $contents = $model->contents ?? collect();
+        }
+
+        return view('seller.courses.edit', [
+            'seller'     => $seller,
+            'course'     => $courseForm,
+            'source'     => $actualSource,
+            'contents'   => $contents,
+        ]);
+    }
+
+    public function update(Request $request, int $id): RedirectResponse
+    {
+        $seller = $this->getSeller();
+        if (!$seller) {
+            abort(403, 'Seller profile not found.');
+        }
+
+        $source = strtolower(trim((string) $request->input('source', 'catalog')));
+        $resolved = $this->resolveOwnedCourse($seller, $id, $source);
+        if (!$resolved) {
+            abort(404, 'Course not found.');
+        }
+
+        $validated = $request->validate([
+            'title'                => ['required', 'string', 'max:255'],
+            'category'             => ['required', 'string', 'max:100'],
+            'language'             => ['required', 'string', 'max:50'],
+            'level'                => ['required', 'string', 'max:50'],
+            'short_description'    => ['nullable', 'string', 'max:500'],
+            'description'          => ['nullable', 'string'],
+            'thumbnail'            => ['nullable', 'string', 'max:500'],
+            'cover_image'          => ['nullable', 'string', 'max:500'],
+            'video_url'            => ['nullable', 'string', 'max:500'],
+            'is_free'              => ['nullable', 'boolean'],
+            'price'                => ['nullable', 'numeric', 'min:0'],
+            'discount_price'       => ['nullable', 'numeric', 'min:0'],
+            'access_type'          => ['required', 'string', 'max:50'],
+            'certificate_included' => ['nullable', 'boolean'],
+            'qa_enabled'           => ['nullable', 'boolean'],
+            'sections'             => ['nullable', 'array'],
+        ]);
+
+        $isFree = $request->boolean('is_free');
+        $price = $isFree ? 0.00 : (float) ($validated['price'] ?? 0.00);
+        $model = $resolved->model;
+
+        if ($resolved->source === 'elearn') {
+            $update = [
+                'course_name'     => $validated['title'],
+                'course_level'    => $validated['level'],
+                'course_language' => $validated['language'],
+                'short_desc'      => $validated['short_description'] ?? '',
+                'course_desc'     => $validated['description'] ?? ($validated['short_description'] ?? ''),
+                'original_price'  => $price,
+                'price'           => (!$isFree && !empty($validated['discount_price'])) ? (float) $validated['discount_price'] : $price,
+            ];
+            if ($request->boolean('resubmit_for_approval') || strtolower((string) $model->status) === 'rejected') {
+                $update['status'] = 'pending';
+            }
+            $model->update($update);
+
+            return redirect()->route('seller.courses.index')->with('success', "Course '{$validated['title']}' updated successfully!");
+        }
+
+        if ($resolved->source === 'institute') {
+            $model->update([
+                'course_name'           => $validated['title'],
+                'course_language'       => $validated['language'],
+                'course_desc'           => $validated['description'] ?? ($validated['short_description'] ?? ''),
+                'course_price'          => $price,
+                'course_discount_price' => (!$isFree && !empty($validated['discount_price'])) ? (float) $validated['discount_price'] : 0,
+                'course_final_amount'   => (!$isFree && !empty($validated['discount_price'])) ? (float) $validated['discount_price'] : $price,
+            ]);
+
+            return redirect()->route('seller.courses.index')->with('success', "Course '{$validated['title']}' updated successfully!");
+        }
+
+        // Modern Catalog Course update
+        $media = $this->processMediaUploads($request, 'course');
+        $rawThumb = trim((string) ($validated['thumbnail'] ?? ''));
+        $rawCover = trim((string) ($validated['cover_image'] ?? ''));
+        $rawVideo = trim((string) ($validated['video_url'] ?? ''));
+
+        $finalThumbnail = $media['thumbnail'] ?: ($rawThumb !== '' ? $rawThumb : $model->getRawOriginal('thumbnail'));
+        $finalCover = $media['cover_image'] ?: ($rawCover !== '' ? $rawCover : ($model->getRawOriginal('cover_image') ?: $finalThumbnail));
+        $finalVideo = $media['video_url'] ?: ($rawVideo !== '' ? $rawVideo : $model->getRawOriginal('video_url'));
+
+        $newStatus = $model->status ?: 'pending';
+        $approvedAt = $model->approved_at;
+        $approvedBy = $model->approved_by;
+        $rejectionReason = $model->rejection_reason;
+
+        if ($request->boolean('resubmit_for_approval') || strtolower((string) $model->status) === 'rejected') {
+            $newStatus = 'pending';
+            $approvedAt = null;
+            $approvedBy = null;
+            $rejectionReason = null;
+        }
+
+        $model->update([
+            'title'                => $validated['title'],
+            'category'             => $validated['category'],
+            'language'             => $validated['language'],
+            'level'                => $validated['level'],
+            'short_description'    => $validated['short_description'] ?? null,
+            'description'          => $validated['description'] ?? null,
+            'thumbnail'            => $finalThumbnail,
+            'cover_image'          => $finalCover,
+            'video_url'            => $finalVideo,
+            'gallery'              => !empty($media['gallery']) ? $media['gallery'] : $model->gallery,
+            'is_free'              => $isFree,
+            'price'                => $price,
+            'discount_price'       => $isFree ? null : ($validated['discount_price'] ?? null),
+            'access_type'          => $validated['access_type'],
+            'certificate_included' => $request->boolean('certificate_included'),
+            'qa_enabled'           => $request->boolean('qa_enabled'),
+            'status'               => $newStatus,
+            'approved_at'          => $approvedAt,
+            'approved_by'          => $approvedBy,
+            'rejection_reason'     => $rejectionReason,
+        ]);
+
+        if ($request->has('sections_submitted')) {
+            CourseContent::where('course_id', $model->id)->delete();
+            $sections = $request->input('sections', []);
+            if (is_array($sections)) {
+                $order = 1;
+                foreach ($sections as $item) {
+                    $lecTitle = trim((string) ($item['lecture_title'] ?? ''));
+                    if ($lecTitle !== '') {
+                        CourseContent::create([
+                            'course_id'     => $model->id,
+                            'section_title' => trim((string) ($item['section_title'] ?? '')) ?: '1. Course Module',
+                            'lecture_title' => $lecTitle,
+                            'duration'      => trim((string) ($item['duration'] ?? '')) ?: '10:00',
+                            'video_url'     => trim((string) ($item['video_url'] ?? '')) ?: null,
+                            'sort_order'    => $order++,
+                        ]);
+                    }
+                }
+            }
+        }
+
+        $msg = $newStatus === 'pending' && $request->boolean('resubmit_for_approval')
+            ? "Course '{$validated['title']}' updated and resubmitted for Super Admin approval!"
+            : "Course '{$validated['title']}' updated successfully!";
+
+        return redirect()->route('seller.courses.index')->with('success', $msg);
+    }
+
+    public function destroy(Request $request, int $id): RedirectResponse
+    {
+        $seller = $this->getSeller();
+        if (!$seller) {
+            abort(403, 'Seller profile not found.');
+        }
+
+        $source = strtolower(trim((string) $request->input('source', 'catalog')));
+        $resolved = $this->resolveOwnedCourse($seller, $id, $source);
+        if (!$resolved) {
+            abort(404, 'Course not found.');
+        }
+
+        $model = $resolved->model;
+        $title = $resolved->source === 'catalog'
+            ? ($model->title ?? 'Course')
+            : ($model->course_name ?? 'Course');
+
+        if ($resolved->source === 'catalog') {
+            CourseContent::where('course_id', $model->id)->delete();
+        }
+        $model->delete();
+
+        return redirect()->route('seller.courses.index')->with('success', "Course '{$title}' deleted successfully.");
     }
 }
 

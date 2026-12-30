@@ -395,7 +395,7 @@ class SellerLegacyDataService
 
         // 1. Modern catalog courses
         if (Schema::hasTable('courses')) {
-            $catalogCourses = Course::withCount('contents')
+            $catalogCourses = Course::with('contents')
                 ->whereIn('seller_id', $sellerIds)
                 ->latest('id')
                 ->get();
@@ -405,28 +405,43 @@ class SellerLegacyDataService
                 if ($norm !== '') {
                     $seenTitles[$norm] = true;
                 }
+                $curriculum = $c->contents->map(fn ($ct) => [
+                    'section_title' => $ct->section_title ?: 'Course Curriculum',
+                    'lecture_title' => $ct->lecture_title ?: 'Lecture',
+                    'duration'      => $ct->duration ?: 'Self-paced',
+                    'video_url'     => $ct->video_url ?: '',
+                ])->values()->all();
+
                 $items->push((object) [
-                    'id'                => $c->id,
-                    'source'            => 'catalog',
-                    'source_label'      => 'Marketplace Course',
-                    'title'             => $c->title,
-                    'slug'              => $c->slug,
-                    'category'          => $c->category ?: 'General',
-                    'level'             => $c->level ?: 'All Levels',
-                    'short_description' => $c->short_description ?: strip_tags((string) ($c->description ?? '')),
-                    'thumbnail'         => $c->thumbnail,
-                    'is_free'           => (bool) $c->is_free || ((float) $c->price <= 0),
-                    'price'             => (float) $c->price,
-                    'discount_price'    => $c->discount_price ? (float) $c->discount_price : null,
-                    'contents_count'    => (int) ($c->contents_count ?? 0),
-                    'status'            => $c->status ?: 'approved',
-                    'is_live'           => strtolower((string) ($c->status ?: 'approved')) === 'approved',
-                    'rejection_reason'  => $c->rejection_reason ?? null,
-                    'created_at'        => $c->created_at ?: now(),
-                    'approved_at'       => !empty($c->approved_at) ? Carbon::parse($c->approved_at) : null,
-                    'updated_at'        => !empty($c->updated_at) ? Carbon::parse($c->updated_at) : null,
-                    'public_url'        => route('course.show', $c->slug),
-                    'views'             => 0,
+                    'id'                   => $c->id,
+                    'source'               => 'catalog',
+                    'source_label'         => 'Marketplace Course',
+                    'title'                => $c->title,
+                    'slug'                 => $c->slug,
+                    'category'             => $c->category ?: 'General',
+                    'level'                => $c->level ?: 'All Levels',
+                    'language'             => $c->language ?: 'English, Hindi',
+                    'short_description'    => $c->short_description ?: strip_tags((string) ($c->description ?? '')),
+                    'description'          => (string) ($c->description ?? ''),
+                    'thumbnail'            => $c->thumbnail,
+                    'cover_image'          => $c->cover_image ?: $c->thumbnail,
+                    'video_url'            => (string) ($c->video_url ?? ''),
+                    'access_type'          => $c->access_type ?: 'Lifetime Access',
+                    'certificate_included' => $c->certificate_included !== false,
+                    'qa_enabled'           => $c->qa_enabled !== false,
+                    'is_free'              => (bool) $c->is_free || ((float) $c->price <= 0),
+                    'price'                => (float) $c->price,
+                    'discount_price'       => $c->discount_price ? (float) $c->discount_price : null,
+                    'contents_count'       => $c->contents->count(),
+                    'curriculum'           => $curriculum,
+                    'status'               => $c->status ?: 'approved',
+                    'is_live'              => strtolower((string) ($c->status ?: 'approved')) === 'approved',
+                    'rejection_reason'     => $c->rejection_reason ?? null,
+                    'created_at'           => $c->created_at ?: now(),
+                    'approved_at'          => !empty($c->approved_at) ? Carbon::parse($c->approved_at) : null,
+                    'updated_at'           => !empty($c->updated_at) ? Carbon::parse($c->updated_at) : null,
+                    'public_url'           => route('course.show', $c->slug),
+                    'views'                => 0,
                 ]);
             }
         }
@@ -499,14 +514,22 @@ class SellerLegacyDataService
                     'source_label'      => 'E-Learning Course',
                     'title'             => $title,
                     'slug'              => $ec->slug,
-                    'category'          => $ec->category ?: 'General Education',
-                    'level'             => $ec->course_level ?? 'All Levels',
-                    'short_description' => strip_tags((string) ($ec->short_desc ?? ($ec->course_desc ?? ''))),
-                    'thumbnail'         => $ec->thumbnail_url,
-                    'is_free'           => $selling <= 0,
-                    'price'             => ($original > $selling && $selling > 0) ? $original : $selling,
-                    'discount_price'    => ($original > $selling && $selling > 0) ? $selling : null,
-                    'contents_count'    => $lectures,
+                    'category'             => $ec->category ?: 'General Education',
+                    'level'                => $ec->course_level ?? 'All Levels',
+                    'language'             => $ec->course_language ?? 'English, Hindi',
+                    'short_description'    => strip_tags((string) ($ec->short_desc ?? ($ec->course_desc ?? ''))),
+                    'description'          => (string) ($ec->course_desc ?? ($ec->short_desc ?? '')),
+                    'thumbnail'            => $ec->thumbnail_url,
+                    'cover_image'          => $ec->thumbnail_url,
+                    'video_url'            => (string) ($ec->promo_video ?? ($ec->video_url ?? '')),
+                    'access_type'          => 'Lifetime Access',
+                    'certificate_included' => true,
+                    'qa_enabled'           => true,
+                    'is_free'              => $selling <= 0,
+                    'price'                => ($original > $selling && $selling > 0) ? $original : $selling,
+                    'discount_price'       => ($original > $selling && $selling > 0) ? $selling : null,
+                    'contents_count'       => $lectures,
+                    'curriculum'           => [],
                     'status'            => $mappedStatus,
                     'is_live'           => $mappedStatus === 'approved',
                     'rejection_reason'  => $ec->rejection_reason ?? null,
