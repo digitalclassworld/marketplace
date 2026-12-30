@@ -641,7 +641,7 @@
                 <div class="card border-0 shadow-sm rounded-4 p-4 bg-white h-100">
                     <div class="d-flex justify-content-between align-items-center mb-3">
                         <h5 class="display-heading fw-bold text-dark mb-0" style="font-size: 1.15rem;">Your Store Preview</h5>
-                        <a href="{{ $storePublicUrl ?? route('home') }}" target="_blank" class="text-primary text-decoration-none small fw-semibold">
+                        <a href="{{ route('seller.store.preview') }}" class="text-primary text-decoration-none small fw-semibold">
                             View Store <i class="fa-solid fa-arrow-up-right-from-square ms-1"></i>
                         </a>
                     </div>

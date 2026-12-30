@@ -428,5 +428,26 @@ class CourseApprovalAndPreviewTest extends TestCase
 
         $pendingSeller->refresh();
         $this->assertSame(Seller::STATUS_PENDING_APPROVAL, $pendingSeller->seller_status);
+
+        // Approving a pending seller on the preview page renders the success alert ONLY ONCE
+        $approveSellerRes = $this->followingRedirects()
+            ->actingAs($admin, 'admin')
+            ->from(route('admin.approvals.preview', ['type' => 'seller', 'id' => $pendingSeller->id]))
+            ->post(route('admin.sellers.approve', $pendingSeller->id));
+
+        $approveSellerRes->assertStatus(200);
+        $msg = 'Seller DC-SELL-017637 (Vishnu Applicant) has been approved successfully!';
+        $this->assertSame(1, substr_count($approveSellerRes->getContent(), $msg));
+
+        // Seller Dashboard "Your Store Preview -> View Store" links to own store preview (even with 0 items)
+        $sellerDash = $this->actingAs($pendingSellerUser, 'seller')->get(route('seller.dashboard'));
+        $sellerDash->assertStatus(200)
+            ->assertSee(route('seller.store.preview'), false);
+
+        $storePreviewRes = $this->actingAs($pendingSellerUser, 'seller')->get(route('seller.store.preview'));
+        $storePreviewRes->assertStatus(200)
+            ->assertSee('Live Store Preview')
+            ->assertSee('Vishnu Applicant')
+            ->assertSee('DC-SELL-017637');
     }
 }

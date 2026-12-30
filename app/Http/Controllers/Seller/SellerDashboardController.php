@@ -189,6 +189,47 @@ class SellerDashboardController extends Controller
     }
 
     /**
+     * Render the seller's own Store Preview page (never redirects to homepage).
+     */
+    public function storePreview(): View
+    {
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
+        $seller = SellerLegacyDataService::resolveSellerForUser($user);
+        $sellerIds = $seller ? SellerLegacyDataService::relatedSellerIds($seller) : [];
+
+        $unifiedCourses = $seller ? SellerLegacyDataService::getUnifiedCourses($seller) : collect();
+        $unifiedListings = $seller ? SellerLegacyDataService::getUnifiedBusinessListings($seller) : collect();
+        $unifiedEnrollments = $seller ? SellerLegacyDataService::getSellerEnrollments($seller) : collect();
+        $unifiedReviews = $seller ? SellerLegacyDataService::getUnifiedReviews($seller) : collect();
+
+        $services = !empty($sellerIds) && Schema::hasTable('services')
+            ? Service::whereIn('seller_id', $sellerIds)->latest('id')->get()
+            : collect();
+        $products = !empty($sellerIds) && Schema::hasTable('products')
+            ? Product::whereIn('seller_id', $sellerIds)->latest('id')->get()
+            : collect();
+
+        $storePublicUrl = $seller ? SellerLegacyDataService::getSellerPublicUrl($seller) : null;
+        if ($storePublicUrl === route('home')) {
+            $storePublicUrl = null;
+        }
+
+        return view('seller.store-preview', [
+            'seller'           => $seller,
+            'user'             => $user,
+            'courses'          => $unifiedCourses,
+            'listings'         => $unifiedListings,
+            'services'         => $services,
+            'products'         => $products,
+            'reviews'          => $unifiedReviews,
+            'avgRating'        => $unifiedReviews->count() > 0 ? round((float) $unifiedReviews->avg('rating'), 1) : 0.0,
+            'learnersCount'    => $unifiedEnrollments->count(),
+            'storePublicUrl'   => $storePublicUrl,
+        ]);
+    }
+
+    /**
      * Protected selling operations - Protected by EnsureSellerApproved middleware
      */
     public function createCourse(): View

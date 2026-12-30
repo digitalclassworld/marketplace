@@ -32,35 +32,32 @@
                     </span>
                 @endif
 
-                <form action="{{ $approveUrl }}" method="POST" class="d-inline">
-                    @csrf
-                    <button type="submit" class="btn btn-success btn-sm rounded-pill px-4 fw-bold shadow-sm">
-                        <i class="fa-solid fa-check me-1"></i> Approve &amp; Publish Live
-                    </button>
-                </form>
-
-                @if($rejectNeedsReason)
-                    <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3 fw-bold" data-bs-toggle="modal" data-bs-target="#previewPageRejectModal">
-                        <i class="fa-solid fa-xmark me-1"></i> Reject with Reason
-                    </button>
-                @else
-                    <form action="{{ $rejectUrl }}" method="POST" class="d-inline" onsubmit="return confirm('Are you sure you want to reject this {{ strtolower($entityLabel) }}?');">
+                @if(!$isApproved)
+                    <form action="{{ $approveUrl }}" method="POST" class="d-inline">
                         @csrf
-                        <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-3 fw-bold">
-                            <i class="fa-solid fa-xmark me-1"></i> Reject
+                        <button type="submit" class="btn btn-success btn-sm rounded-pill px-4 fw-bold shadow-sm">
+                            <i class="fa-solid fa-check me-1"></i> Approve &amp; Publish Live
                         </button>
                     </form>
+                @endif
+
+                @if(!$isRejected)
+                    @if($rejectNeedsReason)
+                        <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3 fw-bold" data-bs-toggle="modal" data-bs-target="#previewPageRejectModal">
+                            <i class="fa-solid fa-xmark me-1"></i> Reject with Reason
+                        </button>
+                    @else
+                        <form action="{{ $rejectUrl }}" method="POST" class="d-inline" onsubmit="return confirm('Are you sure you want to reject this {{ strtolower($entityLabel) }}?');">
+                            @csrf
+                            <button type="submit" class="btn btn-outline-danger btn-sm rounded-pill px-3 fw-bold">
+                                <i class="fa-solid fa-xmark me-1"></i> Reject
+                            </button>
+                        </form>
+                    @endif
                 @endif
             </div>
         </div>
     </div>
-
-    @if(session('success'))
-        <div class="alert alert-success alert-dismissible fade show border-0 shadow-sm rounded-3 mb-4" role="alert">
-            <i class="fa-solid fa-circle-check me-2"></i>{{ session('success') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    @endif
 
     @if(!empty($rejectionNote))
         <div class="alert alert-danger border-0 shadow-sm rounded-4 mb-4 d-flex align-items-start gap-2">
@@ -275,29 +272,37 @@
                     <p class="small text-muted mb-3">
                         Once approved, this {{ strtolower($entityLabel) }} becomes active across the marketplace immediately.
                     </p>
-                    <form action="{{ $approveUrl }}" method="POST" class="mb-2">
-                        @csrf
-                        <button type="submit" class="btn btn-success w-100 fw-bold rounded-3 py-2">
-                            <i class="fa-solid fa-check me-1"></i> Approve &amp; Publish Live
-                        </button>
-                    </form>
-
-                    @if($rejectNeedsReason)
-                        <form action="{{ $rejectUrl }}" method="POST" class="mt-3 pt-3 border-top">
+                    @if(!$isApproved)
+                        <form action="{{ $approveUrl }}" method="POST" class="mb-2">
                             @csrf
-                            <label class="form-label small fw-bold text-dark">Reject with Reason <span class="text-danger">*</span></label>
-                            <textarea name="reason" rows="3" class="form-control form-control-sm mb-2" required minlength="5" placeholder="Explain what the seller needs to update..."></textarea>
-                            <button type="submit" class="btn btn-outline-danger w-100 btn-sm fw-bold rounded-3 py-2">
-                                <i class="fa-solid fa-xmark me-1"></i> Reject with Reason
+                            <button type="submit" class="btn btn-success w-100 fw-bold rounded-3 py-2">
+                                <i class="fa-solid fa-check me-1"></i> Approve &amp; Publish Live
                             </button>
                         </form>
                     @else
-                        <form action="{{ $rejectUrl }}" method="POST" onsubmit="return confirm('Reject this {{ strtolower($entityLabel) }}?');">
-                            @csrf
-                            <button type="submit" class="btn btn-outline-danger w-100 fw-bold rounded-3 py-2">
-                                <i class="fa-solid fa-xmark me-1"></i> Reject {{ $entityLabel }}
-                            </button>
-                        </form>
+                        <div class="alert alert-success py-2 px-3 small fw-semibold mb-2 rounded-3">
+                            <i class="fa-solid fa-circle-check me-1"></i> Currently Approved &amp; Live
+                        </div>
+                    @endif
+
+                    @if(!$isRejected)
+                        @if($rejectNeedsReason)
+                            <form action="{{ $rejectUrl }}" method="POST" class="mt-3 pt-3 border-top">
+                                @csrf
+                                <label class="form-label small fw-bold text-dark">Reject with Reason <span class="text-danger">*</span></label>
+                                <textarea name="reason" rows="3" class="form-control form-control-sm mb-2" required minlength="5" placeholder="Explain what the seller needs to update..."></textarea>
+                                <button type="submit" class="btn btn-outline-danger w-100 btn-sm fw-bold rounded-3 py-2">
+                                    <i class="fa-solid fa-xmark me-1"></i> Reject with Reason
+                                </button>
+                            </form>
+                        @else
+                            <form action="{{ $rejectUrl }}" method="POST" onsubmit="return confirm('Reject this {{ strtolower($entityLabel) }}?');">
+                                @csrf
+                                <button type="submit" class="btn btn-outline-danger w-100 fw-bold rounded-3 py-2">
+                                    <i class="fa-solid fa-xmark me-1"></i> Reject {{ $entityLabel }}
+                                </button>
+                            </form>
+                        @endif
                     @endif
                 </div>
             </div>

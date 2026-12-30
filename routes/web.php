@@ -252,6 +252,7 @@ Route::prefix('seller')->name('seller.')->group(function () {
 */
 Route::prefix('seller')->name('seller.')->middleware(['seller'])->group(function () {
     Route::get('/dashboard', [SellerDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/store-preview', [SellerDashboardController::class, 'storePreview'])->name('store.preview');
     Route::get('/profile', [SellerProfileController::class, 'edit'])->name('profile');
     Route::put('/profile', [SellerProfileController::class, 'update'])->name('profile.update');
 
