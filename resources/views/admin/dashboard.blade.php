@@ -1062,9 +1062,9 @@
                                                     <td><span class="badge bg-light text-dark border">{{ $ps->account_type }}</span></td>
                                                     <td class="text-muted small">{{ $ps->created_at ? $ps->created_at->format('d M Y') : 'Recent' }}</td>
                                                     <td class="text-end text-nowrap">
-                                                        <button type="button" class="btn btn-outline-primary btn-sm px-2 py-1 fw-semibold me-1" onclick="openPendingEntityPreview(@js($psPreviewData))">
+                                                        <a href="{{ route('admin.approvals.preview', ['type' => 'seller', 'id' => $ps->id]) }}" class="btn btn-outline-primary btn-sm px-2 py-1 fw-semibold me-1">
                                                             <i class="fa-solid fa-eye me-1"></i> Preview
-                                                        </button>
+                                                        </a>
                                                         <form action="{{ route('admin.sellers.approve', $ps->id) }}" method="POST" class="d-inline">
                                                             @csrf
                                                             <button type="submit" class="btn btn-success btn-sm px-2 py-1 fw-bold">
@@ -1166,9 +1166,9 @@
                                                     <td class="fw-bold">{{ $pcSale <= 0 ? 'Free' : '₹' . number_format($pcSale) }}</td>
                                                     <td class="text-muted small">{{ $pc->created_at ? $pc->created_at->format('d M Y, h:i A') : 'Recent' }}</td>
                                                     <td class="text-end text-nowrap">
-                                                        <button type="button" class="btn btn-outline-primary btn-sm px-2 py-1 fw-semibold me-1" onclick='openPendingCoursePreview(@json($pcPreviewData))'>
+                                                        <a href="{{ route('admin.approvals.preview', ['type' => 'course', 'id' => $pc->id]) }}" class="btn btn-outline-primary btn-sm px-2 py-1 fw-semibold me-1">
                                                             <i class="fa-solid fa-eye me-1"></i> Preview
-                                                        </button>
+                                                        </a>
                                                         <form action="{{ route('admin.catalog.courses.approve', $pc->id) }}" method="POST" class="d-inline">
                                                             @csrf
                                                             <button type="submit" class="btn btn-success btn-sm px-2 py-1 fw-bold">
@@ -1260,9 +1260,9 @@
                                                     <td>{{ $psvSellerName }}</td>
                                                     <td class="fw-bold">₹{{ number_format($psv->price) }}</td>
                                                     <td class="text-end text-nowrap">
-                                                        <button type="button" class="btn btn-outline-primary btn-sm px-2 py-1 fw-semibold me-1" onclick="openPendingEntityPreview(@js($psvPreviewData))">
+                                                        <a href="{{ route('admin.approvals.preview', ['type' => 'service', 'id' => $psv->id]) }}" class="btn btn-outline-primary btn-sm px-2 py-1 fw-semibold me-1">
                                                             <i class="fa-solid fa-eye me-1"></i> Preview
-                                                        </button>
+                                                        </a>
                                                         <form action="{{ route('admin.catalog.services.approve', $psv->id) }}" method="POST" class="d-inline">
                                                             @csrf
                                                             <button type="submit" class="btn btn-success btn-sm px-2 py-1 fw-bold">
@@ -1353,9 +1353,9 @@
                                                     <td>{{ $plOwnerName }}</td>
                                                     <td>{{ $pl->city ?? 'N/A' }}</td>
                                                     <td class="text-end text-nowrap">
-                                                        <button type="button" class="btn btn-outline-primary btn-sm px-2 py-1 fw-semibold me-1" onclick="openPendingEntityPreview(@js($plPreviewData))">
+                                                        <a href="{{ route('admin.approvals.preview', ['type' => 'business', 'id' => $pl->id]) }}" class="btn btn-outline-primary btn-sm px-2 py-1 fw-semibold me-1">
                                                             <i class="fa-solid fa-eye me-1"></i> Preview
-                                                        </button>
+                                                        </a>
                                                         <form action="{{ route('admin.catalog.listings.approve', $pl->id) }}" method="POST" class="d-inline">
                                                             @csrf
                                                             <button type="submit" class="btn btn-success btn-sm px-2 py-1 fw-bold">
@@ -1450,9 +1450,9 @@
                                                     <td>{{ $ppSellerName }}</td>
                                                     <td class="fw-bold">₹{{ number_format($pp->price) }}</td>
                                                     <td class="text-end text-nowrap">
-                                                        <button type="button" class="btn btn-outline-primary btn-sm px-2 py-1 fw-semibold me-1" onclick="openPendingEntityPreview(@js($ppPreviewData))">
+                                                        <a href="{{ route('admin.approvals.preview', ['type' => 'product', 'id' => $pp->id]) }}" class="btn btn-outline-primary btn-sm px-2 py-1 fw-semibold me-1">
                                                             <i class="fa-solid fa-eye me-1"></i> Preview
-                                                        </button>
+                                                        </a>
                                                         <form action="{{ route('admin.catalog.products.approve', $pp->id) }}" method="POST" class="d-inline">
                                                             @csrf
                                                             <button type="submit" class="btn btn-success btn-sm px-2 py-1 fw-bold">

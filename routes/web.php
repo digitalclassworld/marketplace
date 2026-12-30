@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\AdminActivityController;
 use App\Http\Controllers\Admin\AdminApiController;
 use App\Http\Controllers\Admin\AdminAppController;
 use App\Http\Controllers\Admin\AdminApprovalHistoryController;
+use App\Http\Controllers\Admin\AdminApprovalPreviewController;
 use App\Http\Controllers\Admin\AdminAuthController;
 use App\Http\Controllers\Admin\AdminCatalogController;
 use App\Http\Controllers\Admin\AdminCmsController;
@@ -402,6 +403,7 @@ Route::prefix('admin')->name('admin.')->middleware(['superadmin'])->group(functi
 
     // Super Admin Bulk Approvals Central & History (Sellers, Courses, Services, Businesses, Products)
     Route::post('/approvals/bulk-approve', [AdminCatalogController::class, 'bulkApprovePending'])->name('approvals.bulk-approve');
+    Route::get('/approvals/preview/{type}/{id}', [AdminApprovalPreviewController::class, 'show'])->name('approvals.preview');
     Route::get('/approvals/history', [AdminApprovalHistoryController::class, 'index'])->name('approvals.history');
     Route::get('/approvals/history/export', [AdminApprovalHistoryController::class, 'export'])->name('approvals.history.export');
 

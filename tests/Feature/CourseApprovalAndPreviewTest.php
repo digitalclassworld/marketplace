@@ -147,15 +147,22 @@ class CourseApprovalAndPreviewTest extends TestCase
         // Public visitors must NOT see pending courses before approval
         $this->get('/course/' . $pendingCourse->slug)->assertStatus(404);
 
-        // Super Admin Pending Approvals Central modal on Dashboard also includes Preview button, curriculum & reject modal
+        // Super Admin Pending Approvals Central modal on Dashboard links Course Preview to dedicated full-page route
         $dashView = $this->actingAs($admin)->get(route('admin.dashboard'));
         $dashView->assertStatus(200);
-        $dashView->assertSee('openPendingCoursePreview');
-        $dashView->assertSee('pendingCoursePreviewModal');
+        $dashView->assertSee(route('admin.approvals.preview', ['type' => 'course', 'id' => $pendingCourse->id]), false);
         $dashView->assertSee('pendingRejectCourseModal');
         $dashView->assertSee('Cloud Architecture Bootcamp');
-        $dashView->assertSee('Module 1: Infrastructure Foundations');
-        $dashView->assertSee('VPC \u0026 Subnet Design', false);
+
+        // Dedicated full-page Course Preview displays full curriculum, pricing, dates, and actions
+        $this->actingAs($admin)
+            ->get(route('admin.approvals.preview', ['type' => 'course', 'id' => $pendingCourse->id]))
+            ->assertStatus(200)
+            ->assertSee('Super Admin Course Listing Preview')
+            ->assertSee('Cloud Architecture Bootcamp')
+            ->assertSee('Module 1: Infrastructure Foundations')
+            ->assertSee('VPC &amp; Subnet Design', false)
+            ->assertSee('Complete Course Curriculum');
 
         // Super Admin sees Full Admin Preview modal + curriculum + dates inside /admin/catalog/courses
         $adminView = $this->actingAs($admin)->get(route('admin.catalog.courses', ['tab' => 'pending']));
@@ -336,20 +343,21 @@ class CourseApprovalAndPreviewTest extends TestCase
         ]);
 
         // 2. Pending Service
-        \App\Models\Service::create([
+        $pendingService = \App\Models\Service::create([
             'seller_id'         => $approvedSeller->id,
             'title'             => 'Pending SEO Growth Audit',
             'slug'              => 'pending-seo-growth-audit',
             'category'          => 'Digital Marketing',
             'short_description' => 'Full technical SEO site review',
             'description'       => 'Includes speed, schema, and keyword audit.',
+            'package_features'  => ['Core Web Vitals Audit', 'Schema Fix'],
             'price'             => 2499,
             'delivery_days'     => 5,
             'status'            => 'pending',
         ]);
 
         // 3. Pending Business Listing
-        \App\Models\BusinessListing::create([
+        $pendingListing = \App\Models\BusinessListing::create([
             'seller_id'     => $approvedSeller->id,
             'business_name' => 'TISA Tech Academy',
             'slug'          => 'tisa-tech-academy',
@@ -362,7 +370,7 @@ class CourseApprovalAndPreviewTest extends TestCase
         ]);
 
         // 4. Pending Product
-        \App\Models\Product::create([
+        $pendingProduct = \App\Models\Product::create([
             'seller_id'    => $approvedSeller->id,
             'title'        => 'Pending DSA Printed Handbook',
             'slug'         => 'pending-dsa-printed-handbook',
@@ -377,16 +385,46 @@ class CourseApprovalAndPreviewTest extends TestCase
 
         $res = $this->actingAs($admin, 'admin')->get(route('admin.dashboard'));
         $res->assertStatus(200)
-            ->assertSee('pendingEntityPreviewModal', false)
-            ->assertSee('openPendingEntityPreview', false)
+            ->assertSee(route('admin.approvals.preview', ['type' => 'seller', 'id' => $pendingSeller->id]), false)
+            ->assertSee(route('admin.approvals.preview', ['type' => 'service', 'id' => $pendingService->id]), false)
+            ->assertSee(route('admin.approvals.preview', ['type' => 'business', 'id' => $pendingListing->id]), false)
+            ->assertSee(route('admin.approvals.preview', ['type' => 'product', 'id' => $pendingProduct->id]), false)
             ->assertSee('Vishnu Applicant')
             ->assertSee('Pending SEO Growth Audit')
             ->assertSee('TISA Tech Academy')
+            ->assertSee('Pending DSA Printed Handbook');
+
+        // Dedicated full-page preview works for Seller, Service, Business Listing, and Product with full details
+        $this->actingAs($admin, 'admin')
+            ->get(route('admin.approvals.preview', ['type' => 'seller', 'id' => $pendingSeller->id]))
+            ->assertStatus(200)
+            ->assertSee('Super Admin Seller Application Preview')
+            ->assertSee('Vishnu Applicant')
+            ->assertSee('DC-SELL-017637')
+            ->assertSee('Complete Seller Application Specifications');
+
+        $this->actingAs($admin, 'admin')
+            ->get(route('admin.approvals.preview', ['type' => 'service', 'id' => $pendingService->id]))
+            ->assertStatus(200)
+            ->assertSee('Super Admin Service Listing Preview')
+            ->assertSee('Pending SEO Growth Audit')
+            ->assertSee('Core Web Vitals Audit')
+            ->assertSee('5 day(s)');
+
+        $this->actingAs($admin, 'admin')
+            ->get(route('admin.approvals.preview', ['type' => 'business', 'id' => $pendingListing->id]))
+            ->assertStatus(200)
+            ->assertSee('Super Admin Business Listing Preview')
+            ->assertSee('TISA Tech Academy')
+            ->assertSee('info@tisatech.test')
+            ->assertSee('Jaipur');
+
+        $this->actingAs($admin, 'admin')
+            ->get(route('admin.approvals.preview', ['type' => 'product', 'id' => $pendingProduct->id]))
+            ->assertStatus(200)
+            ->assertSee('Super Admin Product Listing Preview')
             ->assertSee('Pending DSA Printed Handbook')
-            ->assertSee('Seller Application')
-            ->assertSee('Service Listing')
-            ->assertSee('Business Listing')
-            ->assertSee('Product Listing');
+            ->assertSee('PRD-DSA-001');
 
         $pendingSeller->refresh();
         $this->assertSame(Seller::STATUS_PENDING_APPROVAL, $pendingSeller->seller_status);
