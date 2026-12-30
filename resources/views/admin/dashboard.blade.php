@@ -1012,7 +1012,46 @@
                                         </thead>
                                         <tbody>
                                             @foreach($pendingSellers as $ps)
-                                                <tr>
+                                                @php
+                                                    $psBiz = $ps->businessDetail;
+                                                    $psName = $ps->user?->name ?? 'Unknown';
+                                                    $psLogo = (!empty($psBiz?->logo) && !str_contains((string) $psBiz->logo, 'camera_placeholder'))
+                                                        ? (str_starts_with((string) $psBiz->logo, 'http') ? $psBiz->logo : '/' . ltrim((string) $psBiz->logo, '/'))
+                                                        : ($ps->user?->avatar_url ?: ('https://ui-avatars.com/api/?name=' . urlencode($psName) . '&background=0066ff&color=fff'));
+                                                    $psPreviewData = [
+                                                        'entity'          => 'seller',
+                                                        'entity_label'    => 'Seller Application',
+                                                        'row_selector'    => "#tab-sellers tr[data-pending-seller-id='{$ps->id}']",
+                                                        'title'           => $psBiz?->business_name ?: $psName,
+                                                        'subtitle'        => 'Applicant: ' . $psName,
+                                                        'code'            => $ps->seller_code ?: ('DC-SELL-' . str_pad((string) $ps->id, 6, '0', STR_PAD_LEFT)),
+                                                        'badge_primary'   => $ps->account_type ?: 'Seller',
+                                                        'badge_secondary' => $psBiz?->business_category ?: 'Marketplace Seller',
+                                                        'price_display'   => $ps->verification_status ?: 'Pending Review',
+                                                        'orig_price'      => '',
+                                                        'submitted_at'    => ($ps->registration_date ?: $ps->created_at)?->format('d M Y, h:i A') ?? 'Recent',
+                                                        'image'           => $psLogo,
+                                                        'description'     => $psBiz?->business_description ?: 'Seller registered with account type "' . ($ps->account_type ?: 'Seller') . '".',
+                                                        'seller_name'     => $psName,
+                                                        'seller_code'     => $ps->seller_code ?: '',
+                                                        'seller_city'     => $psBiz?->city ?: ($ps->user?->city ?: 'India'),
+                                                        'seller_email'    => $psBiz?->business_email ?: ($ps->user?->email ?: ''),
+                                                        'seller_phone'    => $psBiz?->business_phone ?: ($ps->user?->phone ?: ''),
+                                                        'seller_logo'     => $psLogo,
+                                                        'specs'           => array_values(array_filter([
+                                                            ['label' => 'Applicant Name', 'value' => $psName],
+                                                            ['label' => 'Login Email', 'value' => $ps->user?->email ?: '-'],
+                                                            ['label' => 'Phone', 'value' => $psBiz?->business_phone ?: ($ps->user?->phone ?: '-')],
+                                                            ['label' => 'Business Name', 'value' => $psBiz?->business_name ?: '-'],
+                                                            ['label' => 'Category', 'value' => $psBiz?->business_category ?: '-'],
+                                                            ['label' => 'Address', 'value' => $psBiz?->full_address ?: ($ps->user?->city ?: '-')],
+                                                            !empty($psBiz?->website) ? ['label' => 'Website', 'value' => $psBiz->website] : null,
+                                                        ])),
+                                                        'bullets'         => [],
+                                                        'video_url'       => '',
+                                                    ];
+                                                @endphp
+                                                <tr data-pending-seller-id="{{ $ps->id }}">
                                                     <td><input type="checkbox" class="form-check-input bulk-row-check-sellers" value="{{ $ps->id }}" onchange="refreshBulkApproveState('sellers', '.bulk-row-check-sellers')"></td>
                                                     <td>
                                                         <div class="fw-bold">{{ $ps->user?->name ?? 'Unknown' }}</div>
@@ -1022,7 +1061,10 @@
                                                     <td>{{ $ps->businessDetail?->business_name ?? 'N/A' }}</td>
                                                     <td><span class="badge bg-light text-dark border">{{ $ps->account_type }}</span></td>
                                                     <td class="text-muted small">{{ $ps->created_at ? $ps->created_at->format('d M Y') : 'Recent' }}</td>
-                                                    <td class="text-end">
+                                                    <td class="text-end text-nowrap">
+                                                        <button type="button" class="btn btn-outline-primary btn-sm px-2 py-1 fw-semibold me-1" onclick="openPendingEntityPreview(@js($psPreviewData))">
+                                                            <i class="fa-solid fa-eye me-1"></i> Preview
+                                                        </button>
                                                         <form action="{{ route('admin.sellers.approve', $ps->id) }}" method="POST" class="d-inline">
                                                             @csrf
                                                             <button type="submit" class="btn btn-success btn-sm px-2 py-1 fw-bold">
@@ -1174,15 +1216,53 @@
                                         </thead>
                                         <tbody>
                                             @foreach($pendingServices as $psv)
-                                                <tr>
+                                                @php
+                                                    $psvSellerName = $psv->seller?->businessDetail?->business_name ?? $psv->seller?->user?->name ?? 'Seller';
+                                                    $psvImg = $psv->cover_image ?: ($psv->thumbnail ?: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=600&auto=format&fit=crop&q=80');
+                                                    $psvFeatures = is_array($psv->package_features) ? $psv->package_features : (is_string($psv->package_features) ? array_filter(array_map('trim', explode("\n", $psv->package_features))) : []);
+                                                    $psvPreviewData = [
+                                                        'entity'          => 'service',
+                                                        'entity_label'    => 'Service Listing',
+                                                        'row_selector'    => "#tab-services tr[data-pending-service-id='{$psv->id}']",
+                                                        'title'           => $psv->title,
+                                                        'subtitle'        => $psv->short_description ?: '',
+                                                        'code'            => 'SRV' . str_pad((string) $psv->id, 5, '0', STR_PAD_LEFT),
+                                                        'badge_primary'   => $psv->category ?: 'Professional Service',
+                                                        'badge_secondary' => $psv->package_name ?: 'Standard Package',
+                                                        'price_display'   => '₹' . number_format((float) $psv->price),
+                                                        'orig_price'      => '',
+                                                        'submitted_at'    => $psv->created_at ? $psv->created_at->format('d M Y, h:i A') : 'Recent',
+                                                        'image'           => $psvImg,
+                                                        'description'     => trim(strip_tags((string) ($psv->description ?: ($psv->short_description ?: 'No service description provided.')))),
+                                                        'seller_name'     => $psvSellerName,
+                                                        'seller_code'     => $psv->seller?->seller_code ?? ('DC-SELL-' . str_pad((string) $psv->seller_id, 6, '0', STR_PAD_LEFT)),
+                                                        'seller_city'     => $psv->seller?->businessDetail?->city ?? 'India',
+                                                        'seller_email'    => $psv->seller?->user?->email ?? '',
+                                                        'seller_phone'    => $psv->seller?->user?->phone ?? '',
+                                                        'seller_logo'     => $psv->seller?->user?->avatar_url ?: ('https://ui-avatars.com/api/?name=' . urlencode($psvSellerName) . '&background=0066ff&color=fff'),
+                                                        'specs'           => [
+                                                            ['label' => 'Category', 'value' => $psv->category ?: '-'],
+                                                            ['label' => 'Package', 'value' => $psv->package_name ?: 'Standard'],
+                                                            ['label' => 'Delivery Time', 'value' => ($psv->delivery_days ?: 3) . ' day(s)'],
+                                                            ['label' => 'Buyer Requirements', 'value' => $psv->buyer_requirements ?: 'None specified'],
+                                                        ],
+                                                        'bullets_title'   => 'Service Features & Deliverables',
+                                                        'bullets'         => array_values($psvFeatures),
+                                                        'video_url'       => (string) ($psv->video_url ?? ''),
+                                                    ];
+                                                @endphp
+                                                <tr data-pending-service-id="{{ $psv->id }}">
                                                     <td><input type="checkbox" class="form-check-input bulk-row-check-services" value="{{ $psv->id }}" onchange="refreshBulkApproveState('services', '.bulk-row-check-services')"></td>
                                                     <td>
                                                         <div class="fw-bold">{{ $psv->title }}</div>
                                                         <small class="text-muted">{{ $psv->category }}</small>
                                                     </td>
-                                                    <td>{{ $psv->seller?->businessDetail?->business_name ?? $psv->seller?->user?->name ?? 'Seller' }}</td>
+                                                    <td>{{ $psvSellerName }}</td>
                                                     <td class="fw-bold">₹{{ number_format($psv->price) }}</td>
-                                                    <td class="text-end">
+                                                    <td class="text-end text-nowrap">
+                                                        <button type="button" class="btn btn-outline-primary btn-sm px-2 py-1 fw-semibold me-1" onclick="openPendingEntityPreview(@js($psvPreviewData))">
+                                                            <i class="fa-solid fa-eye me-1"></i> Preview
+                                                        </button>
                                                         <form action="{{ route('admin.catalog.services.approve', $psv->id) }}" method="POST" class="d-inline">
                                                             @csrf
                                                             <button type="submit" class="btn btn-success btn-sm px-2 py-1 fw-bold">
@@ -1226,15 +1306,56 @@
                                         </thead>
                                         <tbody>
                                             @foreach($pendingListings as $pl)
-                                                <tr>
+                                                @php
+                                                    $plOwnerName = $pl->seller?->user?->name ?? 'Owner';
+                                                    $plImg = $pl->cover_image ?: ($pl->logo ?: 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=600&auto=format&fit=crop&q=80');
+                                                    $plFeatures = is_array($pl->features) ? $pl->features : (is_string($pl->features) ? array_filter(array_map('trim', explode(',', $pl->features))) : []);
+                                                    $plFullAddress = implode(', ', array_filter([$pl->address, $pl->area, $pl->city, $pl->state, $pl->pincode]));
+                                                    $plPreviewData = [
+                                                        'entity'          => 'business',
+                                                        'entity_label'    => 'Business Listing',
+                                                        'row_selector'    => "#tab-listings tr[data-pending-listing-id='{$pl->id}']",
+                                                        'title'           => $pl->business_name,
+                                                        'subtitle'        => $pl->tagline ?: ($pl->sub_category ?: ''),
+                                                        'code'            => 'BL' . str_pad((string) $pl->id, 5, '0', STR_PAD_LEFT),
+                                                        'badge_primary'   => $pl->category ?: 'Business Directory',
+                                                        'badge_secondary' => $pl->listing_type ?: ($pl->plan_name ?: 'Standard Listing'),
+                                                        'price_display'   => (float) ($pl->plan_price ?? 0) > 0 ? ('₹' . number_format((float) $pl->plan_price)) : ($pl->plan_name ?: 'Free Listing'),
+                                                        'orig_price'      => '',
+                                                        'submitted_at'    => $pl->created_at ? $pl->created_at->format('d M Y, h:i A') : 'Recent',
+                                                        'image'           => $plImg,
+                                                        'description'     => trim(strip_tags((string) ($pl->description ?: 'No business description provided.'))),
+                                                        'seller_name'     => $plOwnerName,
+                                                        'seller_code'     => $pl->seller?->seller_code ?? ('DC-SELL-' . str_pad((string) $pl->seller_id, 6, '0', STR_PAD_LEFT)),
+                                                        'seller_city'     => $pl->city ?? 'India',
+                                                        'seller_email'    => $pl->email ?: ($pl->seller?->user?->email ?? ''),
+                                                        'seller_phone'    => $pl->phone ?: ($pl->whatsapp_number ?? ''),
+                                                        'seller_logo'     => $pl->logo ?: ($pl->seller?->user?->avatar_url ?: ('https://ui-avatars.com/api/?name=' . urlencode($pl->business_name) . '&background=0066ff&color=fff')),
+                                                        'specs'           => array_values(array_filter([
+                                                            ['label' => 'Category', 'value' => $pl->category ?: '-'],
+                                                            ['label' => 'Contact Phone', 'value' => $pl->phone ?: ($pl->whatsapp_number ?: '-')],
+                                                            ['label' => 'Contact Email', 'value' => $pl->email ?: '-'],
+                                                            ['label' => 'Full Address', 'value' => $plFullAddress ?: ($pl->city ?? 'N/A')],
+                                                            !empty($pl->website) ? ['label' => 'Website', 'value' => $pl->website] : null,
+                                                            !empty($pl->established_year) ? ['label' => 'Established', 'value' => (string) $pl->established_year] : null,
+                                                        ])),
+                                                        'bullets_title'   => 'Business Highlights & Features',
+                                                        'bullets'         => array_values($plFeatures),
+                                                        'video_url'       => (string) ($pl->video_url ?? ''),
+                                                    ];
+                                                @endphp
+                                                <tr data-pending-listing-id="{{ $pl->id }}">
                                                     <td><input type="checkbox" class="form-check-input bulk-row-check-listings" value="{{ $pl->id }}" onchange="refreshBulkApproveState('listings', '.bulk-row-check-listings')"></td>
                                                     <td>
                                                         <div class="fw-bold">{{ $pl->business_name }}</div>
                                                         <small class="text-muted">{{ $pl->category }}</small>
                                                     </td>
-                                                    <td>{{ $pl->seller?->user?->name ?? 'Owner' }}</td>
+                                                    <td>{{ $plOwnerName }}</td>
                                                     <td>{{ $pl->city ?? 'N/A' }}</td>
-                                                    <td class="text-end">
+                                                    <td class="text-end text-nowrap">
+                                                        <button type="button" class="btn btn-outline-primary btn-sm px-2 py-1 fw-semibold me-1" onclick="openPendingEntityPreview(@js($plPreviewData))">
+                                                            <i class="fa-solid fa-eye me-1"></i> Preview
+                                                        </button>
                                                         <form action="{{ route('admin.catalog.listings.approve', $pl->id) }}" method="POST" class="d-inline">
                                                             @csrf
                                                             <button type="submit" class="btn btn-success btn-sm px-2 py-1 fw-bold">
@@ -1285,15 +1406,53 @@
                                         </thead>
                                         <tbody>
                                             @foreach($pendingProducts as $pp)
-                                                <tr>
+                                                @php
+                                                    $ppSellerName = $pp->seller?->businessDetail?->business_name ?? $pp->seller?->user?->name ?? 'Seller';
+                                                    $ppImg = $pp->cover_image ?: ($pp->thumbnail ?: 'https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?w=600&auto=format&fit=crop&q=80');
+                                                    $ppPreviewData = [
+                                                        'entity'          => 'product',
+                                                        'entity_label'    => 'Product Listing',
+                                                        'row_selector'    => "#tab-products tr[data-pending-product-id='{$pp->id}']",
+                                                        'title'           => $pp->title,
+                                                        'subtitle'        => ($pp->product_type ? ucfirst((string) $pp->product_type) . ' Product' : 'Marketplace Product'),
+                                                        'code'            => $pp->sku ?: ('PRD' . str_pad((string) $pp->id, 5, '0', STR_PAD_LEFT)),
+                                                        'badge_primary'   => $pp->category ?: 'General',
+                                                        'badge_secondary' => ucfirst((string) ($pp->product_type ?: 'Digital')),
+                                                        'price_display'   => '₹' . number_format((float) $pp->price),
+                                                        'orig_price'      => ((float) ($pp->mrp ?? 0) > (float) $pp->price) ? ('₹' . number_format((float) $pp->mrp)) : '',
+                                                        'submitted_at'    => $pp->created_at ? $pp->created_at->format('d M Y, h:i A') : 'Recent',
+                                                        'image'           => $ppImg,
+                                                        'description'     => trim(strip_tags((string) ($pp->description ?: 'No product description provided.'))),
+                                                        'seller_name'     => $ppSellerName,
+                                                        'seller_code'     => $pp->seller?->seller_code ?? ('DC-SELL-' . str_pad((string) $pp->seller_id, 6, '0', STR_PAD_LEFT)),
+                                                        'seller_city'     => $pp->seller?->businessDetail?->city ?? 'India',
+                                                        'seller_email'    => $pp->seller?->user?->email ?? '',
+                                                        'seller_phone'    => $pp->seller?->user?->phone ?? '',
+                                                        'seller_logo'     => $pp->seller?->user?->avatar_url ?: ('https://ui-avatars.com/api/?name=' . urlencode($ppSellerName) . '&background=0066ff&color=fff'),
+                                                        'specs'           => [
+                                                            ['label' => 'Category', 'value' => $pp->category ?: '-'],
+                                                            ['label' => 'Product Format', 'value' => ucfirst((string) ($pp->product_type ?: 'Digital'))],
+                                                            ['label' => 'SKU / Code', 'value' => $pp->sku ?: ('PRD' . str_pad((string) $pp->id, 5, '0', STR_PAD_LEFT))],
+                                                            ['label' => 'Stock Quantity', 'value' => $pp->stock_quantity !== null ? (string) $pp->stock_quantity : 'Unlimited'],
+                                                            ['label' => 'Shipping / Delivery', 'value' => $pp->shipping_details ?: 'Instant Digital / Standard Shipping'],
+                                                        ],
+                                                        'bullets_title'   => '',
+                                                        'bullets'         => [],
+                                                        'video_url'       => (string) ($pp->video_url ?? ''),
+                                                    ];
+                                                @endphp
+                                                <tr data-pending-product-id="{{ $pp->id }}">
                                                     <td><input type="checkbox" class="form-check-input bulk-row-check-products" value="{{ $pp->id }}" onchange="refreshBulkApproveState('products', '.bulk-row-check-products')"></td>
                                                     <td>
                                                         <div class="fw-bold">{{ $pp->title }}</div>
                                                         <small class="text-muted">{{ $pp->category }}</small>
                                                     </td>
-                                                    <td>{{ $pp->seller?->businessDetail?->business_name ?? $pp->seller?->user?->name ?? 'Seller' }}</td>
+                                                    <td>{{ $ppSellerName }}</td>
                                                     <td class="fw-bold">₹{{ number_format($pp->price) }}</td>
-                                                    <td class="text-end">
+                                                    <td class="text-end text-nowrap">
+                                                        <button type="button" class="btn btn-outline-primary btn-sm px-2 py-1 fw-semibold me-1" onclick="openPendingEntityPreview(@js($ppPreviewData))">
+                                                            <i class="fa-solid fa-eye me-1"></i> Preview
+                                                        </button>
                                                         <form action="{{ route('admin.catalog.products.approve', $pp->id) }}" method="POST" class="d-inline">
                                                             @csrf
                                                             <button type="submit" class="btn btn-success btn-sm px-2 py-1 fw-bold">
@@ -1396,6 +1555,102 @@
                         Approvals take effect immediately across the marketplace.
                     </span>
                     <button type="button" class="btn btn-secondary btn-sm px-3" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SUPER ADMIN ONLY: UNIVERSAL PREVIEW MODAL FOR SELLERS, SERVICES, BUSINESSES & PRODUCTS -->
+    <div class="modal fade" id="pendingEntityPreviewModal" tabindex="-1" aria-hidden="true" style="z-index: 1065;">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+                <div class="modal-header bg-dark text-white px-4 py-3 border-0">
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <span class="badge bg-primary" id="entityPreviewHeaderBadge"><i class="fa-solid fa-shield-halved me-1"></i> Super Admin Preview</span>
+                        <h5 class="modal-title fw-bold mb-0 fs-6" id="entityPreviewTitle">Item Preview</h5>
+                        <span class="badge bg-warning text-dark">Pending Approval</span>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-0 bg-light">
+                    <div class="px-4 py-2 small fw-semibold border-bottom bg-warning-subtle text-warning-emphasis">
+                        <i class="fa-solid fa-lock me-1"></i> Pending Approval: Visible in Super Admin only until approved &amp; published.
+                    </div>
+                    <div class="bg-white border-bottom p-4">
+                        <div class="row g-4 align-items-center">
+                            <div class="col-md-4">
+                                <img id="entityPreviewImg" src="" alt="Preview" class="w-100 rounded-3 border object-fit-cover" style="height: 200px;">
+                            </div>
+                            <div class="col-md-8">
+                                <div class="d-flex flex-wrap gap-2 mb-2">
+                                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle" id="entityPreviewBadge1">Category</span>
+                                    <span class="badge bg-light text-dark border" id="entityPreviewBadge2">Type</span>
+                                    <span class="badge bg-light text-dark border font-monospace" id="entityPreviewCode">CODE</span>
+                                </div>
+                                <h3 class="fw-bold text-dark mb-1" id="entityPreviewHeading">Title</h3>
+                                <p class="text-muted mb-3" id="entityPreviewSubtitle"></p>
+                                <div class="d-flex flex-wrap align-items-center gap-4">
+                                    <div>
+                                        <span class="text-muted small d-block">Pricing / Plan / Status</span>
+                                        <span class="h4 fw-bold text-dark mb-0" id="entityPreviewPrice">₹0</span>
+                                        <span class="text-muted text-decoration-line-through ms-1 small" id="entityPreviewOrigPrice"></span>
+                                    </div>
+                                    <div class="border-start ps-3">
+                                        <span class="text-muted small d-block">Submitted / Applied Date</span>
+                                        <span class="fw-semibold text-dark small" id="entityPreviewSubmittedAt">—</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="p-4">
+                        <div class="row g-4">
+                            <div class="col-lg-8">
+                                <div class="card border-0 shadow-sm rounded-4 mb-4">
+                                    <div class="card-body p-4">
+                                        <h6 class="fw-bold text-dark mb-3"><i class="fa-solid fa-align-left text-primary me-2"></i>Description &amp; Details</h6>
+                                        <div id="entityPreviewDesc" class="text-secondary small" style="line-height: 1.7; white-space: pre-line;"></div>
+                                        <div id="entityPreviewVideoWrap" class="mt-3 pt-3 border-top d-none">
+                                            <span class="small fw-bold text-dark me-2"><i class="fa-solid fa-video text-danger me-1"></i>Promo / Intro Video:</span>
+                                            <a id="entityPreviewVideoUrl" href="#" target="_blank" class="btn btn-sm btn-outline-danger">Watch Uploaded Video</a>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="card border-0 shadow-sm rounded-4 d-none" id="entityPreviewBulletsCard">
+                                    <div class="card-body p-4">
+                                        <h6 class="fw-bold text-dark mb-3" id="entityPreviewBulletsTitle"><i class="fa-solid fa-list-check text-primary me-2"></i>Highlights</h6>
+                                        <ul class="list-group list-group-flush small" id="entityPreviewBullets"></ul>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-lg-4">
+                                <div class="card border-0 shadow-sm rounded-4 mb-3">
+                                    <div class="card-body p-3">
+                                        <h6 class="fw-bold text-dark mb-3">Seller / Applicant Info</h6>
+                                        <div class="d-flex align-items-center gap-3 mb-3">
+                                            <img id="entityPreviewSellerLogo" src="" alt="" class="rounded-circle border" style="width: 44px; height: 44px; object-fit: cover;">
+                                            <div class="overflow-hidden">
+                                                <div class="fw-bold text-dark small text-truncate" id="entityPreviewSellerName">Seller</div>
+                                                <div class="text-muted text-truncate" style="font-size: 0.75rem;" id="entityPreviewSellerMeta">Code · City</div>
+                                            </div>
+                                        </div>
+                                        <ul class="list-unstyled mb-0 small text-secondary d-flex flex-column gap-2 border-top pt-2" id="entityPreviewSpecs"></ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-white border-top px-4 py-3 justify-content-between">
+                    <button type="button" class="btn btn-light border btn-sm px-3" data-bs-dismiss="modal">Back to Pending List</button>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-outline-danger btn-sm px-3 fw-bold" id="entityPreviewRejectBtn">
+                            <i class="fa-solid fa-xmark me-1"></i> Reject
+                        </button>
+                        <button type="button" class="btn btn-success btn-sm px-4 fw-bold" id="entityPreviewApproveBtn">
+                            <i class="fa-solid fa-check me-1"></i> Approve &amp; Publish Live
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -1958,6 +2213,78 @@ function escDashHtml(str) {
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#039;');
+}
+
+function openPendingEntityPreview(item) {
+    if (!item) return;
+
+    document.getElementById('entityPreviewHeaderBadge').innerHTML = `<i class="fa-solid fa-shield-halved me-1"></i> Super Admin ${escDashHtml(item.entity_label || 'Item')} Preview`;
+    document.getElementById('entityPreviewTitle').innerText = item.title || 'Preview';
+    document.getElementById('entityPreviewHeading').innerText = item.title || 'Preview';
+    document.getElementById('entityPreviewSubtitle').innerText = item.subtitle || '';
+    document.getElementById('entityPreviewImg').src = item.image || '';
+    document.getElementById('entityPreviewBadge1').innerText = item.badge_primary || 'General';
+    document.getElementById('entityPreviewBadge2').innerText = item.badge_secondary || 'Standard';
+    document.getElementById('entityPreviewCode').innerText = item.code || '';
+    document.getElementById('entityPreviewPrice').innerText = item.price_display || '-';
+    document.getElementById('entityPreviewOrigPrice').innerText = item.orig_price || '';
+    document.getElementById('entityPreviewSubmittedAt').innerText = item.submitted_at || 'Recent';
+    document.getElementById('entityPreviewDesc').innerText = item.description || 'No description provided.';
+
+    const vidWrap = document.getElementById('entityPreviewVideoWrap');
+    const vidUrl = document.getElementById('entityPreviewVideoUrl');
+    if (item.video_url) {
+        vidWrap.classList.remove('d-none');
+        vidUrl.href = item.video_url;
+    } else {
+        vidWrap.classList.add('d-none');
+    }
+
+    const bulletsCard = document.getElementById('entityPreviewBulletsCard');
+    const bulletsUl = document.getElementById('entityPreviewBullets');
+    const bullets = Array.isArray(item.bullets) ? item.bullets.filter(Boolean) : [];
+    if (bullets.length > 0) {
+        document.getElementById('entityPreviewBulletsTitle').innerHTML = `<i class="fa-solid fa-list-check text-primary me-2"></i>${escDashHtml(item.bullets_title || 'Highlights')}`;
+        bulletsUl.innerHTML = bullets.map(b => `<li class="list-group-item px-0 py-1.5 border-bottom text-dark"><i class="fa-solid fa-circle-check text-success me-2"></i>${escDashHtml(b)}</li>`).join('');
+        bulletsCard.classList.remove('d-none');
+    } else {
+        bulletsCard.classList.add('d-none');
+        bulletsUl.innerHTML = '';
+    }
+
+    document.getElementById('entityPreviewSellerLogo').src = item.seller_logo || '';
+    document.getElementById('entityPreviewSellerName').innerText = item.seller_name || 'Seller';
+    document.getElementById('entityPreviewSellerMeta').innerText = [item.seller_code, item.seller_city].filter(Boolean).join(' · ');
+
+    const specs = Array.isArray(item.specs) ? item.specs : [];
+    document.getElementById('entityPreviewSpecs').innerHTML = specs.map(s => `
+        <li class="d-flex justify-content-between gap-2">
+            <span class="text-muted">${escDashHtml(s.label)}:</span>
+            <strong class="text-dark text-end">${escDashHtml(s.value)}</strong>
+        </li>
+    `).join('');
+
+    document.getElementById('entityPreviewApproveBtn').onclick = function() {
+        const modal = bootstrap.Modal.getInstance(document.getElementById('pendingEntityPreviewModal'));
+        if (modal) modal.hide();
+        const row = item.row_selector ? document.querySelector(item.row_selector) : null;
+        const approveForm = row ? row.querySelector('form[action*="approve"]') : null;
+        if (approveForm) {
+            approveForm.requestSubmit();
+        }
+    };
+
+    document.getElementById('entityPreviewRejectBtn').onclick = function() {
+        const modal = bootstrap.Modal.getInstance(document.getElementById('pendingEntityPreviewModal'));
+        if (modal) modal.hide();
+        const row = item.row_selector ? document.querySelector(item.row_selector) : null;
+        const rejectForm = row ? row.querySelector('form[action*="reject"]') : null;
+        if (rejectForm) {
+            rejectForm.requestSubmit();
+        }
+    };
+
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('pendingEntityPreviewModal')).show();
 }
 
 function openPendingCoursePreview(course) {

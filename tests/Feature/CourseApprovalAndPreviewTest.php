@@ -318,4 +318,77 @@ class CourseApprovalAndPreviewTest extends TestCase
         $this->assertNull(Course::find($course->id));
         $this->assertSame(0, CourseContent::where('course_id', $course->id)->count());
     }
+
+    public function test_pending_approvals_central_has_preview_for_sellers_services_businesses_and_products(): void
+    {
+        $admin = User::factory()->create(['role' => 'superadmin']);
+        [, $approvedSeller] = $this->createSeller();
+
+        // 1. Pending Seller
+        $pendingSellerUser = User::factory()->create(['name' => 'Vishnu Applicant', 'role' => 'seller']);
+        $pendingSeller = Seller::create([
+            'user_id'             => $pendingSellerUser->id,
+            'seller_code'         => 'DC-SELL-017637',
+            'account_type'        => Seller::ACCOUNT_TYPE_INSTITUTE,
+            'seller_status'       => Seller::STATUS_PENDING_APPROVAL,
+            'verification_status' => Seller::VERIFICATION_PENDING,
+            'registration_date'   => now(),
+        ]);
+
+        // 2. Pending Service
+        \App\Models\Service::create([
+            'seller_id'         => $approvedSeller->id,
+            'title'             => 'Pending SEO Growth Audit',
+            'slug'              => 'pending-seo-growth-audit',
+            'category'          => 'Digital Marketing',
+            'short_description' => 'Full technical SEO site review',
+            'description'       => 'Includes speed, schema, and keyword audit.',
+            'price'             => 2499,
+            'delivery_days'     => 5,
+            'status'            => 'pending',
+        ]);
+
+        // 3. Pending Business Listing
+        \App\Models\BusinessListing::create([
+            'seller_id'     => $approvedSeller->id,
+            'business_name' => 'TISA Tech Academy',
+            'slug'          => 'tisa-tech-academy',
+            'category'      => 'Coaching Institute',
+            'city'          => 'Jaipur',
+            'phone'         => '9876543210',
+            'email'         => 'info@tisatech.test',
+            'description'   => 'Hands-on coding & IT training center.',
+            'status'        => 'pending',
+        ]);
+
+        // 4. Pending Product
+        \App\Models\Product::create([
+            'seller_id'    => $approvedSeller->id,
+            'title'        => 'Pending DSA Printed Handbook',
+            'slug'         => 'pending-dsa-printed-handbook',
+            'category'     => 'Books & Study Notes',
+            'product_type' => 'physical',
+            'sku'          => 'PRD-DSA-001',
+            'price'        => 499,
+            'mrp'          => 799,
+            'description'  => '300-page illustrated interview preparation guide.',
+            'status'       => 'pending',
+        ]);
+
+        $res = $this->actingAs($admin, 'admin')->get(route('admin.dashboard'));
+        $res->assertStatus(200)
+            ->assertSee('pendingEntityPreviewModal', false)
+            ->assertSee('openPendingEntityPreview', false)
+            ->assertSee('Vishnu Applicant')
+            ->assertSee('Pending SEO Growth Audit')
+            ->assertSee('TISA Tech Academy')
+            ->assertSee('Pending DSA Printed Handbook')
+            ->assertSee('Seller Application')
+            ->assertSee('Service Listing')
+            ->assertSee('Business Listing')
+            ->assertSee('Product Listing');
+
+        $pendingSeller->refresh();
+        $this->assertSame(Seller::STATUS_PENDING_APPROVAL, $pendingSeller->seller_status);
+    }
 }
