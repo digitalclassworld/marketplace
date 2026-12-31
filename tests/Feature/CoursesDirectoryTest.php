@@ -356,7 +356,7 @@ class CoursesDirectoryTest extends TestCase
         $sellerProfileRes->assertStatus(200)
             ->assertSee('udemy-hero-banner', false)
             ->assertSee('#0f294a', false)
-            ->assertSee('275px', false)
+            ->assertSee('330px', false)
             ->assertSee('184px', false)
             ->assertSee('Savita Store pvt ltd')
             ->assertSee('Learners')

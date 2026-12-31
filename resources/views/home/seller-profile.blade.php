@@ -16,7 +16,7 @@
     /* Full-width Rich Ocean-Blue Wave Banner */
     .udemy-hero-banner {
         position: relative;
-        height: 275px;
+        height: 330px;
         background: linear-gradient(125deg, #0f294a 0%, #1d4ed8 52%, #0ea5e9 100%);
         overflow: hidden;
     }
@@ -171,7 +171,7 @@
     }
     @media (max-width: 768px) {
         .udemy-hero-banner {
-            height: 200px;
+            height: 235px;
         }
         .udemy-avatar-wrap, .udemy-avatar-img {
             width: 136px;
@@ -330,13 +330,13 @@
 
     <!-- 1. Rich Ocean-Blue Flowing Wave Banner -->
     <div class="udemy-hero-banner">
-        <svg viewBox="0 0 1440 280" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M-40,220 C210,-30 430,270 640,130 C840,-20 990,240 1490,50"
-                  fill="none" stroke="rgba(255, 255, 255, 0.16)" stroke-width="32" stroke-linecap="round" />
-            <path d="M410,-30 C490,110 540,200 670,280"
-                  fill="none" stroke="rgba(255, 255, 255, 0.12)" stroke-width="28" stroke-linecap="round" />
-            <path d="M1110,275 C1190,130 1310,75 1480,125"
-                  fill="none" stroke="rgba(125, 211, 252, 0.22)" stroke-width="28" stroke-linecap="round" />
+        <svg viewBox="0 0 1440 330" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M-40,260 C210,-20 430,310 640,155 C840,-10 990,280 1490,65"
+                  fill="none" stroke="rgba(255, 255, 255, 0.16)" stroke-width="34" stroke-linecap="round" />
+            <path d="M410,-30 C490,130 540,235 670,335"
+                  fill="none" stroke="rgba(255, 255, 255, 0.12)" stroke-width="30" stroke-linecap="round" />
+            <path d="M1110,325 C1190,155 1310,90 1480,150"
+                  fill="none" stroke="rgba(125, 211, 252, 0.22)" stroke-width="30" stroke-linecap="round" />
         </svg>
     </div>
 
