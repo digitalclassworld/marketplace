@@ -63,40 +63,98 @@ class SellerProfileController extends Controller
 
         DB::beginTransaction();
         try {
+            $oldUserName = trim((string) $user->name);
+            $oldBizName = trim((string) ($seller->businessDetail?->business_name ?? ''));
+
             if ($newAvatar !== null) {
                 $user->avatar = $newAvatar;
             }
 
-            // Update permitted User fields
-            $user->update([
+            // Update permitted User fields (including Instructor Headline / Profession)
+            $userUpdate = [
                 'name'   => $validated['name'],
                 'email'  => $validated['email'],
                 'phone'  => $validated['phone'],
                 'avatar' => $user->avatar,
-            ]);
+            ];
+            if (array_key_exists('profession', $validated) && trim((string) ($validated['profession'] ?? '')) !== '') {
+                $userUpdate['profession'] = trim((string) $validated['profession']);
+            } elseif (array_key_exists('profession', $validated)) {
+                $userUpdate['profession'] = null;
+            }
+            $user->update($userUpdate);
 
             $effectiveLogo = $user->avatar ?: ($seller->businessDetail?->logo ?: null);
 
-            // Update or create permitted SellerBusinessDetail fields
-            $seller->businessDetail()->updateOrCreate(
-                ['seller_id' => $seller->id],
-                [
-                    'business_name'        => $validated['business_name'] ?? $validated['name'],
-                    'business_email'       => $validated['business_email'] ?? $validated['email'],
-                    'business_phone'       => $validated['business_phone'] ?? $validated['phone'],
-                    'website'              => $validated['website'] ?? null,
-                    'address'              => $validated['address'] ?? null,
-                    'city'                 => $validated['city'] ?? null,
-                    'state'                => $validated['state'] ?? null,
-                    'pincode'              => $validated['pincode'] ?? null,
-                    'business_description' => $validated['business_description'] ?? null,
-                    'logo'                 => $effectiveLogo,
-                ]
-            );
+            $submittedBizName = trim((string) ($validated['business_name'] ?? ''));
+            $isIndividual = str_contains(strtolower((string) ($seller->account_type ?? '')), 'individual');
+            if ($submittedBizName === '') {
+                $effectiveBizName = $validated['name'];
+            } elseif (
+                $isIndividual
+                && $oldUserName !== ''
+                && $submittedBizName === $oldBizName
+                && ($oldBizName === $oldUserName || $oldBizName === $oldUserName . "'s Store")
+                && $validated['name'] !== $oldUserName
+            ) {
+                $effectiveBizName = $validated['name'];
+            } else {
+                $effectiveBizName = $submittedBizName;
+            }
+
+            $bizPayload = [
+                'business_name'        => $effectiveBizName,
+                'business_email'       => $validated['business_email'] ?? $validated['email'],
+                'business_phone'       => $validated['business_phone'] ?? $validated['phone'],
+                'website'              => $validated['website'] ?? null,
+                'address'              => $validated['address'] ?? null,
+                'city'                 => $validated['city'] ?? null,
+                'state'                => $validated['state'] ?? null,
+                'pincode'              => $validated['pincode'] ?? null,
+                'business_description' => $validated['business_description'] ?? null,
+                'logo'                 => $effectiveLogo,
+            ];
+            if (array_key_exists('business_category', $validated)) {
+                $bizPayload['business_category'] = trim((string) ($validated['business_category'] ?? '')) ?: null;
+            }
+
+            // Update or create SellerBusinessDetail across this seller and any linked/duplicate seller rows
+            $relatedIds = SellerLegacyDataService::relatedSellerIds($seller);
+            if (empty($relatedIds)) {
+                $relatedIds = [$seller->id];
+            }
+            foreach ($relatedIds as $relSellerId) {
+                \App\Models\SellerBusinessDetail::updateOrCreate(
+                    ['seller_id' => $relSellerId],
+                    $bizPayload
+                );
+            }
+
+            // Keep linked legacy ElearnTutor profile in sync when present
+            $tutorIds = SellerLegacyDataService::relatedTutorIds($seller);
+            if (!empty($tutorIds) && Schema::hasTable('dc_elearn_tutor')) {
+                $tutorCols = Schema::getColumnListing('dc_elearn_tutor');
+                $tutorUpdates = [];
+                if (in_array('name', $tutorCols, true)) {
+                    $tutorUpdates['name'] = $effectiveBizName;
+                }
+                if (in_array('about_self', $tutorCols, true) && array_key_exists('business_description', $validated)) {
+                    $tutorUpdates['about_self'] = $validated['business_description'];
+                }
+                if (in_array('expert_in', $tutorCols, true) && !empty($userUpdate['profession'])) {
+                    $tutorUpdates['expert_in'] = $userUpdate['profession'];
+                }
+                if ($newAvatar !== null && in_array('profile', $tutorCols, true)) {
+                    $tutorUpdates['profile'] = $newAvatar;
+                }
+                if (!empty($tutorUpdates)) {
+                    DB::table('dc_elearn_tutor')->whereIn('id', $tutorIds)->update($tutorUpdates);
+                }
+            }
 
             // Fill missing/placeholder logos on seller's business listings when avatar is set
             if ($newAvatar !== null && Schema::hasTable('business_listings')) {
-                BusinessListing::where('seller_id', $seller->id)
+                BusinessListing::whereIn('seller_id', $relatedIds)
                     ->where(function ($q) {
                         $q->whereNull('logo')
                           ->orWhere('logo', '')

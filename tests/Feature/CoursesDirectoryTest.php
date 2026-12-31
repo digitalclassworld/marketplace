@@ -451,5 +451,61 @@ class CoursesDirectoryTest extends TestCase
             ->assertDontSee('bit.private@example.com')
             ->assertDontSee('9900112233');
     }
+
+    public function test_editing_seller_profile_updates_public_instructor_profile_immediately(): void
+    {
+        $user = User::factory()->create([
+            'name'       => 'Krisha Patel',
+            'email'      => 'krisha.sync@example.com',
+            'phone'      => '9876500001',
+            'role'       => 'seller',
+            'profession' => 'Initial Role',
+        ]);
+
+        $seller = Seller::create([
+            'user_id'             => $user->id,
+            'seller_code'         => 'DC-SELL-023114',
+            'account_type'        => 'individual',
+            'seller_status'       => Seller::STATUS_ACTIVE,
+            'verification_status' => Seller::VERIFICATION_VERIFIED,
+            'registration_date'   => now(),
+        ]);
+
+        \App\Models\SellerBusinessDetail::create([
+            'seller_id'            => $seller->id,
+            'business_name'        => 'Krisha Patel',
+            'business_description' => 'Old short bio.',
+            'city'                 => 'Ahmedabad',
+        ]);
+
+        // Seller updates personal details, headline, category, avatar URL, and bio from /seller/profile
+        $updateRes = $this->actingAs($user, 'seller')->put(route('seller.profile.update'), [
+            'name'                 => 'Krisha Updated Educator',
+            'email'                => 'krisha.sync@example.com',
+            'phone'                => '9876500001',
+            'profession'           => 'Lead Cloud & GenAI Instructor',
+            'avatar_url'           => 'https://example.com/krisha-new-avatar.jpg',
+            'business_name'        => 'Krisha Patel',
+            'business_category'    => 'Cloud Architecture',
+            'business_description' => 'Updated complete instructor biography after profile edit.',
+            'city'                 => 'Ahmedabad',
+        ]);
+
+        $updateRes->assertRedirect(route('seller.profile'));
+
+        // Public visitor (not logged in as seller) sees all updated details without private phone/email
+        \Illuminate\Support\Facades\Auth::guard('seller')->logout();
+        \Illuminate\Support\Facades\Auth::guard('web')->logout();
+
+        $publicRes = $this->get(route('instructor.profile', ['slug' => 'krisha-patel-' . $seller->id]));
+        $publicRes->assertStatus(200)
+            ->assertSee('Krisha Updated Educator')
+            ->assertSee('Lead Cloud &amp; GenAI Instructor', false)
+            ->assertSee('Cloud Architecture')
+            ->assertSee('https://example.com/krisha-new-avatar.jpg')
+            ->assertSee("Hi, I'm Krisha Updated Educator", false)
+            ->assertSee('Updated complete instructor biography after profile edit.')
+            ->assertDontSee('9876500001');
+    }
 }
 

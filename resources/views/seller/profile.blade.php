@@ -10,7 +10,16 @@
             <h3 class="fw-bold text-dark mb-1">Seller Profile & Settings</h3>
             <p class="text-muted small mb-0">Manage your verified seller identity, personal details, and store profile.</p>
         </div>
-        <div>
+        @php
+            $publicProfileName = $seller?->businessDetail?->business_name ?: $user->name;
+            $publicProfileSlug = \Illuminate\Support\Str::slug($publicProfileName) . '-' . ($seller?->id ?? $user->id);
+        @endphp
+        <div class="d-flex align-items-center gap-2 flex-wrap">
+            @if($seller)
+                <a href="{{ route('instructor.profile', ['slug' => $publicProfileSlug]) }}" target="_blank" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold">
+                    <i class="fa-solid fa-eye me-1"></i> View Public Instructor Profile
+                </a>
+            @endif
             <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 font-monospace fs-6">
                 Seller ID: {{ $seller?->seller_code ?? 'DC-SELL-000001' }}
             </span>
@@ -201,13 +210,23 @@
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
                         </div>
+
+                        <div class="col-md-6">
+                            <label for="profession" class="form-label small fw-bold">Instructor Headline / Role</label>
+                            <input type="text" name="profession" id="profession" class="form-control" value="{{ old('profession', $user->profession) }}" placeholder="e.g. Senior AI & Web Development Instructor">
+                        </div>
                     </div>
 
-                    <h6 class="fw-bold text-dark mb-3">2. Business & Store Information</h6>
+                    <h6 class="fw-bold text-dark mb-3">2. Business &amp; Store Information</h6>
                     <div class="row g-3 mb-4">
                         <div class="col-md-6">
-                            <label for="business_name" class="form-label small fw-bold">Store / Business Name</label>
+                            <label for="business_name" class="form-label small fw-bold">Store / Public Display Name</label>
                             <input type="text" name="business_name" id="business_name" class="form-control" value="{{ old('business_name', $seller?->businessDetail?->business_name) }}" placeholder="e.g. My Training Academy">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="business_category" class="form-label small fw-bold">Primary Expertise / Category</label>
+                            <input type="text" name="business_category" id="business_category" class="form-control" value="{{ old('business_category', $seller?->businessDetail?->business_category) }}" placeholder="e.g. IT & Software, Digital Marketing">
                         </div>
 
                         <div class="col-md-6">
@@ -246,8 +265,8 @@
                         </div>
 
                         <div class="col-12">
-                            <label for="business_description" class="form-label small fw-bold">Business Description / Bio</label>
-                            <textarea name="business_description" id="business_description" rows="3" class="form-control" placeholder="Describe your courses, products or services...">{{ old('business_description', $seller?->businessDetail?->business_description) }}</textarea>
+                            <label for="business_description" class="form-label small fw-bold">Bio / Store Description (Shown on Public Instructor Profile)</label>
+                            <textarea name="business_description" id="business_description" rows="4" class="form-control" placeholder="Describe your background, expertise, courses, products or services...">{{ old('business_description', $seller?->businessDetail?->business_description) }}</textarea>
                         </div>
                     </div>
 
