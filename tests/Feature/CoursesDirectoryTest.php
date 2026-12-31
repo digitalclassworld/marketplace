@@ -354,7 +354,9 @@ class CoursesDirectoryTest extends TestCase
         // 3. Dedicated Seller Public Profile page matches Udemy instructor profile and hides business phone/email/address
         $sellerProfileRes = $this->get($expectedInstructorUrl);
         $sellerProfileRes->assertStatus(200)
-            ->assertSee('udemy-purple-banner', false)
+            ->assertSee('udemy-hero-banner', false)
+            ->assertSee('#dcfce7', false)
+            ->assertSee('184px', false)
             ->assertSee('Savita Store pvt ltd')
             ->assertSee('Learners')
             ->assertSee('Reviews')
@@ -431,7 +433,8 @@ class CoursesDirectoryTest extends TestCase
 
         $res = $this->get('/e-learning/tutor/baroda-institute-of-technology/6121');
         $res->assertStatus(200)
-            ->assertSee('udemy-purple-banner', false)
+            ->assertSee('udemy-hero-banner', false)
+            ->assertSee('#dcfce7', false)
             ->assertSee('Baroda Institute Of Technology')
             ->assertSee('Full Stack &amp; Cloud Instructor', false)
             ->assertSee('Learners')

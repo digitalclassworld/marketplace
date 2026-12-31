@@ -13,14 +13,14 @@
         padding-bottom: 4.5rem;
     }
 
-    /* Full-width Purple Wave Banner matching Udemy Instructor Profile */
-    .udemy-purple-banner {
+    /* Full-width Light Green Wave Banner */
+    .udemy-hero-banner {
         position: relative;
-        height: 196px;
-        background: linear-gradient(125deg, #5624d0 0%, #6d28d2 55%, #7c3aed 100%);
+        height: 224px;
+        background: linear-gradient(125deg, #dcfce7 0%, #bbf7d0 48%, #86efac 100%);
         overflow: hidden;
     }
-    .udemy-purple-banner svg {
+    .udemy-hero-banner svg {
         position: absolute;
         inset: 0;
         width: 100%;
@@ -34,22 +34,22 @@
         padding: 0 1.25rem;
     }
 
-    /* Overlapping Circular Avatar */
+    /* Larger Overlapping Circular Avatar */
     .udemy-avatar-wrap {
         position: relative;
-        margin-top: -76px;
-        margin-bottom: 1.1rem;
-        width: 152px;
-        height: 152px;
+        margin-top: -92px;
+        margin-bottom: 1.2rem;
+        width: 184px;
+        height: 184px;
         z-index: 5;
     }
     .udemy-avatar-img {
-        width: 152px;
-        height: 152px;
+        width: 184px;
+        height: 184px;
         border-radius: 50%;
         object-fit: cover;
-        border: 5px solid #ffffff;
-        box-shadow: 0 6px 20px rgba(15, 23, 42, 0.14);
+        border: 6px solid #ffffff;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
         background: #ffffff;
     }
 
@@ -109,7 +109,7 @@
         font-weight: 500;
     }
     .udemy-reviews-link:hover {
-        color: #5624d0;
+        color: #059669;
     }
 
     /* All Courses Carousel Section */
@@ -145,9 +145,9 @@
         transition: all 0.15s ease;
     }
     .udemy-nav-circle:hover {
-        border-color: #5624d0;
-        color: #5624d0;
-        background: #f5f3ff;
+        border-color: #10b981;
+        color: #059669;
+        background: #ecfdf5;
     }
 
     .udemy-courses-track {
@@ -170,15 +170,15 @@
         }
     }
     @media (max-width: 768px) {
-        .udemy-purple-banner {
-            height: 150px;
+        .udemy-hero-banner {
+            height: 165px;
         }
         .udemy-avatar-wrap, .udemy-avatar-img {
-            width: 120px;
-            height: 120px;
+            width: 136px;
+            height: 136px;
         }
         .udemy-avatar-wrap {
-            margin-top: -60px;
+            margin-top: -68px;
         }
         .udemy-instructor-name {
             font-size: 1.7rem;
@@ -202,7 +202,7 @@
     .udemy-course-card:hover {
         transform: translateY(-3px);
         box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
-        border-color: #a855f7;
+        border-color: #34d399;
         color: inherit;
     }
     .udemy-card-thumb {
@@ -328,15 +328,15 @@
 @section('content')
 <div class="udemy-profile-shell">
 
-    <!-- 1. Vibrant Purple Flowing Wave Banner -->
-    <div class="udemy-purple-banner">
+    <!-- 1. Fresh Light Green Flowing Wave Banner -->
+    <div class="udemy-hero-banner">
         <svg viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true">
             <path d="M-40,180 C210,-40 430,240 620,110 C820,-30 980,210 1490,40"
-                  fill="none" stroke="rgba(216, 180, 254, 0.35)" stroke-width="28" stroke-linecap="round" />
+                  fill="none" stroke="rgba(255, 255, 255, 0.55)" stroke-width="28" stroke-linecap="round" />
             <path d="M410,-30 C490,90 540,170 670,240"
-                  fill="none" stroke="rgba(216, 180, 254, 0.32)" stroke-width="26" stroke-linecap="round" />
+                  fill="none" stroke="rgba(255, 255, 255, 0.45)" stroke-width="26" stroke-linecap="round" />
             <path d="M1120,230 C1190,110 1310,60 1480,105"
-                  fill="none" stroke="rgba(216, 180, 254, 0.32)" stroke-width="26" stroke-linecap="round" />
+                  fill="none" stroke="rgba(16, 185, 129, 0.22)" stroke-width="26" stroke-linecap="round" />
         </svg>
     </div>
 
@@ -347,7 +347,7 @@
             <img src="{{ $instructor['avatar'] }}"
                  alt="{{ $instructor['name'] }}"
                  class="udemy-avatar-img"
-                 onerror="this.onerror=null;this.src='https://ui-avatars.com/api/?name={{ urlencode($instructor['name']) }}&background=5624d0&color=fff&size=256&bold=true';">
+                 onerror="this.onerror=null;this.src='https://ui-avatars.com/api/?name={{ urlencode($instructor['name']) }}&background=10b981&color=fff&size=256&bold=true';">
         </div>
 
         <!-- 3. Instructor Identity & Right-Side Learner / Review Stats -->
@@ -359,7 +359,7 @@
 
             <div class="udemy-stats-group">
                 <div class="udemy-stat-item">
-                    <i class="fa-solid fa-users" style="color: #6d28d2;"></i>
+                    <i class="fa-solid fa-users" style="color: #10b981;"></i>
                     <span class="udemy-stat-value">{{ number_format($instructor['learners']) }}</span>
                     <span class="udemy-stat-label">Learners</span>
                 </div>
