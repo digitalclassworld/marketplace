@@ -192,6 +192,7 @@ Route::prefix('customer')->name('customer.')->group(function () {
     Route::get('/course/{courseId}/learn/{lessonId?}', [CustomerCourseController::class, 'player'])->name('course.learn');
     Route::post('/learning/{courseId}/lesson/{lessonId}/toggle', [CustomerCourseController::class, 'toggleLesson'])->name('course.lesson.toggle');
     Route::post('/learning/{courseId}/lesson/{lessonId}/note', [CustomerCourseController::class, 'saveNote'])->name('course.lesson.note');
+    Route::post('/course/{courseId}/review', [CustomerCourseController::class, 'submitCourseReview'])->name('course.review');
     Route::post('/course/{courseId}/enroll-free', [CustomerCourseController::class, 'enrollFree'])->name('course.enroll.free');
     Route::get('/course/{courseId}/certificate', [CustomerCourseController::class, 'certificate'])->name('course.certificate');
 

@@ -445,6 +445,24 @@
 
 <!-- Main Classroom Layout Stage -->
 <div class="classroom-wrapper" id="classroomPageWrapper">
+    @if(session('success'))
+        <div class="alert alert-success alert-dismissible fade show border-0 rounded-4 shadow-sm mb-3" role="alert">
+            <i class="fa-solid fa-circle-check me-2"></i> {{ session('success') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    @endif
+    @if(session('error'))
+        <div class="alert alert-danger alert-dismissible fade show border-0 rounded-4 shadow-sm mb-3" role="alert">
+            <i class="fa-solid fa-triangle-exclamation me-2"></i> {{ session('error') }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    @endif
+    @if($errors->any())
+        <div class="alert alert-danger alert-dismissible fade show border-0 rounded-4 shadow-sm mb-3" role="alert">
+            <i class="fa-solid fa-circle-exclamation me-2"></i> {{ $errors->first() }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    @endif
     <div class="row g-4" id="mainPlayerRow">
 
         <!-- Left / Center: Cinema Video Stage & Study Tabs -->
@@ -537,6 +555,12 @@
                             </a>
                         @endif
 
+                        <!-- Rate & Review Quick Action Button -->
+                        <button type="button" class="btn btn-outline-warning text-dark fw-bold btn-lecture-nav" onclick="openCourseReviewsTab()" title="Rate this course and write a review">
+                            <i class="fa-solid fa-star text-warning"></i>
+                            <span>{{ isset($userCourseReview) && $userCourseReview ? 'Rated ' . number_format($userCourseReview->rating, 0) . '★ · Edit Review' : 'Rate & Review' }}</span>
+                        </button>
+
                         <!-- Fullscreen Button -->
                         <button type="button" class="btn btn-outline-dark btn-lecture-nav" onclick="toggleFullscreenPlayer()" title="Full Screen View (F)">
                             <i class="fa-solid fa-expand"></i>
@@ -587,6 +611,12 @@
                         <li class="nav-item">
                             <button class="nav-link" id="cert-tab" data-bs-toggle="tab" data-bs-target="#cert" type="button" role="tab">
                                 <i class="fa-solid fa-award me-2"></i> Certificate Status
+                            </button>
+                        </li>
+                        <li class="nav-item">
+                            <button class="nav-link" id="reviews-tab" data-bs-toggle="tab" data-bs-target="#reviews" type="button" role="tab">
+                                <i class="fa-solid fa-star text-warning me-2"></i> Ratings & Reviews
+                                <span class="badge bg-warning bg-opacity-20 text-dark rounded-pill ms-1" id="courseReviewCountTabBadge">{{ $courseReviewsCount ?? 0 }}</span>
                             </button>
                         </li>
                     </ul>
@@ -826,6 +856,150 @@
                                         <i class="fa-solid fa-award me-2"></i>
                                         <span>{{ $progressPercent >= 100 ? 'Download Verified Certificate' : 'Preview Certificate Template' }}</span>
                                     </a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tab 6: Course Ratings & Student Reviews -->
+                        <div class="tab-pane fade" id="reviews" role="tabpanel">
+                            <div class="row g-4">
+                                <!-- Left: Summary + Write/Update Review Form -->
+                                <div class="col-12 col-lg-6">
+                                    <div class="p-4 rounded-4 border bg-light mb-3 d-flex align-items-center justify-content-between gap-3 flex-wrap">
+                                        <div>
+                                            <div class="text-muted small fw-semibold text-uppercase">Overall Course Rating</div>
+                                            <div class="d-flex align-items-baseline gap-2 mt-1">
+                                                <span class="fw-bold text-dark" style="font-size: 2.1rem; line-height: 1;">{{ ($courseReviewsCount ?? 0) > 0 ? number_format($courseAvgRating ?? 0, 1) : 'New' }}</span>
+                                                @if(($courseReviewsCount ?? 0) > 0)
+                                                    <span class="text-muted small fw-semibold">/ 5.0</span>
+                                                @endif
+                                            </div>
+                                            <div class="text-warning mt-1" style="font-size: 0.95rem;">
+                                                @for($s = 1; $s <= 5; $s++)
+                                                    <i class="{{ $s <= round($courseAvgRating ?? 0) ? 'fa-solid' : 'fa-regular' }} fa-star"></i>
+                                                @endfor
+                                                <span class="text-muted small ms-1">({{ $courseReviewsCount ?? 0 }} {{ ($courseReviewsCount ?? 0) === 1 ? 'review' : 'reviews' }})</span>
+                                            </div>
+                                        </div>
+                                        @if(isset($userCourseReview) && $userCourseReview)
+                                            <span class="badge bg-success bg-opacity-15 text-success border border-success border-opacity-25 px-3 py-2 rounded-pill fw-semibold">
+                                                <i class="fa-solid fa-check-circle me-1"></i> Your Rating: {{ number_format($userCourseReview->rating, 0) }}/5 ★
+                                            </span>
+                                        @endif
+                                    </div>
+
+                                    <div class="p-4 rounded-4 border bg-white shadow-sm">
+                                        <h5 class="fw-bold text-dark mb-1">
+                                            {{ isset($userCourseReview) && $userCourseReview ? 'Update Your Rating & Review' : 'Rate & Write a Course Review' }}
+                                        </h5>
+                                        <p class="text-muted small mb-3">
+                                            Share your honest learning experience with future students and help instructors improve.
+                                        </p>
+
+                                        <form action="{{ route('customer.course.review', ['courseId' => $course->id]) }}" method="POST" id="playerCourseReviewForm">
+                                            @csrf
+                                            <input type="hidden" name="lesson_id" value="{{ $currentLesson ? $currentLesson->id : '' }}">
+                                            @php
+                                                $selectedCourseRating = (int) old('rating', isset($userCourseReview) && $userCourseReview ? $userCourseReview->rating : 5);
+                                                if ($selectedCourseRating < 1 || $selectedCourseRating > 5) {
+                                                    $selectedCourseRating = 5;
+                                                }
+                                            @endphp
+                                            <input type="hidden" name="rating" id="courseRatingInput" value="{{ $selectedCourseRating }}">
+
+                                            <div class="mb-3">
+                                                <label class="form-label fw-semibold text-dark small mb-1.5 d-block">Select Your Star Rating *</label>
+                                                <div class="d-flex align-items-center gap-2 flex-wrap">
+                                                    <div class="d-inline-flex align-items-center gap-1" id="playerStarPicker" role="radiogroup" aria-label="Course star rating">
+                                                        @for($star = 1; $star <= 5; $star++)
+                                                            <button type="button"
+                                                                    class="btn btn-link p-0 border-0 player-star-btn"
+                                                                    data-rating="{{ $star }}"
+                                                                    aria-label="Rate {{ $star }} out of 5 stars"
+                                                                    onclick="setPlayerCourseRating({{ $star }})"
+                                                                    onmouseenter="previewPlayerCourseRating({{ $star }})"
+                                                                    onmouseleave="restorePlayerCourseRating()"
+                                                                    style="font-size: 1.75rem; line-height: 1; color: {{ $star <= $selectedCourseRating ? '#f59e0b' : '#cbd5e1' }}; text-decoration: none;">
+                                                                <i class="fa-solid fa-star"></i>
+                                                            </button>
+                                                        @endfor
+                                                    </div>
+                                                    <span class="badge bg-warning bg-opacity-15 text-dark fw-semibold px-2.5 py-1 rounded-pill" id="playerRatingLabel">
+                                                        {{ $selectedCourseRating }}/5 · {{ [1 => 'Poor', 2 => 'Fair', 3 => 'Good', 4 => 'Very Good', 5 => 'Excellent'][$selectedCourseRating] }}
+                                                    </span>
+                                                </div>
+                                            </div>
+
+                                            <div class="mb-3">
+                                                <label for="playerReviewText" class="form-label fw-semibold text-dark small mb-1.5">Your Written Review *</label>
+                                                <textarea id="playerReviewText"
+                                                          name="review_text"
+                                                          rows="4"
+                                                          required
+                                                          minlength="5"
+                                                          maxlength="2000"
+                                                          class="form-control rounded-3"
+                                                          placeholder="What did you like most about the lectures, instructor explanation, curriculum, or practical examples?">{{ old('review_text', isset($userCourseReview) && $userCourseReview ? $userCourseReview->review_text : '') }}</textarea>
+                                            </div>
+
+                                            <button type="submit" class="btn btn-primary rounded-pill px-4 py-2 fw-bold shadow-sm">
+                                                <i class="fa-solid fa-paper-plane me-1.5"></i>
+                                                <span>{{ isset($userCourseReview) && $userCourseReview ? 'Update Review' : 'Submit Review' }}</span>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+
+                                <!-- Right: Student Reviews List -->
+                                <div class="col-12 col-lg-6">
+                                    <div class="d-flex align-items-center justify-content-between mb-3">
+                                        <h5 class="fw-bold text-dark mb-0">Student Reviews ({{ $courseReviewsCount ?? 0 }})</h5>
+                                        <a href="{{ route('customer.reviews') }}" class="text-primary small fw-semibold text-decoration-none">My All Reviews &rarr;</a>
+                                    </div>
+
+                                    @if(isset($courseReviews) && $courseReviews->isNotEmpty())
+                                        <div class="d-flex flex-column gap-3" style="max-height: 430px; overflow-y: auto; padding-right: 4px;">
+                                            @foreach($courseReviews as $cRev)
+                                                @php
+                                                    $isMine = ($user && ((int) $cRev->user_id === (int) $user->id || (!empty($user->email) && strtolower((string) $cRev->user_email) === strtolower((string) $user->email))));
+                                                    $reviewerName = trim((string) ($cRev->user_name ?: 'Student'));
+                                                    $initials = collect(explode(' ', $reviewerName))->filter()->take(2)->map(fn($w) => strtoupper(substr($w, 0, 1)))->implode('') ?: 'S';
+                                                @endphp
+                                                <div class="p-3.5 rounded-4 border {{ $isMine ? 'border-primary bg-primary bg-opacity-5' : 'bg-white' }}">
+                                                    <div class="d-flex align-items-start justify-content-between gap-2 mb-2">
+                                                        <div class="d-flex align-items-center gap-2.5">
+                                                            <div class="rounded-circle bg-primary bg-opacity-10 text-primary fw-bold d-flex align-items-center justify-content-center flex-shrink-0" style="width: 38px; height: 38px; font-size: 0.85rem;">
+                                                                {{ $initials }}
+                                                            </div>
+                                                            <div>
+                                                                <div class="fw-bold text-dark small d-flex align-items-center gap-1.5 flex-wrap">
+                                                                    <span>{{ $reviewerName }}</span>
+                                                                    @if($isMine)
+                                                                        <span class="badge bg-primary text-white rounded-pill" style="font-size: 0.65rem;">Your Review</span>
+                                                                    @endif
+                                                                </div>
+                                                                <div class="text-muted" style="font-size: 0.72rem;">
+                                                                    {{ $cRev->created_at ? $cRev->created_at->format('d M Y') : 'Verified Student' }}
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <div class="text-warning small flex-shrink-0">
+                                                            @for($st = 1; $st <= 5; $st++)
+                                                                <i class="{{ $st <= (int) round($cRev->rating) ? 'fa-solid' : 'fa-regular' }} fa-star"></i>
+                                                            @endfor
+                                                        </div>
+                                                    </div>
+                                                    <p class="text-secondary small mb-0 lh-base" style="white-space: pre-line;">{{ $cRev->review_text }}</p>
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                    @else
+                                        <div class="text-center py-5 px-4 bg-light rounded-4 border">
+                                            <i class="fa-regular fa-star fs-1 text-warning mb-2"></i>
+                                            <h6 class="fw-bold text-dark mb-1">No Reviews Yet</h6>
+                                            <p class="text-muted small mb-0">Be the first student to rate and review this course using the form.</p>
+                                        </div>
+                                    @endif
                                 </div>
                             </div>
                         </div>
@@ -1201,5 +1375,56 @@ function exportSyllabusToFile() {
     a.click();
     document.body.removeChild(a);
 }
+
+// 11. Ratings & Reviews Tab Controls
+const playerRatingLabels = { 1: 'Poor', 2: 'Fair', 3: 'Good', 4: 'Very Good', 5: 'Excellent' };
+
+function renderPlayerStarButtons(activeVal) {
+    document.querySelectorAll('#playerStarPicker .player-star-btn').forEach(btn => {
+        const starVal = parseInt(btn.getAttribute('data-rating') || '0', 10);
+        btn.style.color = starVal <= activeVal ? '#f59e0b' : '#cbd5e1';
+    });
+}
+
+function setPlayerCourseRating(val) {
+    const input = document.getElementById('courseRatingInput');
+    const label = document.getElementById('playerRatingLabel');
+    if (input) input.value = val;
+    renderPlayerStarButtons(val);
+    if (label) label.textContent = `${val}/5 · ${playerRatingLabels[val] || ''}`;
+}
+
+function previewPlayerCourseRating(val) {
+    renderPlayerStarButtons(val);
+}
+
+function restorePlayerCourseRating() {
+    const input = document.getElementById('courseRatingInput');
+    const current = parseInt(input ? input.value : '5', 10) || 5;
+    renderPlayerStarButtons(current);
+}
+
+function openCourseReviewsTab() {
+    const tabBtn = document.getElementById('reviews-tab');
+    if (tabBtn && window.bootstrap && window.bootstrap.Tab) {
+        window.bootstrap.Tab.getOrCreateInstance(tabBtn).show();
+    } else if (tabBtn) {
+        tabBtn.click();
+    }
+    const target = document.getElementById('studyTab');
+    if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    const params = new URLSearchParams(window.location.search);
+    const shouldOpenReviews = window.location.hash === '#reviews'
+        || params.get('tab') === 'reviews'
+        || {{ (session('review_success') || $errors->has('rating') || $errors->has('review_text')) ? 'true' : 'false' }};
+    if (shouldOpenReviews) {
+        openCourseReviewsTab();
+    }
+});
 </script>
 @endsection

@@ -426,4 +426,103 @@ class StudentDashboardPanelTest extends TestCase
             'customer_code' => $freshExpected,
         ]);
     }
+
+    public function test_customer_course_player_ratings_and_clickable_my_courses_cards(): void
+    {
+        $sellerUser = \App\Models\User::factory()->create([
+            'name'  => 'Player Review Instructor',
+            'email' => 'player_inst_' . uniqid() . '@example.com',
+            'role'  => 'seller',
+        ]);
+        $seller = \App\Models\Seller::create([
+            'user_id'             => $sellerUser->id,
+            'seller_code'         => 'DC-SELL-TEST-' . strtoupper(uniqid()),
+            'account_type'        => \App\Models\Seller::ACCOUNT_TYPE_INDIVIDUAL,
+            'seller_status'       => \App\Models\Seller::STATUS_ACTIVE,
+            'verification_status' => \App\Models\Seller::VERIFICATION_VERIFIED,
+        ]);
+        $course = \App\Models\Course::create([
+            'seller_id'      => $seller->id,
+            'title'          => 'Full Stack Classroom Test Course ' . uniqid(),
+            'slug'           => 'full-stack-classroom-' . uniqid(),
+            'category'       => 'IT & Software',
+            'price'          => 2999,
+            'discount_price' => 1999,
+            'status'         => 'approved',
+        ]);
+        $enrollment = \App\Models\CourseEnrollment::create([
+            'user_id'          => $this->student->id,
+            'course_id'        => $course->id,
+            'course_type'      => 'catalog',
+            'status'           => 'active',
+            'progress_percent' => 25,
+            'enrolled_at'      => now(),
+        ]);
+
+        try {
+            // 1. Visiting player with fallback lesson 999990 shows Ratings & Reviews tab and form
+            $playerUrl = route('customer.course.learn', ['courseId' => $course->id, 'lessonId' => 999990]);
+            $playerRes = $this->actingAs($this->student, 'web')->get($playerUrl);
+            $playerRes->assertStatus(200)
+                ->assertSee('Ratings & Reviews', false)
+                ->assertSee('Rate & Review', false)
+                ->assertSee('playerCourseReviewForm', false)
+                ->assertSee('playerStarPicker', false);
+
+            // 2. Submitting a 5-star review saves cleanly and links to course + seller
+            $submitRes = $this->actingAs($this->student, 'web')->post(
+                route('customer.course.review', ['courseId' => $course->id]),
+                [
+                    'lesson_id'   => 999990,
+                    'rating'      => 5,
+                    'review_text' => 'Crystal clear explanations and super helpful hands-on classroom.',
+                ]
+            );
+            $submitRes->assertRedirect($playerUrl . '#reviews');
+
+            $this->assertDatabaseHas('reviews', [
+                'user_id'     => $this->student->id,
+                'review_type' => 'course',
+                'item_id'     => $course->id,
+                'seller_id'   => $seller->id,
+                'rating'      => 5,
+                'status'      => 'approved',
+            ]);
+
+            // 3. Updating review updates existing record without duplicating
+            $this->actingAs($this->student, 'web')->post(
+                route('customer.course.review', ['courseId' => $course->id]),
+                [
+                    'lesson_id'   => 999990,
+                    'rating'      => 4,
+                    'review_text' => 'Updated review: great practical modules throughout the course.',
+                ]
+            )->assertRedirect($playerUrl . '#reviews');
+
+            $this->assertSame(1, \App\Models\Review::where('user_id', $this->student->id)->where('item_id', $course->id)->count());
+
+            $updatedPlayerRes = $this->actingAs($this->student, 'web')->get($playerUrl);
+            $updatedPlayerRes->assertStatus(200)
+                ->assertSee('Updated review: great practical modules throughout the course.')
+                ->assertSee('Update Your Rating & Review')
+                ->assertSee('Rated 4★ · Edit Review');
+
+            // 4. Visiting /customer/my-courses renders clickable handlers across all cards
+            $myCoursesRes = $this->actingAs($this->student, 'web')->get(route('customer.my-courses'));
+            $myCoursesRes->assertStatus(200)
+                ->assertSee('data-bs-target="#inProgressCoursesModal"', false)
+                ->assertSee('data-bs-target="#completedCoursesModal"', false)
+                ->assertSee('data-bs-target="#lecturesWatchedModal"', false)
+                ->assertSee('data-bs-target="#certificatesModal"', false)
+                ->assertSee('data-card-href="' . route('customer.course.learn', ['courseId' => $course->id, 'lessonId' => 999990]) . '"', false)
+                ->assertSee('Rate & Review', false)
+                ->assertSee("document.querySelectorAll('[data-card-href]')", false);
+        } finally {
+            \App\Models\Review::where('user_id', $this->student->id)->where('item_id', $course->id)->delete();
+            $enrollment->delete();
+            $course->delete();
+            $seller->delete();
+            $sellerUser->delete();
+        }
+    }
 }

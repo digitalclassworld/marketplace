@@ -7,15 +7,19 @@ use App\Models\Course;
 use App\Models\CourseEnrollment;
 use App\Models\ElearnCourse;
 use App\Models\Order;
+use App\Models\Review;
+use App\Models\Seller;
 use App\Models\StudentCourseProgress;
 use App\Models\StudentLectureNote;
 use App\Models\User;
+use App\Services\SellerLegacyDataService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
 class CustomerCourseController extends Controller
@@ -352,6 +356,50 @@ class CustomerCourseController extends Controller
         // 9. Format Embed Video Stream URL
         $embedVideoUrl = $this->formatEmbedUrl($currentLesson ? $currentLesson->video_link : null);
 
+        // 10. Load Course Ratings & Reviews + Current User's Existing Review
+        $courseReviews = collect();
+        $userCourseReview = null;
+        $courseAvgRating = 0.0;
+        $courseReviewsCount = 0;
+
+        if (Schema::hasTable('reviews')) {
+            $courseTitle = trim((string) ($course->course_name ?? $course->title ?? ''));
+            $courseReviews = Review::whereRaw("LOWER(COALESCE(review_type, 'course')) = 'course'")
+                ->where(function ($q) use ($course, $courseTitle) {
+                    $q->where('item_id', $course->id);
+                    if ($courseTitle !== '') {
+                        $q->orWhere('item_title', $courseTitle);
+                    }
+                })
+                ->where(function ($q) {
+                    $q->whereIn('status', ['approved', 'Approved', 'Published', 'published'])
+                      ->orWhereNull('status');
+                })
+                ->latest()
+                ->get();
+
+            $courseReviewsCount = $courseReviews->count();
+            if ($courseReviewsCount > 0) {
+                $courseAvgRating = round((float) $courseReviews->avg('rating'), 1);
+            }
+
+            $userCourseReview = Review::whereRaw("LOWER(COALESCE(review_type, 'course')) = 'course'")
+                ->where(function ($q) use ($course, $courseTitle) {
+                    $q->where('item_id', $course->id);
+                    if ($courseTitle !== '') {
+                        $q->orWhere('item_title', $courseTitle);
+                    }
+                })
+                ->where(function ($q) use ($user) {
+                    $q->where('user_id', $user->id);
+                    if (!empty($user->email)) {
+                        $q->orWhere('user_email', $user->email);
+                    }
+                })
+                ->latest()
+                ->first();
+        }
+
         return view('customer.learning-player', [
             'user'               => $user,
             'course'             => $course,
@@ -372,6 +420,10 @@ class CustomerCourseController extends Controller
             'faqs'               => $faqs,
             'learningPoints'     => $learningPoints,
             'requirements'       => $requirements,
+            'courseReviews'      => $courseReviews,
+            'userCourseReview'   => $userCourseReview,
+            'courseAvgRating'    => $courseAvgRating,
+            'courseReviewsCount' => $courseReviewsCount,
         ]);
     }
 
@@ -491,6 +543,130 @@ class CustomerCourseController extends Controller
             'message' => 'Note saved successfully!',
             'note'    => $note->note,
         ]);
+    }
+
+    /**
+     * Submit or update student star rating and written review directly from the course player.
+     */
+    public function submitCourseReview(Request $request, $courseId): RedirectResponse|JsonResponse
+    {
+        $user = Auth::guard('web')->user();
+        if (!$user) {
+            if ($request->expectsJson()) {
+                return response()->json(['success' => false, 'message' => 'Unauthorized'], 401);
+            }
+            return redirect()->route('customer.login');
+        }
+
+        $validated = $request->validate([
+            'rating'      => ['required', 'integer', 'min:1', 'max:5'],
+            'review_text' => ['required', 'string', 'min:5', 'max:2000'],
+        ]);
+
+        $course = null;
+        $courseType = 'catalog';
+        if (Schema::hasTable('dc_elearn_course')) {
+            $course = ElearnCourse::find($courseId);
+            if ($course) {
+                $courseType = 'elearn';
+            }
+        }
+        if (!$course && Schema::hasTable('courses')) {
+            $course = Course::find($courseId);
+            $courseType = 'catalog';
+        }
+
+        if (!$course) {
+            if ($request->expectsJson()) {
+                return response()->json(['success' => false, 'message' => 'Course not found'], 404);
+            }
+            return redirect()->back()->with('error', 'Course not found.');
+        }
+
+        $courseTitle = trim((string) ($course->course_name ?? $course->title ?? ('Course #' . $course->id)));
+        $courseThumb = $course->thumbnail_url ?? $course->thumbnail ?? null;
+        $courseCategory = $course->category ?? 'Course';
+
+        $sellerId = null;
+        $sellerName = trim((string) ($course->instructor_name ?? ''));
+        if ($courseType === 'catalog') {
+            $sellerId = !empty($course->seller_id) ? (int) $course->seller_id : null;
+        } else {
+            $sellerId = SellerLegacyDataService::resolveSellerIdForElearnCourse($course)
+                ?: (!empty($course->tutor_id) ? (int) $course->tutor_id : null);
+        }
+
+        if ($sellerId && $sellerName === '') {
+            $seller = Seller::with('user', 'businessDetail')->find($sellerId);
+            if ($seller) {
+                $sellerName = trim((string) ($seller->businessDetail?->business_name ?: $seller->user?->name ?: ''));
+            }
+        }
+
+        $isUpdate = false;
+        if (Schema::hasTable('reviews')) {
+            $existing = Review::whereRaw("LOWER(COALESCE(review_type, 'course')) = 'course'")
+                ->where(function ($q) use ($course, $courseTitle) {
+                    $q->where('item_id', $course->id);
+                    if ($courseTitle !== '') {
+                        $q->orWhere('item_title', $courseTitle);
+                    }
+                })
+                ->where(function ($q) use ($user) {
+                    $q->where('user_id', $user->id);
+                    if (!empty($user->email)) {
+                        $q->orWhere('user_email', $user->email);
+                    }
+                })
+                ->first();
+
+            $payload = [
+                'user_id'        => $user->id,
+                'user_name'      => $user->name,
+                'user_email'     => $user->email,
+                'user_city'      => $user->city ?? 'India',
+                'user_avatar'    => $user->avatar ?? null,
+                'rating'         => (int) $validated['rating'],
+                'review_text'    => trim($validated['review_text']),
+                'review_type'    => 'course',
+                'item_id'        => (int) $course->id,
+                'item_title'     => $courseTitle,
+                'item_thumbnail' => $courseThumb,
+                'seller_id'      => $sellerId,
+                'seller_name'    => $sellerName !== '' ? $sellerName : null,
+                'category'       => $courseCategory,
+                'status'         => 'approved',
+            ];
+
+            if ($existing) {
+                $existing->update($payload);
+                $review = $existing->fresh();
+                $isUpdate = true;
+            } else {
+                $review = Review::create($payload);
+            }
+        }
+
+        $message = $isUpdate
+            ? 'Your course rating and review have been updated!'
+            : 'Thank you! Your course rating and review have been submitted!';
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => $message,
+                'review'  => $review ?? null,
+            ]);
+        }
+
+        $redirectParams = ['courseId' => $course->id];
+        if ($request->filled('lesson_id')) {
+            $redirectParams['lessonId'] = $request->input('lesson_id');
+        }
+
+        return redirect(route('customer.course.learn', $redirectParams) . '#reviews')
+            ->with('success', $message)
+            ->with('review_success', true);
     }
 
     /**

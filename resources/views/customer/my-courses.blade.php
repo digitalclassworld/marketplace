@@ -73,6 +73,7 @@
         box-shadow: 0 10px 30px -5px rgba(0, 102, 255, 0.12);
         overflow: hidden;
         transition: all 0.25s ease;
+        cursor: pointer;
     }
     .hero-resume-card:hover {
         border-color: #0066ff;
@@ -84,6 +85,7 @@
         border-radius: 18px;
         background: #ffffff;
         overflow: hidden;
+        cursor: pointer;
     }
     .course-card-learning:hover {
         transform: translateY(-4px);
@@ -177,7 +179,11 @@
         @endif
 
         @if(isset($wishlistItems) && $wishlistItems->isNotEmpty())
-            <div class="card border-0 shadow-sm rounded-4 mb-4 bg-white overflow-hidden" style="border-left: 4px solid #ef4444 !important;">
+            <div class="card border-0 shadow-sm rounded-4 mb-4 bg-white overflow-hidden"
+                 style="border-left: 4px solid #ef4444 !important; cursor: pointer;"
+                 role="link"
+                 tabindex="0"
+                 data-card-href="{{ route('customer.wishlist') }}">
                 <div class="card-body p-3 px-4 d-flex align-items-center justify-content-between flex-wrap gap-3">
                     <div class="d-flex align-items-center gap-3">
                         <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 44px; height: 44px; background: #fef2f2; color: #ef4444;">
@@ -297,7 +303,10 @@
 
         <!-- Jump Back In: Hero Quick Resume Card (if user has active course) -->
         @if(isset($heroCourse) && $heroCourse)
-            <div class="hero-resume-card p-4 mb-4 bg-white">
+            <div class="hero-resume-card p-4 mb-4 bg-white"
+                 role="link"
+                 tabindex="0"
+                 data-card-href="{{ route('customer.course.learn', ['courseId' => $heroCourse->course_id, 'lessonId' => $heroCourse->last_watched_lesson_id]) }}">
                 <div class="row align-items-center g-4">
                     <div class="col-12 col-md-4 col-lg-3">
                         <div class="position-relative rounded-4 overflow-hidden shadow-sm" style="height: 160px; background-color: #0b192c;">
@@ -352,10 +361,13 @@
                                 </div>
                             </div>
 
-                            <div class="d-flex gap-2">
+                            <div class="d-flex gap-2 flex-wrap">
                                 <a href="{{ route('customer.course.learn', ['courseId' => $heroCourse->course_id, 'lessonId' => $heroCourse->last_watched_lesson_id]) }}" class="btn btn-primary rounded-pill px-4 py-2 fw-bold d-flex align-items-center gap-2 shadow-sm">
                                     <i class="fa-solid fa-play"></i>
                                     <span>{{ $heroCourse->progress_percent > 0 ? 'Resume Learning' : 'Start Course' }}</span>
+                                </a>
+                                <a href="{{ route('customer.course.learn', ['courseId' => $heroCourse->course_id, 'lessonId' => $heroCourse->last_watched_lesson_id]) }}#reviews" class="btn btn-outline-warning text-dark rounded-pill px-3 py-2 fw-semibold">
+                                    <i class="fa-solid fa-star text-warning me-1"></i> Rate & Review
                                 </a>
                                 @if($heroCourse->is_completed)
                                     <a href="{{ route('customer.course.certificate', ['courseId' => $heroCourse->course_id]) }}" class="btn btn-outline-success rounded-pill px-3 py-2 fw-semibold">
@@ -418,7 +430,10 @@
                          data-title="{{ strtolower($item->title) }}" 
                          data-instructor="{{ strtolower($item->instructor) }}" 
                          data-progress="{{ $item->progress_percent }}">
-                        <div class="card h-100 course-card-learning">
+                        <div class="card h-100 course-card-learning"
+                             role="link"
+                             tabindex="0"
+                             data-card-href="{{ route('customer.course.learn', ['courseId' => $item->course_id, 'lessonId' => $item->last_watched_lesson_id]) }}">
                             
                             <!-- Thumbnail with Play Overlay -->
                             <div class="position-relative overflow-hidden" style="height: 180px; background-color: #0b192c;">
@@ -499,6 +514,10 @@
                                         <i class="fa-solid {{ $item->progress_percent > 0 ? 'fa-circle-play' : 'fa-play' }}"></i>
                                         <span>{{ $item->progress_percent > 0 ? ($item->is_completed ? 'Rewatch Course' : 'Resume Learning') : 'Start Course' }}</span>
                                     </a>
+
+                                    <a href="{{ route('customer.course.learn', ['courseId' => $item->course_id, 'lessonId' => $item->last_watched_lesson_id]) }}#reviews" class="btn btn-outline-warning text-dark rounded-pill px-3 py-2 fw-semibold btn-sm" title="Rate & Write Review">
+                                        <i class="fa-solid fa-star text-warning"></i>
+                                    </a>
                                     
                                     @if($item->is_completed)
                                         <a href="{{ route('customer.course.certificate', ['courseId' => $item->course_id]) }}" class="btn btn-outline-success rounded-pill px-3 py-2 fw-semibold btn-sm" title="Download Completion Certificate">
@@ -563,7 +582,10 @@
                                 || in_array(strtolower(trim((string)$rec->course_name)), $wishlistedTitles, true);
                         @endphp
                         <div class="col-12 col-sm-6 col-lg-3">
-                            <div class="card border-0 shadow-sm rounded-4 h-100 overflow-hidden bg-white course-card-learning">
+                            <div class="card border-0 shadow-sm rounded-4 h-100 overflow-hidden bg-white course-card-learning"
+                                 role="link"
+                                 tabindex="0"
+                                 data-card-href="{{ route('elearn.course.show', ['id' => $rec->id, 'slug' => $rec->slug]) }}">
                                 <div class="position-relative">
                                     <img src="{{ $rec->thumbnail_url }}" alt="{{ $rec->course_name }}" class="w-100" style="height: 140px; object-fit: cover;">
                                     @if($isWishlisted)
@@ -1141,6 +1163,28 @@ document.addEventListener('DOMContentLoaded', function () {
             if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault();
                 card.click();
+            }
+        });
+    });
+
+    document.querySelectorAll('[data-card-href]').forEach(function (card) {
+        card.addEventListener('click', function (e) {
+            if (e.target.closest('a, button, input, select, textarea, form')) {
+                return;
+            }
+            const href = card.getAttribute('data-card-href');
+            if (href) {
+                window.location.href = href;
+            }
+        });
+        card.addEventListener('keydown', function (e) {
+            if (e.target !== card) return;
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                const href = card.getAttribute('data-card-href');
+                if (href) {
+                    window.location.href = href;
+                }
             }
         });
     });
