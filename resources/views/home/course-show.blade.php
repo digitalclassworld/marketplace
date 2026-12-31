@@ -929,23 +929,52 @@
                 @if(!empty($reviews) && count($reviews) > 0)
                     <div class="row g-3">
                         @foreach($reviews as $r)
+                            @php
+                                $revRating = (float) (data_get($r, 'rating') ?? 0);
+                                $revAuthor = trim((string) (data_get($r, 'user_name') ?: data_get($r, 'author') ?: 'Student'));
+                                $revAvatar = trim((string) (data_get($r, 'user_avatar') ?: data_get($r, 'avatar') ?: ''));
+                                $revCreatedAt = data_get($r, 'created_at');
+                                $revTime = trim((string) (data_get($r, 'time_ago') ?: ($revCreatedAt instanceof \Carbon\CarbonInterface ? $revCreatedAt->diffForHumans() : ($revCreatedAt ? \Illuminate\Support\Carbon::parse($revCreatedAt)->diffForHumans() : 'Verified Student'))));
+                                $revText = trim((string) (data_get($r, 'review_text') ?: data_get($r, 'text') ?: data_get($r, 'comment') ?: ''));
+                                $revInitials = collect(explode(' ', $revAuthor))->filter()->take(2)->map(fn($w) => strtoupper(substr($w, 0, 1)))->implode('') ?: 'S';
+                            @endphp
                             <div class="col-md-6">
                                 <div class="p-3 bg-light rounded-3 h-100 border">
                                     <div class="d-flex align-items-center gap-2 mb-2">
-                                        <img src="{{ $r['avatar'] }}" alt="{{ $r['author'] }}" class="rounded-circle" style="width: 32px; height: 32px; object-fit: cover;">
+                                        @if($revAvatar !== '')
+                                            <img src="{{ $revAvatar }}"
+                                                 alt="{{ $revAuthor }}"
+                                                 class="rounded-circle border flex-shrink-0"
+                                                 style="width: 36px; height: 36px; object-fit: cover;"
+                                                 onerror="this.style.display='none';this.nextElementSibling.classList.remove('d-none');">
+                                            <div class="rounded-circle bg-primary bg-opacity-10 text-primary fw-bold d-none d-flex align-items-center justify-content-center flex-shrink-0" style="width: 36px; height: 36px; font-size: 0.8rem;">
+                                                {{ $revInitials }}
+                                            </div>
+                                        @else
+                                            <div class="rounded-circle bg-primary bg-opacity-10 text-primary fw-bold d-flex align-items-center justify-content-center flex-shrink-0" style="width: 36px; height: 36px; font-size: 0.8rem;">
+                                                {{ $revInitials }}
+                                            </div>
+                                        @endif
                                         <div>
-                                            <div class="fw-bold text-dark small">{{ $r['author'] }}</div>
-                                            <div class="text-warning" style="font-size: 0.7rem;">
+                                            <div class="fw-bold text-dark small">{{ $revAuthor }}</div>
+                                            <div class="text-warning d-flex align-items-center flex-wrap" style="font-size: 0.72rem; gap: 1px;">
                                                 @for($i=1; $i<=5; $i++)
-                                                    <i class="fa-solid fa-star"></i>
+                                                    @if($revRating >= $i)
+                                                        <i class="fa-solid fa-star"></i>
+                                                    @elseif($revRating >= ($i - 0.5))
+                                                        <i class="fa-solid fa-star-half-stroke"></i>
+                                                    @else
+                                                        <i class="fa-regular fa-star text-muted"></i>
+                                                    @endif
                                                 @endfor
-                                                <span class="text-muted ms-1" style="font-size: 0.65rem;">{{ $r['time_ago'] }}</span>
+                                                <span class="text-dark fw-bold ms-1">{{ number_format($revRating, 1) }}</span>
+                                                <span class="text-muted ms-1" style="font-size: 0.68rem;">• {{ $revTime }}</span>
                                             </div>
                                         </div>
                                     </div>
-                                    <p class="text-secondary small mb-0" style="line-height: 1.5;">
-                                        {{ $r['text'] }}
-                                    </p>
+                                    @if($revText !== '')
+                                        <p class="text-secondary small mb-0" style="line-height: 1.5; white-space: pre-line;">{{ $revText }}</p>
+                                    @endif
                                 </div>
                             </div>
                         @endforeach
@@ -1232,7 +1261,7 @@
                 <div class="modal-body py-3">
                     <div class="mb-3">
                         <label class="form-label small fw-bold">Your Name</label>
-                        <input type="text" name="author" class="form-control" placeholder="Enter your name" required>
+                        <input type="text" name="author" class="form-control" value="{{ auth()->user()?->name ?? '' }}" placeholder="Enter your name" required>
                     </div>
                     <div class="mb-3">
                         <label class="form-label small fw-bold">Rating</label>
@@ -1240,6 +1269,8 @@
                             <option value="5">⭐⭐⭐⭐⭐ (5 Stars - Outstanding)</option>
                             <option value="4">⭐⭐⭐⭐☆ (4 Stars - Very Good)</option>
                             <option value="3">⭐⭐⭐☆☆ (3 Stars - Good)</option>
+                            <option value="2">⭐⭐☆☆☆ (2 Stars - Fair)</option>
+                            <option value="1">⭐☆☆☆☆ (1 Star - Poor)</option>
                         </select>
                     </div>
                     <div class="mb-3">

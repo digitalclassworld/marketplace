@@ -2439,9 +2439,12 @@ class HomeController extends Controller
 
         try {
             if (Schema::hasTable('reviews') && $course) {
-                $courseReviews = \App\Models\Review::where('review_type', 'course')
+                $courseReviews = \App\Models\Review::whereRaw("LOWER(COALESCE(review_type, 'course')) = 'course'")
                     ->where('item_id', $course->id)
-                    ->where('status', 'approved')
+                    ->where(function ($q) {
+                        $q->whereIn('status', ['approved', 'Approved', 'Published', 'published'])
+                          ->orWhereNull('status');
+                    })
                     ->latest()
                     ->get();
                 $reviewsCount = $courseReviews->count();
@@ -2450,11 +2453,16 @@ class HomeController extends Controller
                     $reviews = $courseReviews->all();
                 }
 
-                $tutorId = $course->tutor_id ?? ($course->seller_id ?? null);
-                if ($tutorId) {
-                    $instQuery = \App\Models\Review::where(function($q) use ($tutorId) {
-                        $q->where('seller_id', $tutorId);
-                    })->where('status', 'approved');
+                $sellerLookupIds = array_values(array_unique(array_filter([
+                    $course->tutor_id ?? null,
+                    $course->seller_id ?? null,
+                ])));
+                if (!empty($sellerLookupIds)) {
+                    $instQuery = \App\Models\Review::whereIn('seller_id', $sellerLookupIds)
+                        ->where(function ($q) {
+                            $q->whereIn('status', ['approved', 'Approved', 'Published', 'published'])
+                              ->orWhereNull('status');
+                        });
                     $instructorReviewsCount = $instQuery->count();
                     if ($instructorReviewsCount > 0) {
                         $instructorRating = round((float)$instQuery->avg('rating'), 1);
@@ -2543,7 +2551,7 @@ class HomeController extends Controller
                 if ($eCourse) {
                     $courseId = $eCourse->id;
                     $courseTitle = $eCourse->course_name;
-                    $sellerId = $eCourse->tutor_id;
+                    $sellerId = \App\Services\SellerLegacyDataService::resolveSellerIdForElearnCourse($eCourse) ?: $eCourse->tutor_id;
                     $sellerName = $eCourse->instructor_name;
                 }
             }

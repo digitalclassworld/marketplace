@@ -527,5 +527,71 @@ class CoursesDirectoryTest extends TestCase
             ->assertSee('Updated complete instructor biography after profile edit.')
             ->assertDontSee('9876500001');
     }
+
+    public function test_course_detail_student_reviews_show_exact_star_rating_and_fields(): void
+    {
+        $instructorUser = \App\Models\User::factory()->create([
+            'name'  => 'Krisha Kumar',
+            'email' => 'krisha_rev_' . uniqid() . '@example.com',
+            'role'  => 'seller',
+        ]);
+        $seller = \App\Models\Seller::create([
+            'user_id'             => $instructorUser->id,
+            'seller_code'         => 'DC-SELL-REV-' . strtoupper(uniqid()),
+            'account_type'        => \App\Models\Seller::ACCOUNT_TYPE_INDIVIDUAL,
+            'seller_status'       => \App\Models\Seller::STATUS_ACTIVE,
+            'verification_status' => \App\Models\Seller::VERIFICATION_VERIFIED,
+        ]);
+        $course = \App\Models\Course::create([
+            'seller_id'      => $seller->id,
+            'title'          => 'Review Star Accuracy Test Course ' . uniqid(),
+            'slug'           => 'review-star-accuracy-' . uniqid(),
+            'category'       => 'IT & Software',
+            'price'          => 1999,
+            'discount_price' => 1499,
+            'status'         => 'approved',
+        ]);
+        $student = \App\Models\User::factory()->create([
+            'name'  => 'Aarav Patel',
+            'email' => 'aarav_' . uniqid() . '@example.com',
+            'role'  => 'customer',
+        ]);
+        $review = \App\Models\Review::create([
+            'user_id'     => $student->id,
+            'user_name'   => 'Aarav Patel',
+            'user_email'  => $student->email,
+            'rating'      => 3,
+            'review_text' => 'Good foundational concepts and concise examples.',
+            'review_type' => 'course',
+            'item_id'     => $course->id,
+            'item_title'  => $course->title,
+            'seller_id'   => $seller->id,
+            'status'      => 'approved',
+        ]);
+
+        try {
+            $res = $this->get('/course/' . $course->slug);
+            $res->assertStatus(200);
+
+            $html = $res->getContent();
+            $secPos = strpos($html, 'id="sec-reviews"');
+            $this->assertNotFalse($secPos);
+            $modalPos = strpos($html, 'id="reviewCourseModal"');
+            $reviewsHtml = substr($html, $secPos, ($modalPos ?: strlen($html)) - $secPos);
+
+            $this->assertStringContainsString('Aarav Patel', $reviewsHtml);
+            $this->assertStringContainsString('Good foundational concepts and concise examples.', $reviewsHtml);
+            $this->assertStringContainsString('3.0', $reviewsHtml);
+            $this->assertSame(3, substr_count($reviewsHtml, 'class="fa-solid fa-star"'));
+            $this->assertSame(2, substr_count($reviewsHtml, 'class="fa-regular fa-star text-muted"'));
+            $this->assertStringNotContainsString('<img src=""', $reviewsHtml);
+        } finally {
+            $review->delete();
+            $student->delete();
+            $course->delete();
+            $seller->delete();
+            $instructorUser->delete();
+        }
+    }
 }
 
