@@ -871,7 +871,7 @@
                             </a>
                             <span class="badge bg-primary text-white py-1 px-2" style="font-size: 0.65rem;">Verified Educator</span>
                         </div>
-                        <div class="text-primary small fw-semibold">{{ $course->instructor_category }} Expert</div>
+                        <div class="text-primary small fw-semibold">{{ $course->instructor_subtitle ?: ($course->instructor_category . ' Expert') }}</div>
 
                         @if(!empty($course->instructor_reviews_count) && $course->instructor_reviews_count > 0)
                             <div class="d-flex align-items-center gap-1 text-warning my-1" style="font-size: 0.82rem;">

@@ -2178,12 +2178,9 @@ class HomeController extends Controller
                     $bListing = $course->seller_id
                         ? \App\Models\BusinessListing::where('seller_id', $course->seller_id)->first()
                         : null;
-                    $isIndividualSeller = $course->seller && str_contains(strtolower((string) ($course->seller->account_type ?? '')), 'individual');
-                    $course->instructor_name = ($isIndividualSeller && !empty($course->seller?->user?->name) && (empty($course->seller?->businessDetail?->business_name) || ($course->seller?->user?->updated_at && (!$course->seller?->businessDetail?->updated_at || $course->seller->user->updated_at->gt($course->seller->businessDetail->updated_at)))))
-                        ? $course->seller->user->name
-                        : ($course->seller?->businessDetail?->business_name
-                            ?: ($bListing?->business_name
-                            ?: ($course->seller?->user?->name ?? 'Digital Class Instructor')));
+                    $course->instructor_name = $course->seller
+                        ? $course->seller->public_instructor_name
+                        : ($bListing?->business_name ?? 'Digital Class Instructor');
                     $sellerAvatar = $course->seller?->user?->avatar ?: ($course->seller?->businessDetail?->logo ?: ($bListing?->logo ?? null));
                     if (!empty($sellerAvatar)) {
                         $sellerAvatar = preg_replace('/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//', '/', $sellerAvatar);
@@ -2194,9 +2191,9 @@ class HomeController extends Controller
                     $course->instructor_url = $course->seller_id
                         ? route('instructor.profile', ['slug' => \Illuminate\Support\Str::slug($course->instructor_name) . '-' . $course->seller_id])
                         : '#';
-                    $course->instructor_category = $course->category ?? 'Instructor';
+                    $course->instructor_category = $course->seller?->businessDetail?->business_category ?: ($course->seller?->user?->profession ?: ($course->category ?? 'Instructor'));
                     $course->instructor_bio = $course->seller?->businessDetail?->business_description ?: ($bListing?->description ?: ($course->short_description ?: ($course->instructor_name . ' is an authorized educational seller on Digital Class.')));
-                    $course->instructor_subtitle = $course->seller?->businessDetail?->business_category ?: ($bListing?->category ?: ($course->seller?->user?->profession ?: 'Verified Educator'));
+                    $course->instructor_subtitle = $course->seller?->user?->profession ?: ($course->seller?->businessDetail?->business_category ?: ($bListing?->category ?: 'Verified Educator'));
                 }
             }
         } catch (\Throwable $e) {
@@ -3236,14 +3233,10 @@ class HomeController extends Controller
             ? BusinessListing::where('seller_id', $targetSeller->id)->first()
             : null;
 
-        $isIndividualSeller = $targetSeller && str_contains(strtolower((string) ($targetSeller->account_type ?? '')), 'individual');
-        if ($isIndividualSeller && !empty($owner?->name) && (empty($biz?->business_name) || ($owner?->updated_at && (!$biz?->updated_at || $owner->updated_at->gt($biz->updated_at))))) {
-            $name = $owner->name;
+        if ($targetSeller) {
+            $name = $targetSeller->public_instructor_name;
         } else {
-            $name = $biz?->business_name
-                ?: ($sellerListing?->business_name
-                ?: ($owner?->name
-                ?: ($tutor?->name ?: ($tutor?->company_name ?: 'Digital Class Instructor'))));
+            $name = $tutor?->name ?: ($tutor?->company_name ?: 'Digital Class Instructor');
         }
 
         $headlineParts = array_values(array_filter([

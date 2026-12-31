@@ -478,13 +478,23 @@ class CoursesDirectoryTest extends TestCase
             'city'                 => 'Ahmedabad',
         ]);
 
+        $course = Course::create([
+            'seller_id' => $seller->id,
+            'title'     => 'Complete Digital Marketing Course',
+            'slug'      => 'complete-digital-marketing-krisha',
+            'category'  => 'Digital Marketing',
+            'price'     => 2999,
+            'status'    => 'approved',
+        ]);
+
         // Seller updates personal details, headline, category, avatar URL, and bio from /seller/profile
         $updateRes = $this->actingAs($user, 'seller')->put(route('seller.profile.update'), [
-            'name'                 => 'Krisha Updated Educator',
+            'name'                 => 'Krisha Mehta',
             'email'                => 'krisha.sync@example.com',
             'phone'                => '9876500001',
-            'profession'           => 'Lead Cloud & GenAI Instructor',
+            'profession'           => 'Online course and learn',
             'avatar_url'           => 'https://example.com/krisha-new-avatar.jpg',
+            'prev_business_name'   => 'Krisha Patel',
             'business_name'        => 'Krisha Patel',
             'business_category'    => 'Cloud Architecture',
             'business_description' => 'Updated complete instructor biography after profile edit.',
@@ -493,17 +503,27 @@ class CoursesDirectoryTest extends TestCase
 
         $updateRes->assertRedirect(route('seller.profile'));
 
-        // Public visitor (not logged in as seller) sees all updated details without private phone/email
+        // Public visitor sees Krisha Mehta & updated headline both on Course page and Public Instructor Profile
         \Illuminate\Support\Facades\Auth::guard('seller')->logout();
         \Illuminate\Support\Facades\Auth::guard('web')->logout();
 
-        $publicRes = $this->get(route('instructor.profile', ['slug' => 'krisha-patel-' . $seller->id]));
+        $expectedPublicUrl = route('instructor.profile', ['slug' => 'krisha-mehta-' . $seller->id]);
+
+        $courseRes = $this->get('/course/' . $course->slug);
+        $courseRes->assertStatus(200)
+            ->assertSee('Krisha Mehta')
+            ->assertDontSee('Krisha Patel')
+            ->assertSee('Online course and learn')
+            ->assertSee($expectedPublicUrl, false);
+
+        $publicRes = $this->get($expectedPublicUrl);
         $publicRes->assertStatus(200)
-            ->assertSee('Krisha Updated Educator')
-            ->assertSee('Lead Cloud &amp; GenAI Instructor', false)
+            ->assertSee('Krisha Mehta')
+            ->assertDontSee('Krisha Patel')
+            ->assertSee('Online course and learn')
             ->assertSee('Cloud Architecture')
             ->assertSee('https://example.com/krisha-new-avatar.jpg')
-            ->assertSee("Hi, I'm Krisha Updated Educator", false)
+            ->assertSee("Hi, I'm Krisha Mehta", false)
             ->assertSee('Updated complete instructor biography after profile edit.')
             ->assertDontSee('9876500001');
     }

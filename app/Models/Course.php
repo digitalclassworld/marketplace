@@ -142,8 +142,7 @@ class Course extends Model
             return (string) $this->attributes['instructor_name'];
         }
 
-        return $this->seller?->businessDetail?->business_name
-            ?? $this->seller?->businessListings()->value('business_name')
+        return $this->seller?->public_instructor_name
             ?? $this->seller?->store_name
             ?? 'Digital Class Academy';
     }
@@ -169,7 +168,12 @@ class Course extends Model
 
     public function getInstructorCategoryAttribute(): string
     {
-        return $this->seller?->businessDetail?->business_category ?? $this->category;
+        if (!empty($this->attributes['instructor_category'])) {
+            return (string) $this->attributes['instructor_category'];
+        }
+
+        return $this->seller?->user?->profession
+            ?: ($this->seller?->businessDetail?->business_category ?? $this->category);
     }
 
     public function getInstructorAvatarAttribute(): string

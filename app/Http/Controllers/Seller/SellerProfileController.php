@@ -87,15 +87,14 @@ class SellerProfileController extends Controller
             $effectiveLogo = $user->avatar ?: ($seller->businessDetail?->logo ?: null);
 
             $submittedBizName = trim((string) ($validated['business_name'] ?? ''));
+            $prevBizName = trim((string) $request->input('prev_business_name', $oldBizName));
             $isIndividual = str_contains(strtolower((string) ($seller->account_type ?? '')), 'individual');
             if ($submittedBizName === '') {
                 $effectiveBizName = $validated['name'];
             } elseif (
                 $isIndividual
-                && $oldUserName !== ''
-                && $submittedBizName === $oldBizName
-                && ($oldBizName === $oldUserName || $oldBizName === $oldUserName . "'s Store")
                 && $validated['name'] !== $oldUserName
+                && ($submittedBizName === $prevBizName || $submittedBizName === $oldUserName || $submittedBizName === $oldUserName . "'s Store")
             ) {
                 $effectiveBizName = $validated['name'];
             } else {

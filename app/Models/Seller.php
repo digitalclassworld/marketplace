@@ -85,6 +85,21 @@ class Seller extends Model
             ?? "Seller #{$this->seller_code}";
     }
 
+    /**
+     * Resolve public instructor display name (individual sellers use their live User name).
+     */
+    public function getPublicInstructorNameAttribute(): string
+    {
+        $isIndividual = str_contains(strtolower((string) ($this->account_type ?? '')), 'individual');
+        if ($isIndividual && !empty(trim((string) ($this->user?->name ?? '')))) {
+            return trim((string) $this->user->name);
+        }
+
+        return $this->businessDetail?->business_name
+            ?: ($this->businessListings()->value('business_name')
+            ?: ($this->user?->name ?: "Seller #{$this->seller_code}"));
+    }
+
     public function approvedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'approved_by');

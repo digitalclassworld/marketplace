@@ -11,7 +11,7 @@
             <p class="text-muted small mb-0">Manage your verified seller identity, personal details, and store profile.</p>
         </div>
         @php
-            $publicProfileName = $seller?->businessDetail?->business_name ?: $user->name;
+            $publicProfileName = $seller ? $seller->public_instructor_name : $user->name;
             $publicProfileSlug = \Illuminate\Support\Str::slug($publicProfileName) . '-' . ($seller?->id ?? $user->id);
         @endphp
         <div class="d-flex align-items-center gap-2 flex-wrap">
@@ -218,6 +218,7 @@
                     </div>
 
                     <h6 class="fw-bold text-dark mb-3">2. Business &amp; Store Information</h6>
+                    <input type="hidden" name="prev_business_name" value="{{ $seller?->businessDetail?->business_name }}">
                     <div class="row g-3 mb-4">
                         <div class="col-md-6">
                             <label for="business_name" class="form-label small fw-bold">Store / Public Display Name</label>
