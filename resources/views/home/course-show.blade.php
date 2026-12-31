@@ -257,9 +257,9 @@
         box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
     }
     .section-card-title {
-        font-size: 1.3rem;
-        font-weight: 800;
-        color: #0f172a;
+        font-size: 1.38rem;
+        font-weight: 700;
+        color: #2a2b3f;
         letter-spacing: -0.015em;
         margin-bottom: 0.9rem;
     }
@@ -629,7 +629,7 @@
                 <h2 class="section-card-title">Course Overview</h2>
 
                 <div class="course-desc-wrapper" id="courseDescWrap">
-                    <div class="course-desc-content text-secondary" style="font-size: 0.9rem; line-height: 1.7;">
+                    <div class="course-desc-content" style="font-size: 0.96rem; line-height: 1.58; color: #2a2b3f;">
                         {!! nl2br(e($course->description)) !!}
                     </div>
                 </div>
@@ -810,18 +810,18 @@
             <section id="sec-requirements" class="section-card-white course-anchor-section">
                 <div class="row g-4">
                     <div class="col-md-6">
-                        <h3 class="section-card-title" style="font-size: 1.1rem;">Requirements</h3>
+                        <h3 class="section-card-title" style="font-size: 1.25rem;">Requirements</h3>
                         @foreach($requirements as $req)
-                            <div class="d-flex align-items-start gap-2 mb-2 text-secondary small" style="line-height: 1.5;">
-                                <i class="fa-solid fa-circle-dot text-primary mt-1" style="font-size: 0.6rem;"></i>
+                            <div class="d-flex align-items-start gap-2.5 mb-2" style="font-size: 0.95rem; line-height: 1.55; color: #2a2b3f;">
+                                <i class="fa-solid fa-circle-dot text-dark mt-2" style="font-size: 0.35rem;"></i>
                                 <span>{{ $req }}</span>
                             </div>
                         @endforeach
                     </div>
                     <div class="col-md-6">
-                        <h3 class="section-card-title" style="font-size: 1.1rem;">Who is this course for?</h3>
+                        <h3 class="section-card-title" style="font-size: 1.25rem;">Who is this course for?</h3>
                         @foreach($targetAudience as $ta)
-                            <div class="d-flex align-items-start gap-2 mb-2 text-secondary small" style="line-height: 1.5;">
+                            <div class="d-flex align-items-start gap-2.5 mb-2" style="font-size: 0.95rem; line-height: 1.55; color: #2a2b3f;">
                                 <i class="fa-solid fa-check text-success mt-1"></i>
                                 <span>{{ $ta }}</span>
                             </div>

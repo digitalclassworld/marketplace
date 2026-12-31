@@ -593,5 +593,48 @@ class CoursesDirectoryTest extends TestCase
             $instructorUser->delete();
         }
     }
+
+    public function test_global_inter_typography_is_applied_across_all_panels(): void
+    {
+        $publicRes = $this->get('/courses');
+        $publicRes->assertStatus(200)
+            ->assertSee('id="dcGlobalFontsStyle"', false)
+            ->assertSee("family=Inter:", false)
+            ->assertSee("--dc-font-sans: 'Inter'", false)
+            ->assertSee("--dc-font-heading: 'Inter'", false);
+
+        $customer = \App\Models\User::factory()->create(['role' => 'customer']);
+        $sellerUser = \App\Models\User::factory()->create(['role' => 'seller']);
+        $seller = \App\Models\Seller::create([
+            'user_id'             => $sellerUser->id,
+            'seller_code'         => 'DC-SELL-FONT-' . strtoupper(uniqid()),
+            'account_type'        => \App\Models\Seller::ACCOUNT_TYPE_INDIVIDUAL,
+            'seller_status'       => \App\Models\Seller::STATUS_ACTIVE,
+            'verification_status' => \App\Models\Seller::VERIFICATION_VERIFIED,
+        ]);
+        $adminUser = \App\Models\User::factory()->create(['role' => 'superadmin']);
+
+        try {
+            $custRes = $this->actingAs($customer, 'web')->get(route('customer.dashboard'));
+            $custRes->assertStatus(200)
+                ->assertSee('id="dcGlobalFontsStyle"', false)
+                ->assertSee("family=Inter:", false);
+
+            $sellerRes = $this->actingAs($sellerUser, 'web')->get(route('seller.dashboard'));
+            $sellerRes->assertStatus(200)
+                ->assertSee('id="dcGlobalFontsStyle"', false)
+                ->assertSee("family=Inter:", false);
+
+            $adminRes = $this->actingAs($adminUser, 'web')->get(route('admin.dashboard'));
+            $adminRes->assertStatus(200)
+                ->assertSee('id="dcGlobalFontsStyle"', false)
+                ->assertSee("family=Inter:", false);
+        } finally {
+            $seller->delete();
+            $sellerUser->delete();
+            $customer->delete();
+            $adminUser->delete();
+        }
+    }
 }
 

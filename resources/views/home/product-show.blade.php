@@ -66,7 +66,7 @@
     body {
         background-color: #ffffff;
         color: var(--dc-text-dark);
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        font-family: var(--dc-font-sans);
     }
 
     /* Breadcrumbs */

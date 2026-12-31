@@ -166,7 +166,7 @@
     }
 
     .script-slogan {
-        font-family: 'Outfit', cursive, sans-serif;
+        font-family: var(--dc-font-heading);
         font-size: 1.1rem;
         font-weight: 800;
         color: #0f172a;
