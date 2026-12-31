@@ -8,7 +8,7 @@
 @section('styles')
 <style>
     .udemy-profile-shell {
-        background: #F5F5DC;
+        background: #ffffff;
         min-height: calc(100vh - 140px);
         padding-bottom: 4.5rem;
     }
@@ -48,9 +48,9 @@
         height: 184px;
         border-radius: 50%;
         object-fit: cover;
-        border: 6px solid #F5F5DC;
+        border: 6px solid #ffffff;
         box-shadow: 0 8px 24px rgba(0, 80, 80, 0.18);
-        background: #F5F5DC;
+        background: #ffffff;
     }
 
     /* Hero Header Row */
@@ -292,7 +292,7 @@
     .udemy-bio-section {
         margin-top: 2.75rem;
         padding-top: 2rem;
-        border-top: 1px solid #d8dec8;
+        border-top: 1px solid #e5e7eb;
     }
     .udemy-bio-heading {
         font-family: var(--dc-font-heading, 'Plus Jakarta Sans', sans-serif);
@@ -313,10 +313,10 @@
     .udemy-reviews-section {
         margin-top: 3rem;
         padding-top: 2rem;
-        border-top: 1px solid #d8dec8;
+        border-top: 1px solid #e5e7eb;
     }
     .udemy-review-card {
-        border: 1px solid #d8dec8;
+        border: 1px solid #e5e7eb;
         border-radius: 12px;
         padding: 1.15rem;
         background: #ffffff;
