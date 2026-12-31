@@ -346,4 +346,33 @@ class SellerModuleTest extends TestCase
         $response->assertRedirect(route('seller.login'));
         $this->assertGuest();
     }
+
+    /**
+     * Test 12: Flash notifications render as auto-dismissing floating toasts across panels.
+     */
+    public function test_flash_messages_render_auto_dismissing_floating_toasts(): void
+    {
+        $user = $this->createTestSeller([
+            'email' => 'toast.test@example.com',
+        ]);
+
+        // Seller dashboard receives a floating auto-dismissing toast on flash success
+        $sellerRes = $this->actingAs($user)
+            ->withSession(['success' => 'Your seller profile has been updated successfully.'])
+            ->get('/seller/profile');
+
+        $sellerRes->assertStatus(200)
+            ->assertSee('id="dcGlobalToastContainer"', false)
+            ->assertSee('data-dc-toast-duration="1800"', false)
+            ->assertSee('dc-toast dc-toast--success', false)
+            ->assertSee('Your seller profile has been updated successfully.')
+            ->assertDontSee('alert-success alert-dismissible fade show m-3 mb-0', false);
+
+        // Public marketplace layout renders the same 1.8s toast container
+        $homeRes = $this->withSession(['success' => 'Action completed quickly.'])->get('/');
+        $homeRes->assertStatus(200)
+            ->assertSee('id="dcGlobalToastContainer"', false)
+            ->assertSee('data-dc-toast-duration="1800"', false)
+            ->assertSee('Action completed quickly.');
+    }
 }

@@ -731,6 +731,9 @@
             </div>
         </header>
 
+        <!-- Global Floating Toast Notifications -->
+        @include('partials.toast-notifications')
+
         <!-- Page Specific Body Content -->
         <main class="flex-grow-1">
             @yield('content')

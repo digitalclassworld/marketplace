@@ -880,34 +880,8 @@
             </div>
         </div>
 
-        <!-- Global Toast / Alerts inside Seller Dashboard -->
-        @if(session('success'))
-            <div class="alert alert-success alert-dismissible fade show m-3 mb-0 rounded-3 shadow-sm" role="alert">
-                <i class="fa-solid fa-circle-check me-2"></i> {{ session('success') }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-            </div>
-        @endif
-
-        @if(session('info'))
-            <div class="alert alert-info alert-dismissible fade show m-3 mb-0 rounded-3 shadow-sm" role="alert">
-                <i class="fa-solid fa-circle-info me-2"></i> {{ session('info') }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-            </div>
-        @endif
-
-        @if(session('warning'))
-            <div class="alert alert-warning alert-dismissible fade show m-3 mb-0 rounded-3 shadow-sm" role="alert">
-                <i class="fa-solid fa-triangle-exclamation me-2"></i> {{ session('warning') }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-            </div>
-        @endif
-
-        @if(session('error'))
-            <div class="alert alert-danger alert-dismissible fade show m-3 mb-0 rounded-3 shadow-sm" role="alert">
-                <i class="fa-solid fa-circle-xmark me-2"></i> {{ session('error') }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-            </div>
-        @endif
+        <!-- Global Floating Toast Notifications inside Seller Dashboard -->
+        @include('partials.toast-notifications')
 
         <!-- Main Body -->
         <main class="dc-page-body">

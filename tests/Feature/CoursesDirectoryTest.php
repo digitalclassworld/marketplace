@@ -576,8 +576,8 @@ class CoursesDirectoryTest extends TestCase
             $html = $res->getContent();
             $secPos = strpos($html, 'id="sec-reviews"');
             $this->assertNotFalse($secPos);
-            $modalPos = strpos($html, 'id="reviewCourseModal"');
-            $reviewsHtml = substr($html, $secPos, ($modalPos ?: strlen($html)) - $secPos);
+            $secEndPos = strpos($html, '</section>', $secPos);
+            $reviewsHtml = substr($html, $secPos, ($secEndPos ?: strlen($html)) - $secPos);
 
             $this->assertStringContainsString('Aarav Patel', $reviewsHtml);
             $this->assertStringContainsString('Good foundational concepts and concise examples.', $reviewsHtml);

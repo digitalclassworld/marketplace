@@ -1061,45 +1061,8 @@
         </div>
     </nav>
 
-    <!-- Global Toast / Alerts -->
-    @if(session('success'))
-        <div class="alert alert-success alert-dismissible fade show alert-floating" role="alert">
-            <div class="d-flex align-items-center">
-                <i class="fa-solid fa-circle-check fs-4 me-3 text-success"></i>
-                <div>
-                    <h6 class="mb-0 fw-bold">Success</h6>
-                    <small>{{ session('success') }}</small>
-                </div>
-            </div>
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    @endif
-
-    @if(session('error'))
-        <div class="alert alert-danger alert-dismissible fade show alert-floating" role="alert">
-            <div class="d-flex align-items-center">
-                <i class="fa-solid fa-triangle-exclamation fs-4 me-3 text-danger"></i>
-                <div>
-                    <h6 class="mb-0 fw-bold">Notice</h6>
-                    <small>{{ session('error') }}</small>
-                </div>
-            </div>
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    @endif
-
-    @if(session('info'))
-        <div class="alert alert-info alert-dismissible fade show alert-floating" role="alert">
-            <div class="d-flex align-items-center">
-                <i class="fa-solid fa-circle-info fs-4 me-3 text-info"></i>
-                <div>
-                    <h6 class="mb-0 fw-bold">Information</h6>
-                    <small>{{ session('info') }}</small>
-                </div>
-            </div>
-            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-        </div>
-    @endif
+    <!-- Global Floating Toast Notifications -->
+    @include('partials.toast-notifications')
 
     <!-- Main Content -->
     <main class="flex-grow-1">
@@ -2173,11 +2136,15 @@
 
         // Show live toast message
         function showCartToast(msg) {
+            if (typeof window.showDcToast === 'function') {
+                window.showDcToast(msg, 'success', 1800);
+                return;
+            }
             const toastEl = document.getElementById('cartLiveToast');
             const toastMsg = document.getElementById('cartToastMsg');
             if (toastEl && toastMsg) {
                 toastMsg.textContent = msg;
-                const bsToast = bootstrap.Toast.getOrCreateInstance(toastEl, { delay: 3000 });
+                const bsToast = bootstrap.Toast.getOrCreateInstance(toastEl, { delay: 1800 });
                 bsToast.show();
             }
         }
@@ -2199,14 +2166,14 @@
             });
         }
 
-        // Auto-dismiss floating alerts
+        // Auto-dismiss floating alerts in ~1.8s
         setTimeout(() => {
             const alerts = document.querySelectorAll('.alert-floating');
             alerts.forEach(alert => {
                 const bsAlert = new bootstrap.Alert(alert);
                 bsAlert.close();
             });
-        }, 5000);
+        }, 1800);
 
         // Global Geolocation Detector (Navbar & Filter)
         function detectGlobalNavLocation() {
