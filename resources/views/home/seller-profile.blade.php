@@ -13,11 +13,11 @@
         padding-bottom: 4.5rem;
     }
 
-    /* Full-width Light Green Wave Banner */
+    /* Full-width Rich Ocean-Blue Wave Banner */
     .udemy-hero-banner {
         position: relative;
-        height: 224px;
-        background: linear-gradient(125deg, #dcfce7 0%, #bbf7d0 48%, #86efac 100%);
+        height: 275px;
+        background: linear-gradient(125deg, #0f294a 0%, #1d4ed8 52%, #0ea5e9 100%);
         overflow: hidden;
     }
     .udemy-hero-banner svg {
@@ -109,7 +109,7 @@
         font-weight: 500;
     }
     .udemy-reviews-link:hover {
-        color: #059669;
+        color: #1d4ed8;
     }
 
     /* All Courses Carousel Section */
@@ -145,9 +145,9 @@
         transition: all 0.15s ease;
     }
     .udemy-nav-circle:hover {
-        border-color: #10b981;
-        color: #059669;
-        background: #ecfdf5;
+        border-color: #1d4ed8;
+        color: #1d4ed8;
+        background: #eff6ff;
     }
 
     .udemy-courses-track {
@@ -171,7 +171,7 @@
     }
     @media (max-width: 768px) {
         .udemy-hero-banner {
-            height: 165px;
+            height: 200px;
         }
         .udemy-avatar-wrap, .udemy-avatar-img {
             width: 136px;
@@ -202,7 +202,7 @@
     .udemy-course-card:hover {
         transform: translateY(-3px);
         box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08);
-        border-color: #34d399;
+        border-color: #3b82f6;
         color: inherit;
     }
     .udemy-card-thumb {
@@ -328,15 +328,15 @@
 @section('content')
 <div class="udemy-profile-shell">
 
-    <!-- 1. Fresh Light Green Flowing Wave Banner -->
+    <!-- 1. Rich Ocean-Blue Flowing Wave Banner -->
     <div class="udemy-hero-banner">
-        <svg viewBox="0 0 1440 220" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M-40,180 C210,-40 430,240 620,110 C820,-30 980,210 1490,40"
-                  fill="none" stroke="rgba(255, 255, 255, 0.55)" stroke-width="28" stroke-linecap="round" />
-            <path d="M410,-30 C490,90 540,170 670,240"
-                  fill="none" stroke="rgba(255, 255, 255, 0.45)" stroke-width="26" stroke-linecap="round" />
-            <path d="M1120,230 C1190,110 1310,60 1480,105"
-                  fill="none" stroke="rgba(16, 185, 129, 0.22)" stroke-width="26" stroke-linecap="round" />
+        <svg viewBox="0 0 1440 280" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M-40,220 C210,-30 430,270 640,130 C840,-20 990,240 1490,50"
+                  fill="none" stroke="rgba(255, 255, 255, 0.16)" stroke-width="32" stroke-linecap="round" />
+            <path d="M410,-30 C490,110 540,200 670,280"
+                  fill="none" stroke="rgba(255, 255, 255, 0.12)" stroke-width="28" stroke-linecap="round" />
+            <path d="M1110,275 C1190,130 1310,75 1480,125"
+                  fill="none" stroke="rgba(125, 211, 252, 0.22)" stroke-width="28" stroke-linecap="round" />
         </svg>
     </div>
 
@@ -347,7 +347,7 @@
             <img src="{{ $instructor['avatar'] }}"
                  alt="{{ $instructor['name'] }}"
                  class="udemy-avatar-img"
-                 onerror="this.onerror=null;this.src='https://ui-avatars.com/api/?name={{ urlencode($instructor['name']) }}&background=10b981&color=fff&size=256&bold=true';">
+                 onerror="this.onerror=null;this.src='https://ui-avatars.com/api/?name={{ urlencode($instructor['name']) }}&background=1d4ed8&color=fff&size=256&bold=true';">
         </div>
 
         <!-- 3. Instructor Identity & Right-Side Learner / Review Stats -->
@@ -359,7 +359,7 @@
 
             <div class="udemy-stats-group">
                 <div class="udemy-stat-item">
-                    <i class="fa-solid fa-users" style="color: #10b981;"></i>
+                    <i class="fa-solid fa-users" style="color: #1d4ed8;"></i>
                     <span class="udemy-stat-value">{{ number_format($instructor['learners']) }}</span>
                     <span class="udemy-stat-label">Learners</span>
                 </div>
