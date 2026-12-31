@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\User;
+use App\Services\InteraktWhatsAppService;
 use App\Services\SmsOtpService;
 use Exception;
 use Illuminate\Http\JsonResponse;
@@ -254,6 +255,12 @@ class CustomerAuthController extends Controller
 
             $thankYouSms = $smsOtp->sendThankYouSms($user, $rawPhone, 'customer');
             $thankYouEmail = $smsOtp->sendThankYouEmail($user, 'customer');
+            $welcomeWhatsapp = app(InteraktWhatsAppService::class)->sendAccountWelcome(
+                $user,
+                $rawPhone,
+                'customer',
+                User::formatCustomerCode((int) $user->id)
+            );
 
             Auth::guard('web')->login($user, true);
             Auth::shouldUse('web');
@@ -262,16 +269,20 @@ class CustomerAuthController extends Controller
             $smsNotice = !empty($thankYouSms['success'])
                 ? ' A thank-you SMS has been sent to +91 ' . $normPhone . '.'
                 : '';
+            $waNotice = !empty($welcomeWhatsapp['success'])
+                ? ' Welcome WhatsApp message sent to +91 ' . $normPhone . '.'
+                : '';
             $emailNotice = !empty($thankYouEmail['success'])
                 ? ' Thank-you email sent to ' . $user->email . '.'
                 : '';
 
             if ($request->expectsJson() || $request->ajax()) {
                 return response()->json([
-                    'success'         => true,
-                    'message'         => 'Your account is active! You can now explore, learn, and buy directly.' . $smsNotice . $emailNotice,
-                    'thank_you_sms'   => $thankYouSms,
-                    'thank_you_email' => $thankYouEmail,
+                    'success'          => true,
+                    'message'          => 'Your account is active! You can now explore, learn, and buy directly.' . $smsNotice . $waNotice . $emailNotice,
+                    'thank_you_sms'    => $thankYouSms,
+                    'thank_you_email'  => $thankYouEmail,
+                    'whatsapp_welcome' => $welcomeWhatsapp,
                     'csrf_token'      => csrf_token(),
                     'user'            => [
                         'id'         => $user->id,

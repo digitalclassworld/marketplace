@@ -96,6 +96,55 @@
                         <span class="text-muted" style="font-size: 0.72rem;">Sellers must accumulate this minimum balance before requesting bank payouts.</span>
                     </div>
                 </div>
+
+                <!-- 2B. WhatsApp Welcome Messaging (Interakt) -->
+                <div class="card border-0 shadow-sm rounded-4 p-4 bg-white mb-4">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="rounded-circle bg-success bg-opacity-10 text-success d-inline-flex align-items-center justify-content-center" style="width: 34px; height: 34px;">
+                                <i class="fa-brands fa-whatsapp fs-5"></i>
+                            </span>
+                            <div>
+                                <h5 class="fw-bold text-dark mb-0">WhatsApp Welcome (Interakt API)</h5>
+                                <div class="text-muted" style="font-size: 0.74rem;">Sends an immediate WhatsApp template message when a Customer or Seller creates an account.</div>
+                            </div>
+                        </div>
+                        <span class="badge {{ !empty($settings['interakt_api_key']) ? 'bg-success-subtle text-success' : 'bg-warning-subtle text-warning' }} rounded-pill px-2.5 py-1 fw-semibold" style="font-size: 0.72rem;">
+                            {{ !empty($settings['interakt_api_key']) ? 'API Key Saved' : 'Needs API Key' }}
+                        </span>
+                    </div>
+
+                    <div class="form-check form-switch mb-3">
+                        <input class="form-check-input" type="checkbox" name="interakt_enabled" value="1" id="interaktEnabled" {{ !empty($settings['interakt_enabled']) ? 'checked' : '' }}>
+                        <label class="form-check-label fw-semibold text-dark small" for="interaktEnabled">
+                            Send Immediate WhatsApp Welcome on New Account Creation
+                        </label>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-12">
+                            <label class="form-label small fw-bold text-dark">Interakt Secret API Key</label>
+                            <input type="password" name="interakt_api_key" class="form-control font-monospace" value="" placeholder="{{ !empty($settings['interakt_api_key']) ? '•••••••••••••••• (leave blank to keep existing key)' : 'Paste Base64 API Secret Key from Interakt -> Settings -> Developer Setting' }}">
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label small fw-bold text-dark">Customer Template Name</label>
+                            <input type="text" name="interakt_welcome_template" class="form-control font-monospace" value="{{ old('interakt_welcome_template', $settings['interakt_welcome_template'] ?? 'digital_class_welcome_account') }}">
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label small fw-bold text-dark">Seller Template Name</label>
+                            <input type="text" name="interakt_seller_template" class="form-control font-monospace" value="{{ old('interakt_seller_template', $settings['interakt_seller_template'] ?? 'digital_class_welcome_account') }}">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small fw-bold text-dark">Language</label>
+                            <input type="text" name="interakt_language_code" class="form-control font-monospace" value="{{ old('interakt_language_code', $settings['interakt_language_code'] ?? 'en') }}">
+                        </div>
+                    </div>
+
+                    <div class="p-3 rounded-3 bg-light border small text-secondary">
+                        <div class="fw-bold text-dark mb-1"><i class="fa-solid fa-circle-info text-primary me-1"></i> Interakt Template Variables Sent Automatically:</div>
+                        <div><code>@{{1}}</code> &rarr; User Full Name &nbsp;|&nbsp; <code>@{{2}}</code> &rarr; Account Role &amp; ID (e.g. <code>Customer Account (DC-CUST-000123)</code>)</div>
+                    </div>
+                </div>
             </div>
 
             <!-- Right Column: Payment Gateway & System Switches -->

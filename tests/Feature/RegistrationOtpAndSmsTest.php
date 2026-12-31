@@ -197,4 +197,135 @@ class RegistrationOtpAndSmsTest extends TestCase
         $successPage->assertSee('Thank-You SMS Dispatched');
         $successPage->assertSee('Thank-You Email Sent:');
     }
+
+    public function test_interakt_whatsapp_welcome_sent_on_customer_and_seller_account_creation(): void
+    {
+        Mail::fake();
+        Http::fake([
+            'https://api.interakt.ai/*' => Http::response(['result' => true, 'message' => 'Queued'], 200),
+            '*'                         => Http::response(['ok' => true], 200),
+        ]);
+
+        config([
+            'services.interakt.enabled'          => true,
+            'services.interakt.api_key'          => 'test_interakt_secret_key',
+            'services.interakt.welcome_template' => 'digital_class_welcome_account',
+            'services.interakt.seller_template'  => 'digital_class_welcome_account',
+            'services.interakt.language_code'    => 'en',
+        ]);
+
+        // 1. Customer registration immediately triggers Interakt WhatsApp Template
+        $custPhone = '9876501122';
+        $custRes = $this->postJson(route('customer.register.submit'), [
+            'name'                  => 'Kiran Sharma',
+            'email'                 => 'kiran.interakt@example.com',
+            'phone'                 => $custPhone,
+            'profession'            => 'Student',
+            'city'                  => 'Ahmedabad',
+            'state'                 => 'Gujarat',
+            'password'              => 'Secret123!',
+            'password_confirmation' => 'Secret123!',
+        ]);
+        $custRes->assertStatus(200)
+            ->assertJsonPath('success', true)
+            ->assertJsonPath('whatsapp_welcome.success', true)
+            ->assertJsonPath('whatsapp_welcome.template_name', 'digital_class_welcome_account');
+
+        $custUser = User::where('email', 'kiran.interakt@example.com')->firstOrFail();
+        $expectedCustCode = User::formatCustomerCode((int) $custUser->id);
+
+        Http::assertSent(function ($request) use ($custPhone, $expectedCustCode) {
+            if ($request->url() !== 'https://api.interakt.ai/v1/public/message/') {
+                return false;
+            }
+            $data = $request->data();
+            return $request->hasHeader('Authorization', 'Basic test_interakt_secret_key')
+                && ($data['countryCode'] ?? null) === '+91'
+                && ($data['phoneNumber'] ?? null) === $custPhone
+                && ($data['type'] ?? null) === 'Template'
+                && ($data['template']['name'] ?? null) === 'digital_class_welcome_account'
+                && ($data['template']['languageCode'] ?? null) === 'en'
+                && ($data['template']['bodyValues'] ?? []) === ['Kiran Sharma', 'Customer Account (' . $expectedCustCode . ')'];
+        });
+
+        $this->assertDatabaseHas('sms_logs', [
+            'user_id'  => $custUser->id,
+            'phone'    => $custPhone,
+            'sms_type' => 'whatsapp_welcome',
+            'provider' => 'interakt',
+            'status'   => 'sent',
+        ]);
+
+        // 2. Seller registration immediately triggers Interakt WhatsApp Template with Seller ID
+        $sellerPhone = '9876502233';
+        $sellerRes = $this->post(route('seller.register.submit'), [
+            'name'                  => 'Nisha Educator',
+            'email'                 => 'nisha.interakt@example.com',
+            'phone'                 => $sellerPhone,
+            'password'              => 'Secret123!',
+            'password_confirmation' => 'Secret123!',
+            'account_type'          => Seller::ACCOUNT_TYPE_INSTITUTE,
+            'business_name'         => 'Nisha Tech Institute',
+            'city'                  => 'Surat',
+            'state'                 => 'Gujarat',
+            'pincode'               => '395007',
+        ]);
+        $sellerRes->assertRedirect(route('seller.register.success'));
+
+        $sellerUser = User::where('email', 'nisha.interakt@example.com')->with('seller')->firstOrFail();
+        $sellerCode = $sellerUser->seller->seller_code;
+
+        Http::assertSent(function ($request) use ($sellerPhone, $sellerCode) {
+            if ($request->url() !== 'https://api.interakt.ai/v1/public/message/') {
+                return false;
+            }
+            $data = $request->data();
+            return ($data['phoneNumber'] ?? null) === $sellerPhone
+                && ($data['template']['bodyValues'] ?? []) === ['Nisha Educator', 'Seller Account (' . $sellerCode . ')'];
+        });
+    }
+
+    public function test_admin_settings_saves_and_preserves_interakt_whatsapp_config(): void
+    {
+        $admin = User::factory()->create(['role' => 'superadmin']);
+
+        $this->actingAs($admin, 'web')->post(route('admin.settings.update'), [
+            'site_name'                  => 'Digital Class',
+            'support_email'              => 'support@digitalclassworld.in',
+            'commission_rate'            => 15,
+            'min_payout_threshold'       => 500,
+            'interakt_enabled'           => '1',
+            'interakt_api_key'           => 'saved_interakt_secret_123',
+            'interakt_welcome_template'  => 'digital_class_welcome_account',
+            'interakt_seller_template'   => 'digital_class_seller_welcome',
+            'interakt_language_code'     => 'en',
+        ])->assertRedirect(route('admin.settings.index'));
+
+        $resolved = app(\App\Services\InteraktWhatsAppService::class)->resolveSettings();
+        $this->assertTrue($resolved['enabled']);
+        $this->assertSame('saved_interakt_secret_123', $resolved['api_key']);
+        $this->assertSame('digital_class_welcome_account', $resolved['welcome_template']);
+        $this->assertSame('digital_class_seller_welcome', $resolved['seller_template']);
+
+        // Updating unrelated settings with blank API key preserves the stored key
+        $this->actingAs($admin, 'web')->post(route('admin.settings.update'), [
+            'site_name'                  => 'Digital Class',
+            'support_email'              => 'support@digitalclassworld.in',
+            'commission_rate'            => 15,
+            'min_payout_threshold'       => 500,
+            'interakt_enabled'           => '1',
+            'interakt_api_key'           => '',
+            'interakt_welcome_template'  => 'digital_class_welcome_account',
+            'interakt_seller_template'   => 'digital_class_seller_welcome',
+            'interakt_language_code'     => 'en',
+        ])->assertRedirect(route('admin.settings.index'));
+
+        $resolvedAfter = app(\App\Services\InteraktWhatsAppService::class)->resolveSettings();
+        $this->assertSame('saved_interakt_secret_123', $resolvedAfter['api_key']);
+
+        $this->actingAs($admin, 'web')->get(route('admin.settings.index'))
+            ->assertStatus(200)
+            ->assertSee('WhatsApp Welcome (Interakt API)')
+            ->assertSee('API Key Saved');
+    }
 }

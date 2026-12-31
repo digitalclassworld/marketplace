@@ -56,4 +56,15 @@ return [
         'webhook_token'        => env('SMS_WEBHOOK_TOKEN'),
     ],
 
+    'interakt' => [
+        'enabled'              => env('INTERAKT_ENABLED', true),
+        'api_key'              => env('INTERAKT_API_KEY'),
+        'api_url'              => env('INTERAKT_API_URL', 'https://api.interakt.ai/v1/public/message/'),
+        'track_user_url'       => env('INTERAKT_TRACK_USER_URL', 'https://api.interakt.ai/v1/public/track/users/'),
+        'welcome_template'     => env('INTERAKT_WELCOME_TEMPLATE', 'digital_class_welcome_account'),
+        'seller_template'      => env('INTERAKT_SELLER_WELCOME_TEMPLATE', 'digital_class_welcome_account'),
+        'language_code'        => env('INTERAKT_LANGUAGE_CODE', 'en'),
+        'country_code'         => env('INTERAKT_COUNTRY_CODE', '+91'),
+    ],
+
 ];

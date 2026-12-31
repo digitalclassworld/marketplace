@@ -7,6 +7,7 @@ use App\Http\Requests\SellerRegistrationRequest;
 use App\Models\Seller;
 use App\Models\SellerBusinessDetail;
 use App\Models\User;
+use App\Services\InteraktWhatsAppService;
 use App\Services\SellerIdService;
 use App\Services\SmsOtpService;
 use Exception;
@@ -131,6 +132,12 @@ class SellerRegistrationController extends Controller
             }
             $thankYouSms = $smsOtp->sendThankYouSms($user, $validated['phone'], 'seller', $seller->seller_code);
             $thankYouEmail = $smsOtp->sendThankYouEmail($user, 'seller', $seller->seller_code, $businessName);
+            $welcomeWhatsapp = app(InteraktWhatsAppService::class)->sendAccountWelcome(
+                $user,
+                $validated['phone'],
+                'seller',
+                $seller->seller_code
+            );
 
             // Clear any previous session and log in the newly registered seller
             // Authenticate on dedicated seller guard so Customer web session in other tabs is never overwritten
@@ -138,15 +145,17 @@ class SellerRegistrationController extends Controller
 
             // Store success details in session for the Go-Live / confirmation view
             session()->flash('registered_seller', [
-                'seller_id'            => $seller->seller_code,
-                'name'                 => $user->name,
-                'email'                => $user->email,
-                'phone'                => $validated['phone'],
-                'phone_verified'       => $requireOtp,
-                'thank_you_sms'        => $thankYouSms['message'] ?? null,
-                'thank_you_sms_sent'   => (bool) ($thankYouSms['success'] ?? false),
-                'thank_you_email_sent' => (bool) ($thankYouEmail['success'] ?? false),
-                'thank_you_email_msg'  => $thankYouEmail['message'] ?? null,
+                'seller_id'               => $seller->seller_code,
+                'name'                    => $user->name,
+                'email'                   => $user->email,
+                'phone'                   => $validated['phone'],
+                'phone_verified'          => $requireOtp,
+                'thank_you_sms'           => $thankYouSms['message'] ?? null,
+                'thank_you_sms_sent'      => (bool) ($thankYouSms['success'] ?? false),
+                'thank_you_email_sent'    => (bool) ($thankYouEmail['success'] ?? false),
+                'thank_you_email_msg'     => $thankYouEmail['message'] ?? null,
+                'thank_you_whatsapp_sent' => (bool) ($welcomeWhatsapp['success'] ?? false),
+                'thank_you_whatsapp_msg'  => $welcomeWhatsapp['message'] ?? null,
                 'business_name'       => $businessName,
                 'account_type'        => $seller->account_type,
                 'registration_date'   => $seller->registration_date->format('d M, Y H:i A'),
