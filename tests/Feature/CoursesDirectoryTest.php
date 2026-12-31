@@ -375,5 +375,75 @@ class CoursesDirectoryTest extends TestCase
         $instRes->assertDontSee('contact@savitastore.in');
         $instRes->assertDontSee('501 Business Tower, CG Road, Ahmedabad');
     }
+
+    public function test_elearning_tutor_route_uses_udemy_seller_profile_theme(): void
+    {
+        if (!\Illuminate\Support\Facades\Schema::hasTable('dc_elearn_tutor')) {
+            \Illuminate\Support\Facades\Schema::create('dc_elearn_tutor', function ($table) {
+                $table->id();
+                $table->string('name')->nullable();
+                $table->string('email')->nullable();
+                $table->string('contact')->nullable();
+                $table->string('company_name')->nullable();
+                $table->string('expert_in')->nullable();
+                $table->text('about_self')->nullable();
+                $table->string('profile')->nullable();
+                $table->string('status')->default('active');
+            });
+        }
+        if (!\Illuminate\Support\Facades\Schema::hasTable('dc_elearn_course')) {
+            \Illuminate\Support\Facades\Schema::create('dc_elearn_course', function ($table) {
+                $table->id();
+                $table->unsignedBigInteger('tutor_id')->nullable();
+                $table->string('course_name');
+                $table->text('short_desc')->nullable();
+                $table->text('course_desc')->nullable();
+                $table->string('course_thumbnail')->nullable();
+                $table->string('course_price')->nullable();
+                $table->string('course_final_amount')->nullable();
+                $table->string('course_language')->nullable();
+                $table->string('course_certification')->nullable();
+                $table->integer('category_id')->nullable();
+                $table->string('status')->default('active');
+                $table->timestamp('created_at')->nullable();
+            });
+        }
+
+        \Illuminate\Support\Facades\DB::table('dc_elearn_tutor')->insert([
+            'id'         => 6121,
+            'name'       => 'Baroda Institute Of Technology',
+            'email'      => 'bit.private@example.com',
+            'contact'    => '9900112233',
+            'expert_in'  => 'Full Stack & Cloud Instructor',
+            'about_self' => '<p>Trusted engineering &amp; software training educator.&nbsp;</p>',
+            'status'     => 'active',
+        ]);
+
+        \Illuminate\Support\Facades\DB::table('dc_elearn_course')->insert([
+            'id'                  => 9121,
+            'tutor_id'            => 6121,
+            'course_name'         => 'Cloud & DevOps Career Track',
+            'short_desc'          => 'Hands-on CI/CD and Kubernetes training',
+            'course_price'        => '4999',
+            'course_final_amount' => '1999',
+            'status'              => 'active',
+        ]);
+
+        $res = $this->get('/e-learning/tutor/baroda-institute-of-technology/6121');
+        $res->assertStatus(200)
+            ->assertSee('udemy-purple-banner', false)
+            ->assertSee('Baroda Institute Of Technology')
+            ->assertSee('Full Stack &amp; Cloud Instructor', false)
+            ->assertSee('Learners')
+            ->assertSee('Reviews')
+            ->assertSee('All courses (1)')
+            ->assertSee('Cloud &amp; DevOps Career Track', false)
+            ->assertSee('₹1,999.00')
+            ->assertSee('₹4,999.00')
+            ->assertSee("Hi, I'm Baroda Institute Of Technology", false)
+            ->assertSee('Trusted engineering &amp; software training educator.', false)
+            ->assertDontSee('bit.private@example.com')
+            ->assertDontSee('9900112233');
+    }
 }
 

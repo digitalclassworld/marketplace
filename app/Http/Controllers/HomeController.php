@@ -2857,39 +2857,10 @@ class HomeController extends Controller
             return redirect()->to(url($expectedPath), 301);
         }
 
-        // All active authentic courses published by this tutor
-        $courses = \App\Models\ElearnCourse::where('tutor_id', $tutor->id)
-            ->where(function($q) {
-                $q->where('status', 'active')
-                  ->orWhereNull('status')
-                  ->orWhere('status', '');
-            })
-            ->orderBy('id', 'desc')
-            ->get();
+        // Resolve linked Seller if this legacy tutor was migrated into sellers
+        $linkedSeller = $this->resolveSellerForElearnTutor($tutor);
 
-        $tutorReviewsCount = 0;
-        $tutorRating = 0.0;
-        try {
-            if (Schema::hasTable('reviews')) {
-                $courseIds = $courses->pluck('id')->toArray();
-                $revQ = \App\Models\Review::where(function($q) use ($tutor, $courseIds) {
-                    $q->where('seller_id', $tutor->id);
-                    if (!empty($courseIds)) {
-                        $q->orWhere(function($sub) use ($courseIds) {
-                            $sub->where('review_type', 'course')->whereIn('item_id', $courseIds);
-                        });
-                    }
-                })->where('status', 'approved');
-                $tutorReviewsCount = $revQ->count();
-                if ($tutorReviewsCount > 0) {
-                    $tutorRating = round((float)$revQ->avg('rating'), 1);
-                }
-            }
-        } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('Error computing tutor ratings: ' . $e->getMessage());
-        }
-
-        return view('home.tutor-profile', compact('seller', 'tutor', 'courses', 'tutorRating', 'tutorReviewsCount'));
+        return $this->renderUdemyInstructorView($linkedSeller, $tutor);
     }
 
     /**
@@ -3138,6 +3109,7 @@ class HomeController extends Controller
         }
 
         $targetSeller = null;
+        $linkedTutor = null;
 
         // 1. Match trailing numeric seller ID (e.g. savita-store-pvt-ltd-12)
         if (preg_match('/-(\d+)$/', $slug, $m)) {
@@ -3153,7 +3125,7 @@ class HomeController extends Controller
                 ->first();
         }
 
-        // 3. Match via BusinessListing slug orSeller business name
+        // 3. Match via BusinessListing slug or Seller business name
         if (!$targetSeller && Schema::hasTable('business_listings')) {
             $bizMatch = BusinessListing::where('slug', $slug)
                 ->orWhere('slug', 'like', $slug . '-%')
@@ -3181,18 +3153,93 @@ class HomeController extends Controller
             }
         }
 
-        if (!$targetSeller) {
+        // 4. Fallback to ElearnTutor by ID or name
+        if (!$targetSeller && Schema::hasTable('dc_elearn_tutor')) {
+            if (preg_match('/-(\d+)$/', $slug, $tm)) {
+                $linkedTutor = \App\Models\ElearnTutor::find((int) $tm[1]);
+            }
+            if (!$linkedTutor) {
+                $cleanTerm = str_replace('-', ' ', preg_replace('/-\d+$/', '', $slug));
+                if ($cleanTerm !== '') {
+                    $linkedTutor = \App\Models\ElearnTutor::where('name', 'like', "%{$cleanTerm}%")
+                        ->orWhere('company_name', 'like', "%{$cleanTerm}%")
+                        ->first();
+                }
+            }
+            if ($linkedTutor) {
+                $targetSeller = $this->resolveSellerForElearnTutor($linkedTutor);
+            }
+        }
+
+        if (!$targetSeller && !$linkedTutor) {
             abort(404, 'Instructor profile not found.');
         }
 
-        $biz = $targetSeller->businessDetail;
-        $owner = $targetSeller->user;
-        $sellerListing = Schema::hasTable('business_listings')
+        return $this->renderUdemyInstructorView($targetSeller, $linkedTutor);
+    }
+
+    /**
+     * Resolve Seller record linked to a legacy ElearnTutor (if migrated).
+     */
+    protected function resolveSellerForElearnTutor(\App\Models\ElearnTutor $tutor): ?\App\Models\Seller
+    {
+        if (!Schema::hasTable('sellers')) {
+            return null;
+        }
+
+        $codeByConvention = 'DC-SELL-T' . str_pad((string) $tutor->id, 6, '0', STR_PAD_LEFT);
+        $seller = \App\Models\Seller::with(['user', 'businessDetail'])
+            ->where('seller_code', $codeByConvention)
+            ->first();
+        if ($seller) {
+            return $seller;
+        }
+
+        if (Schema::hasTable('migration_id_mappings')) {
+            try {
+                $mappedId = \Illuminate\Support\Facades\DB::table('migration_id_mappings')
+                    ->where('source_table', 'dc_elearn_tutor')
+                    ->where('source_id', $tutor->id)
+                    ->where('target_table', 'sellers')
+                    ->value('target_id');
+                if ($mappedId) {
+                    $seller = \App\Models\Seller::with(['user', 'businessDetail'])->find((int) $mappedId);
+                    if ($seller) {
+                        return $seller;
+                    }
+                }
+            } catch (\Throwable $e) {
+            }
+        }
+
+        if (!empty($tutor->email)) {
+            $usr = \App\Models\User::where('email', $tutor->email)->first();
+            if ($usr && $usr->seller) {
+                return \App\Models\Seller::with(['user', 'businessDetail'])->find($usr->seller->id);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Shared renderer for Udemy-style Seller / Instructor Public Profile (/instructor/{slug} & /e-learning/tutor/{slug}/{id}).
+     */
+    protected function renderUdemyInstructorView(?\App\Models\Seller $targetSeller, ?\App\Models\ElearnTutor $tutor = null): View
+    {
+        $biz = $targetSeller?->businessDetail;
+        $owner = $targetSeller?->user;
+        $sellerListing = ($targetSeller && Schema::hasTable('business_listings'))
             ? BusinessListing::where('seller_id', $targetSeller->id)->first()
             : null;
-        $name = $biz?->business_name ?: ($sellerListing?->business_name ?: ($owner?->name ?: 'Digital Class Instructor'));
+
+        $name = $biz?->business_name
+            ?: ($sellerListing?->business_name
+            ?: ($owner?->name
+            ?: ($tutor?->name ?: ($tutor?->company_name ?: 'Digital Class Instructor'))));
 
         $headlineParts = array_values(array_filter([
+            $tutor?->expert_in ?: null,
             $owner?->profession ?: null,
             $biz?->business_category ?: ($sellerListing?->category ?: null),
         ]));
@@ -3200,25 +3247,77 @@ class HomeController extends Controller
             ? implode(' · ', array_unique($headlineParts))
             : 'Verified Educator & Course Instructor on Digital Class';
 
-        $rawAvatar = trim((string) ($owner?->avatar ?: ($biz?->logo ?: ($sellerListing?->logo ?? ''))));
+        $rawAvatar = trim((string) ($owner?->avatar ?: ($biz?->logo ?: ($sellerListing?->logo ?: ''))));
         if ($rawAvatar !== '' && !str_contains($rawAvatar, 'camera_placeholder')) {
             $cleanAv = preg_replace('/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//', '/', $rawAvatar);
             $avatarUrl = (str_starts_with($cleanAv, 'http://') || str_starts_with($cleanAv, 'https://') || str_starts_with($cleanAv, 'data:image/'))
                 ? $cleanAv
                 : '/' . ltrim($cleanAv, '/');
+        } elseif ($tutor && !empty($tutor->profile) && !str_contains((string) $tutor->profile, 'ic_profile.PNG')) {
+            $avatarUrl = $tutor->profile_url;
         } else {
             $avatarUrl = 'https://ui-avatars.com/api/?name=' . urlencode($name) . '&background=5624d0&color=fff&size=256&bold=true';
         }
 
-        // Load real published courses owned by this seller
-        $rawCourses = \App\Services\SellerLegacyDataService::getUnifiedCourses($targetSeller)
-            ->filter(fn ($c) => in_array(strtolower((string) ($c->status ?? 'approved')), ['approved', 'active', 'published'], true))
-            ->values();
+        // Gather live courses across modern Seller catalog and/or legacy ElearnCourse
+        $rawCourses = collect();
+        if ($targetSeller) {
+            $rawCourses = \App\Services\SellerLegacyDataService::getUnifiedCourses($targetSeller)
+                ->filter(fn ($c) => in_array(strtolower((string) ($c->status ?? 'approved')), ['approved', 'active', 'published'], true))
+                ->values();
+        }
 
-        // Batch approved course reviews to compute accurate per-course ratings and overall seller ratings
-        $allUnifiedReviews = \App\Services\SellerLegacyDataService::getUnifiedReviews($targetSeller)
-            ->filter(fn ($r) => strtolower((string) ($r->status ?? 'approved')) === 'approved')
-            ->values();
+        if ($tutor && Schema::hasTable('dc_elearn_course')) {
+            $existingTitles = $rawCourses->map(fn ($c) => strtolower(trim((string) ($c->title ?? ''))))->all();
+            $tutorElearn = \App\Models\ElearnCourse::where('tutor_id', $tutor->id)
+                ->where(function ($q) {
+                    $q->where('status', 'active')->orWhereNull('status')->orWhere('status', '');
+                })
+                ->orderByDesc('id')
+                ->get();
+
+            foreach ($tutorElearn as $ec) {
+                $tNorm = strtolower(trim((string) $ec->course_name));
+                if ($tNorm !== '' && in_array($tNorm, $existingTitles, true)) {
+                    continue;
+                }
+                $orig = (float) ($ec->original_price ?: $ec->price);
+                $sale = (float) $ec->price;
+                $rawCourses->push((object) [
+                    'id'                => $ec->id,
+                    'source'            => 'elearn',
+                    'title'             => $ec->course_name,
+                    'public_url'        => $ec->url,
+                    'thumbnail'         => $ec->thumbnail_url,
+                    'cover_image'       => $ec->thumbnail_url,
+                    'category'          => $ec->category ?: 'Course',
+                    'level'             => $ec->level ?: 'All Levels',
+                    'is_free'           => $sale <= 0,
+                    'price'             => $orig > 0 ? $orig : $sale,
+                    'discount_price'    => ($orig > $sale && $sale > 0) ? $sale : null,
+                    'short_description' => $ec->short_desc ?: '',
+                ]);
+            }
+        }
+
+        // Gather approved reviews
+        $allUnifiedReviews = collect();
+        if ($targetSeller) {
+            $allUnifiedReviews = \App\Services\SellerLegacyDataService::getUnifiedReviews($targetSeller)
+                ->filter(fn ($r) => strtolower((string) ($r->status ?? 'approved')) === 'approved')
+                ->values();
+        } elseif ($tutor && Schema::hasTable('reviews')) {
+            try {
+                $eIds = $rawCourses->pluck('id')->all();
+                $allUnifiedReviews = \App\Models\Review::where(function ($q) use ($tutor, $eIds) {
+                    $q->where('seller_id', $tutor->id);
+                    if (!empty($eIds)) {
+                        $q->orWhere(fn ($sub) => $sub->where('review_type', 'course')->whereIn('item_id', $eIds));
+                    }
+                })->where('status', 'approved')->latest('id')->get();
+            } catch (\Throwable $e) {
+            }
+        }
 
         $reviewsByCourseId = $allUnifiedReviews
             ->filter(fn ($r) => strtolower((string) ($r->review_type ?? '')) === 'course' && !empty($r->item_id))
@@ -3233,7 +3332,7 @@ class HomeController extends Controller
 
             $orig = (float) ($c->price ?? 0);
             $disc = (float) ($c->discount_price ?? 0);
-            $isFree = (bool) ($c->is_free ?? false) || $orig <= 0;
+            $isFree = (bool) ($c->is_free ?? false) || ($orig <= 0 && $disc <= 0);
             $salePrice = $isFree ? 0.0 : (($disc > 0 && $disc < $orig) ? $disc : $orig);
 
             $rawThumb = trim((string) ($c->thumbnail ?: ($c->cover_image ?? '')));
@@ -3258,22 +3357,33 @@ class HomeController extends Controller
             ];
         })->values();
 
-        // Real unique learners count across enrollments + course orders
-        $enrollments = \App\Services\SellerLegacyDataService::getSellerEnrollments($targetSeller);
-        $courseOrders = \App\Services\SellerLegacyDataService::getUnifiedOrders($targetSeller)
-            ->filter(fn ($o) => strtolower((string) ($o->order_type ?? '')) === 'course' && strtolower((string) ($o->status ?? '')) !== 'cancelled');
-
+        // Compute real unique learners count
         $learnerKeys = collect();
-        foreach ($enrollments as $enr) {
-            $k = strtolower(trim((string) ($enr->user?->email ?: ($enr->user_id ? 'uid:' . $enr->user_id : ''))));
-            if ($k !== '') {
-                $learnerKeys->push($k);
+        if ($targetSeller) {
+            $enrollments = \App\Services\SellerLegacyDataService::getSellerEnrollments($targetSeller);
+            $courseOrders = \App\Services\SellerLegacyDataService::getUnifiedOrders($targetSeller)
+                ->filter(fn ($o) => strtolower((string) ($o->order_type ?? '')) === 'course' && strtolower((string) ($o->status ?? '')) !== 'cancelled');
+
+            foreach ($enrollments as $enr) {
+                $k = strtolower(trim((string) ($enr->user?->email ?: ($enr->user_id ? 'uid:' . $enr->user_id : ''))));
+                if ($k !== '') {
+                    $learnerKeys->push($k);
+                }
             }
-        }
-        foreach ($courseOrders as $ord) {
-            $k = strtolower(trim((string) ($ord->customer_email ?: ($ord->customer_name ?? ''))));
-            if ($k !== '') {
-                $learnerKeys->push($k);
+            foreach ($courseOrders as $ord) {
+                $k = strtolower(trim((string) ($ord->customer_email ?: ($ord->customer_name ?? ''))));
+                if ($k !== '') {
+                    $learnerKeys->push($k);
+                }
+            }
+        } elseif ($tutor && $courses->isNotEmpty() && Schema::hasTable('course_enrollments')) {
+            try {
+                $eCourseIds = $courses->pluck('id')->all();
+                $enrUserIds = \App\Models\CourseEnrollment::whereIn('course_id', $eCourseIds)->pluck('user_id')->filter()->unique();
+                foreach ($enrUserIds as $uid) {
+                    $learnerKeys->push('uid:' . $uid);
+                }
+            } catch (\Throwable $e) {
             }
         }
         $learnersCount = $learnerKeys->unique()->count();
@@ -3281,11 +3391,13 @@ class HomeController extends Controller
         $totalReviewsCount = $allUnifiedReviews->count();
         $overallRating = $totalReviewsCount > 0 ? round((float) $allUnifiedReviews->avg('rating'), 1) : 0.0;
 
-        $bioText = trim((string) ($biz?->business_description ?? ($sellerListing?->description ?? '')));
-        if ($bioText === '') {
-            $firstSummary = trim((string) ($rawCourses->first()?->short_description ?? ''));
-            $bioText = $name . ' is an educational creator and instructor on Digital Class'
-                . (($biz?->business_category ?: $sellerListing?->category) ? ' specializing in ' . ($biz?->business_category ?: $sellerListing?->category) : '') . '.'
+        $rawBio = trim((string) ($biz?->business_description ?? ($sellerListing?->description ?? ($tutor?->about_self ?: ($tutor?->profile_desc ?? '')))));
+        $bioClean = trim(preg_replace("/\n{3,}/", "\n\n", html_entity_decode(strip_tags(str_ireplace(['<br>', '<br/>', '<br />', '</p>'], ["\n", "\n", "\n", "\n\n"], $rawBio)), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+        if ($bioClean === '') {
+            $firstSummary = trim(html_entity_decode(strip_tags((string) ($rawCourses->first()?->short_description ?? '')), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+            $catLabel = $biz?->business_category ?: ($sellerListing?->category ?: ($tutor?->expert_in ?? ''));
+            $bioClean = $name . ' is an educational creator and instructor on Digital Class'
+                . ($catLabel !== '' ? ' specializing in ' . $catLabel : '') . '.'
                 . ($firstSummary !== '' ? "\n\n" . $firstSummary : '');
         }
 
@@ -3296,9 +3408,9 @@ class HomeController extends Controller
             'learners'      => $learnersCount,
             'rating'        => $overallRating,
             'reviews_count' => $totalReviewsCount,
-            'bio'           => $bioText,
-            'category'      => $biz?->business_category ?: ($sellerListing?->category ?: 'Educator'),
-            'account_type'  => $targetSeller->account_type ?: 'Instructor',
+            'bio'           => $bioClean,
+            'category'      => $biz?->business_category ?: ($sellerListing?->category ?: ($tutor?->expert_in ?? 'Educator')),
+            'account_type'  => $targetSeller?->account_type ?: 'Instructor',
         ];
 
         $seller = Auth::check() && Auth::user()->isSeller() ? Auth::user()->seller : null;
