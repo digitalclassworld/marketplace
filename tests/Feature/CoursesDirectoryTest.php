@@ -355,7 +355,8 @@ class CoursesDirectoryTest extends TestCase
         $sellerProfileRes = $this->get($expectedInstructorUrl);
         $sellerProfileRes->assertStatus(200)
             ->assertSee('udemy-hero-banner', false)
-            ->assertSee('#0f294a', false)
+            ->assertSee('#008080', false)
+            ->assertSee('#F5F5DC', false)
             ->assertSee('330px', false)
             ->assertSee('184px', false)
             ->assertSee('Savita Store pvt ltd')
@@ -435,7 +436,8 @@ class CoursesDirectoryTest extends TestCase
         $res = $this->get('/e-learning/tutor/baroda-institute-of-technology/6121');
         $res->assertStatus(200)
             ->assertSee('udemy-hero-banner', false)
-            ->assertSee('#0f294a', false)
+            ->assertSee('#008080', false)
+            ->assertSee('#F5F5DC', false)
             ->assertSee('Baroda Institute Of Technology')
             ->assertSee('Full Stack &amp; Cloud Instructor', false)
             ->assertSee('Learners')

@@ -3256,7 +3256,7 @@ class HomeController extends Controller
         } elseif ($tutor && !empty($tutor->profile) && !str_contains((string) $tutor->profile, 'ic_profile.PNG')) {
             $avatarUrl = $tutor->profile_url;
         } else {
-            $avatarUrl = 'https://ui-avatars.com/api/?name=' . urlencode($name) . '&background=1d4ed8&color=fff&size=256&bold=true';
+            $avatarUrl = 'https://ui-avatars.com/api/?name=' . urlencode($name) . '&background=008080&color=F5F5DC&size=256&bold=true';
         }
 
         // Gather live courses across modern Seller catalog and/or legacy ElearnCourse
