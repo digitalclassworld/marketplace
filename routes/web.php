@@ -130,7 +130,8 @@ Route::post('/business/login', [SellerAuthController::class, 'login'])->name('bu
 // Legacy 301 redirects from /business/{slug} and /sellers/{slug} to /business-listing/{category}/{slug}
 Route::get('/business/{slug?}', [HomeController::class, 'businessProfileLegacyRedirect']);
 Route::get('/sellers/{slug?}', [HomeController::class, 'businessProfileLegacyRedirect'])->name('sellers.show');
-Route::get('/instructor/{slug?}', [HomeController::class, 'businessProfileLegacyRedirect'])->name('instructor.profile');
+Route::get('/instructor/{slug?}', [HomeController::class, 'instructorProfile'])->name('instructor.profile');
+Route::get('/seller-profile/{slug}', [HomeController::class, 'instructorProfile'])->name('seller.public.profile');
 
 Route::post('/business-listing/{category}/{slug}/enquiry', [HomeController::class, 'submitEnquiry']);
 Route::post('/business-listing/{slug}/enquiry', [HomeController::class, 'submitEnquiry']);

@@ -138,8 +138,13 @@ class Course extends Model
 
     public function getInstructorNameAttribute(): string
     {
-        return $this->seller?->businessDetail?->business_name 
-            ?? $this->seller?->store_name 
+        if (!empty($this->attributes['instructor_name'])) {
+            return (string) $this->attributes['instructor_name'];
+        }
+
+        return $this->seller?->businessDetail?->business_name
+            ?? $this->seller?->businessListings()->value('business_name')
+            ?? $this->seller?->store_name
             ?? 'Digital Class Academy';
     }
 
@@ -169,6 +174,10 @@ class Course extends Model
 
     public function getInstructorAvatarAttribute(): string
     {
+        if (!empty($this->attributes['instructor_avatar'])) {
+            return (string) $this->attributes['instructor_avatar'];
+        }
+
         $avatar = $this->seller?->user?->avatar ?: ($this->seller?->businessDetail?->logo ?? null);
         if (!empty($avatar)) {
             $avatar = preg_replace('/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//', '/', $avatar);

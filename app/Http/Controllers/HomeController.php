@@ -2175,25 +2175,25 @@ class HomeController extends Controller
                     if (!in_array(strtolower((string) $course->status), ['approved', 'active'], true) && !$isAdminViewer) {
                         abort(404);
                     }
-                    $bListing = null;
-                    if ($course->seller_id) {
-                        $bListing = \App\Models\BusinessListing::where('seller_id', $course->seller_id)->first();
-                    }
-                    $rawInstUrl = $bListing ? $bListing->url : ($course->seller?->slug ? route('sellers.show', $course->seller->slug) : '#');
-                    $course->instructor_url = ($rawInstUrl && $rawInstUrl !== '#')
-                        ? ($rawInstUrl . (str_contains($rawInstUrl, '?') ? '&' : '?') . 'view=instructor')
-                        : '#';
-                    $course->instructor_name = $course->seller?->businessDetail?->business_name ?? ($course->seller?->user?->name ?? 'Digital Class Instructor');
-                    $sellerAvatar = $course->seller?->user?->avatar ?: ($course->seller?->businessDetail?->logo ?? null);
+                    $bListing = $course->seller_id
+                        ? \App\Models\BusinessListing::where('seller_id', $course->seller_id)->first()
+                        : null;
+                    $course->instructor_name = $course->seller?->businessDetail?->business_name
+                        ?: ($bListing?->business_name
+                        ?: ($course->seller?->user?->name ?? 'Digital Class Instructor'));
+                    $sellerAvatar = $course->seller?->user?->avatar ?: ($course->seller?->businessDetail?->logo ?: ($bListing?->logo ?? null));
                     if (!empty($sellerAvatar)) {
                         $sellerAvatar = preg_replace('/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//', '/', $sellerAvatar);
                         $course->instructor_avatar = (str_starts_with($sellerAvatar, 'http://') || str_starts_with($sellerAvatar, 'https://')) ? $sellerAvatar : '/' . ltrim($sellerAvatar, '/');
                     } else {
                         $course->instructor_avatar = 'https://ui-avatars.com/api/?name=' . urlencode($course->instructor_name) . '&background=0066ff&color=fff&size=160&bold=true';
                     }
+                    $course->instructor_url = $course->seller_id
+                        ? route('instructor.profile', ['slug' => \Illuminate\Support\Str::slug($course->instructor_name) . '-' . $course->seller_id])
+                        : '#';
                     $course->instructor_category = $course->category ?? 'Instructor';
-                    $course->instructor_bio = $course->seller?->businessDetail?->description ?: ($course->short_description ?: ($course->instructor_name . ' is an authorized educational seller on Digital Class.'));
-                    $course->instructor_subtitle = 'Verified Educator';
+                    $course->instructor_bio = $course->seller?->businessDetail?->business_description ?: ($bListing?->description ?: ($course->short_description ?: ($course->instructor_name . ' is an authorized educational seller on Digital Class.')));
+                    $course->instructor_subtitle = $course->seller?->businessDetail?->business_category ?: ($bListing?->category ?: ($course->seller?->user?->profession ?: 'Verified Educator'));
                 }
             }
         } catch (\Throwable $e) {
@@ -3065,7 +3065,9 @@ class HomeController extends Controller
             'is_elearn_course' => false,
             'institute_name' => $bName,
             'institute_url' => $instUrl,
-            'instructor_url' => $instUrl ? ($instUrl . (str_contains($instUrl, '?') ? '&' : '?') . 'view=instructor') : null,
+            'instructor_url' => !empty($business?->seller_id)
+                ? route('instructor.profile', ['slug' => \Illuminate\Support\Str::slug($bName) . '-' . $business->seller_id])
+                : ($instUrl ? ($instUrl . (str_contains($instUrl, '?') ? '&' : '?') . 'view=instructor') : null),
 
             'institute_address' => $bAddress,
             'institute_phone' => $bPhone,
@@ -3121,6 +3123,191 @@ class HomeController extends Controller
             'requirements'          => $requirements,
             'faqs'                  => $faqs,
             'reviews'               => [],
+        ]);
+    }
+
+    /**
+     * Public Udemy-style Seller / Instructor Profile page (/instructor/{slug}).
+     * Distinct from Business Directory Profiles — displays instructor bio, learner stats,
+     * ratings & reviews, and live courses without exposing personal phone/email/address.
+     */
+    public function instructorProfile(Request $request, ?string $slug = null): View|\Illuminate\Http\RedirectResponse
+    {
+        if (!$slug) {
+            return redirect()->route('courses');
+        }
+
+        $targetSeller = null;
+
+        // 1. Match trailing numeric seller ID (e.g. savita-store-pvt-ltd-12)
+        if (preg_match('/-(\d+)$/', $slug, $m)) {
+            $targetSeller = \App\Models\Seller::with(['user', 'businessDetail'])->find((int) $m[1]);
+        } elseif (is_numeric($slug)) {
+            $targetSeller = \App\Models\Seller::with(['user', 'businessDetail'])->find((int) $slug);
+        }
+
+        // 2. Match seller_code (e.g. DC-SELL-023114)
+        if (!$targetSeller && stripos($slug, 'DC-SELL-') === 0) {
+            $targetSeller = \App\Models\Seller::with(['user', 'businessDetail'])
+                ->where('seller_code', $slug)
+                ->first();
+        }
+
+        // 3. Match via BusinessListing slug orSeller business name
+        if (!$targetSeller && Schema::hasTable('business_listings')) {
+            $bizMatch = BusinessListing::where('slug', $slug)
+                ->orWhere('slug', 'like', $slug . '-%')
+                ->first();
+            if ($bizMatch && $bizMatch->seller_id) {
+                $targetSeller = \App\Models\Seller::with(['user', 'businessDetail'])->find($bizMatch->seller_id);
+            }
+        }
+
+        if (!$targetSeller) {
+            $cleanTerm = str_replace('-', ' ', preg_replace('/-\d+$/', '', $slug));
+            if ($cleanTerm !== '') {
+                $detail = \App\Models\SellerBusinessDetail::where('business_name', 'like', $cleanTerm)
+                    ->orWhere('business_name', 'like', "%{$cleanTerm}%")
+                    ->first();
+                if ($detail) {
+                    $targetSeller = \App\Models\Seller::with(['user', 'businessDetail'])->find($detail->seller_id);
+                }
+                if (!$targetSeller) {
+                    $usr = \App\Models\User::where('name', 'like', $cleanTerm)->first();
+                    if ($usr && $usr->seller) {
+                        $targetSeller = \App\Models\Seller::with(['user', 'businessDetail'])->find($usr->seller->id);
+                    }
+                }
+            }
+        }
+
+        if (!$targetSeller) {
+            abort(404, 'Instructor profile not found.');
+        }
+
+        $biz = $targetSeller->businessDetail;
+        $owner = $targetSeller->user;
+        $sellerListing = Schema::hasTable('business_listings')
+            ? BusinessListing::where('seller_id', $targetSeller->id)->first()
+            : null;
+        $name = $biz?->business_name ?: ($sellerListing?->business_name ?: ($owner?->name ?: 'Digital Class Instructor'));
+
+        $headlineParts = array_values(array_filter([
+            $owner?->profession ?: null,
+            $biz?->business_category ?: ($sellerListing?->category ?: null),
+        ]));
+        $headline = !empty($headlineParts)
+            ? implode(' · ', array_unique($headlineParts))
+            : 'Verified Educator & Course Instructor on Digital Class';
+
+        $rawAvatar = trim((string) ($owner?->avatar ?: ($biz?->logo ?: ($sellerListing?->logo ?? ''))));
+        if ($rawAvatar !== '' && !str_contains($rawAvatar, 'camera_placeholder')) {
+            $cleanAv = preg_replace('/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//', '/', $rawAvatar);
+            $avatarUrl = (str_starts_with($cleanAv, 'http://') || str_starts_with($cleanAv, 'https://') || str_starts_with($cleanAv, 'data:image/'))
+                ? $cleanAv
+                : '/' . ltrim($cleanAv, '/');
+        } else {
+            $avatarUrl = 'https://ui-avatars.com/api/?name=' . urlencode($name) . '&background=5624d0&color=fff&size=256&bold=true';
+        }
+
+        // Load real published courses owned by this seller
+        $rawCourses = \App\Services\SellerLegacyDataService::getUnifiedCourses($targetSeller)
+            ->filter(fn ($c) => in_array(strtolower((string) ($c->status ?? 'approved')), ['approved', 'active', 'published'], true))
+            ->values();
+
+        // Batch approved course reviews to compute accurate per-course ratings and overall seller ratings
+        $allUnifiedReviews = \App\Services\SellerLegacyDataService::getUnifiedReviews($targetSeller)
+            ->filter(fn ($r) => strtolower((string) ($r->status ?? 'approved')) === 'approved')
+            ->values();
+
+        $reviewsByCourseId = $allUnifiedReviews
+            ->filter(fn ($r) => strtolower((string) ($r->review_type ?? '')) === 'course' && !empty($r->item_id))
+            ->groupBy(fn ($r) => (int) $r->item_id);
+
+        $defaultThumb = 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=600&auto=format&fit=crop&q=80';
+
+        $courses = $rawCourses->map(function ($c) use ($name, $reviewsByCourseId, $defaultThumb) {
+            $cRevs = $reviewsByCourseId->get((int) $c->id, collect());
+            $revCount = $cRevs->count();
+            $revAvg = $revCount > 0 ? round((float) $cRevs->avg('rating'), 1) : 0.0;
+
+            $orig = (float) ($c->price ?? 0);
+            $disc = (float) ($c->discount_price ?? 0);
+            $isFree = (bool) ($c->is_free ?? false) || $orig <= 0;
+            $salePrice = $isFree ? 0.0 : (($disc > 0 && $disc < $orig) ? $disc : $orig);
+
+            $rawThumb = trim((string) ($c->thumbnail ?: ($c->cover_image ?? '')));
+            $thumbUrl = ($rawThumb !== '' && !str_contains($rawThumb, 'camera_placeholder'))
+                ? ((str_starts_with($rawThumb, 'http://') || str_starts_with($rawThumb, 'https://')) ? $rawThumb : '/' . ltrim($rawThumb, '/'))
+                : $defaultThumb;
+
+            return (object) [
+                'id'              => $c->id,
+                'title'           => $c->title,
+                'url'             => $c->public_url ?: route('courses'),
+                'thumbnail'       => $thumbUrl,
+                'instructor_name' => $name,
+                'category'        => $c->category ?: 'Course',
+                'level'           => $c->level ?: 'All Levels',
+                'is_free'         => $isFree,
+                'sale_price'      => $salePrice,
+                'original_price'  => ($orig > $salePrice && $orig > 0) ? $orig : 0.0,
+                'rating'          => $revAvg,
+                'reviews_count'   => $revCount,
+                'badge'           => $revCount > 0 ? 'Bestseller' : 'Verified',
+            ];
+        })->values();
+
+        // Real unique learners count across enrollments + course orders
+        $enrollments = \App\Services\SellerLegacyDataService::getSellerEnrollments($targetSeller);
+        $courseOrders = \App\Services\SellerLegacyDataService::getUnifiedOrders($targetSeller)
+            ->filter(fn ($o) => strtolower((string) ($o->order_type ?? '')) === 'course' && strtolower((string) ($o->status ?? '')) !== 'cancelled');
+
+        $learnerKeys = collect();
+        foreach ($enrollments as $enr) {
+            $k = strtolower(trim((string) ($enr->user?->email ?: ($enr->user_id ? 'uid:' . $enr->user_id : ''))));
+            if ($k !== '') {
+                $learnerKeys->push($k);
+            }
+        }
+        foreach ($courseOrders as $ord) {
+            $k = strtolower(trim((string) ($ord->customer_email ?: ($ord->customer_name ?? ''))));
+            if ($k !== '') {
+                $learnerKeys->push($k);
+            }
+        }
+        $learnersCount = $learnerKeys->unique()->count();
+
+        $totalReviewsCount = $allUnifiedReviews->count();
+        $overallRating = $totalReviewsCount > 0 ? round((float) $allUnifiedReviews->avg('rating'), 1) : 0.0;
+
+        $bioText = trim((string) ($biz?->business_description ?? ($sellerListing?->description ?? '')));
+        if ($bioText === '') {
+            $firstSummary = trim((string) ($rawCourses->first()?->short_description ?? ''));
+            $bioText = $name . ' is an educational creator and instructor on Digital Class'
+                . (($biz?->business_category ?: $sellerListing?->category) ? ' specializing in ' . ($biz?->business_category ?: $sellerListing?->category) : '') . '.'
+                . ($firstSummary !== '' ? "\n\n" . $firstSummary : '');
+        }
+
+        $instructor = [
+            'name'          => $name,
+            'headline'      => $headline,
+            'avatar'        => $avatarUrl,
+            'learners'      => $learnersCount,
+            'rating'        => $overallRating,
+            'reviews_count' => $totalReviewsCount,
+            'bio'           => $bioText,
+            'category'      => $biz?->business_category ?: ($sellerListing?->category ?: 'Educator'),
+            'account_type'  => $targetSeller->account_type ?: 'Instructor',
+        ];
+
+        $seller = Auth::check() && Auth::user()->isSeller() ? Auth::user()->seller : null;
+
+        return view('home.seller-profile', [
+            'seller'     => $seller,
+            'instructor' => $instructor,
+            'courses'    => $courses,
+            'reviews'    => $allUnifiedReviews->take(8)->values(),
         ]);
     }
 }

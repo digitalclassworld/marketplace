@@ -345,12 +345,29 @@ class CoursesDirectoryTest extends TestCase
         $bizRes->assertSee('contact@savitastore.in');
         $bizRes->assertSee('501 Business Tower, CG Road, Ahmedabad');
 
-        // 2. Course page links View Instructor with ?view=instructor
+        // 2. Course page links View Instructor Profile to dedicated Udemy-style /instructor/{slug} route
+        $expectedInstructorUrl = route('instructor.profile', ['slug' => \Illuminate\Support\Str::slug('Savita Store pvt ltd') . '-' . $seller->id]);
         $courseRes = $this->get('/course/' . $course->slug);
         $courseRes->assertStatus(200);
-        $courseRes->assertSee('view=instructor', false);
+        $courseRes->assertSee($expectedInstructorUrl, false);
 
-        // 3. View Instructor (?view=instructor) hides phone, email, and address
+        // 3. Dedicated Seller Public Profile page matches Udemy instructor profile and hides business phone/email/address
+        $sellerProfileRes = $this->get($expectedInstructorUrl);
+        $sellerProfileRes->assertStatus(200)
+            ->assertSee('udemy-purple-banner', false)
+            ->assertSee('Savita Store pvt ltd')
+            ->assertSee('Learners')
+            ->assertSee('Reviews')
+            ->assertSee('All courses (1)')
+            ->assertSee("Hi, I'm Savita Store pvt ltd", false)
+            ->assertSee('Savita Pro Coaching Batch')
+            ->assertSee('₹2,499.00')
+            ->assertSee('₹4,999.00')
+            ->assertDontSee('+91 99887 76655')
+            ->assertDontSee('contact@savitastore.in')
+            ->assertDontSee('501 Business Tower, CG Road, Ahmedabad');
+
+        // 4. Legacy ?view=instructor business route also still hides phone, email, and address
         $instRes = $this->get('/business-listing/coaching/' . $listing->slug . '?view=instructor');
         $instRes->assertStatus(200);
         $instRes->assertSee('Savita Store pvt ltd');

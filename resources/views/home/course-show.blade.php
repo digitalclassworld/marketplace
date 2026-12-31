@@ -895,7 +895,7 @@
 
                         <div class="mt-2">
                             <a href="{{ $course->instructor_url ?: '#' }}" class="btn btn-sm btn-outline-primary fw-bold" style="font-size: 0.75rem;">
-                                <i class="fa-solid fa-store me-1"></i> View Instructor / Institute Profile &rarr;
+                                <i class="fa-solid fa-chalkboard-user me-1"></i> View Instructor Profile &rarr;
                             </a>
                         </div>
                     </div>

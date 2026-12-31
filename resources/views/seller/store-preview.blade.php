@@ -33,6 +33,11 @@
             </div>
 
             <div class="d-flex align-items-center gap-2 flex-wrap">
+                @if($seller)
+                    <a href="{{ route('instructor.profile', ['slug' => \Illuminate\Support\Str::slug($storeName) . '-' . $seller->id]) }}" target="_blank" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold">
+                        <i class="fa-solid fa-chalkboard-user me-1"></i> Public Instructor Profile
+                    </a>
+                @endif
                 @if(!empty($storePublicUrl))
                     <a href="{{ $storePublicUrl }}" target="_blank" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold">
                         <i class="fa-solid fa-globe me-1"></i> Public Business Page
