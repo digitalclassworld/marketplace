@@ -35,8 +35,10 @@ class SellerBulkCatalogController extends Controller
     {
         $seller = $this->getSeller();
         $activeType = $this->normalizeType((string) $request->query('type', 'courses'));
+        $previewData = session("bulk_import_preview_{$activeType}");
+        $uploadedItems = session("bulk_import_uploaded_{$activeType}");
 
-        return view('seller.bulk-import', compact('seller', 'activeType'));
+        return view('seller.bulk-import', compact('seller', 'activeType', 'previewData', 'uploadedItems'));
     }
 
     public function downloadTemplate(string $type): StreamedResponse
@@ -101,65 +103,114 @@ class SellerBulkCatalogController extends Controller
         }
 
         $type = $this->normalizeType($type);
+        $action = (string) $request->input('action', 'preview');
 
-        $request->validate([
-            'csv_file' => ['required', 'file', 'max:5120'],
-        ], [
-            'csv_file.required' => 'Please upload a .csv file. Only CSV files are accepted.',
-        ]);
-
-        $file = $request->file('csv_file');
-        $extension = strtolower((string) $file->getClientOriginalExtension());
-        if ($extension !== 'csv') {
-            return back()
-                ->withErrors(['csv_file' => 'Only .csv files are accepted. Uploaded .' . ($extension ?: 'unknown') . ' file is not allowed.'])
-                ->with('error', 'Only .csv files are accepted. Please upload a valid .csv file.');
+        if ($action === 'discard') {
+            session()->forget("bulk_import_preview_{$type}");
+            return redirect()
+                ->route('seller.bulk-import.index', ['type' => $type])
+                ->with('info', 'CSV preview discarded. You can upload a new file.');
         }
 
-        $csvRaw = (string) file_get_contents($file->getRealPath());
-        $csvRaw = (string) preg_replace('/^\xEF\xBB\xBF/', '', $csvRaw);
-        $rows = $this->parseCsvRows($csvRaw);
+        if ($action !== 'confirm') {
+            $request->validate([
+                'csv_file' => ['required', 'file', 'max:5120'],
+            ], [
+                'csv_file.required' => 'Please upload a .csv file. Only CSV files are accepted.',
+            ]);
 
-        if (count($rows) < 2) {
-            return back()
-                ->withErrors(['csv_file' => 'Your CSV file must contain a header row and at least one data row.'])
-                ->with('error', 'Your CSV file must contain column headers and at least one data row. Download the sample CSV to check the format.');
-        }
+            $file = $request->file('csv_file');
+            $extension = strtolower((string) $file->getClientOriginalExtension());
+            if ($extension !== 'csv') {
+                return back()
+                    ->withErrors(['csv_file' => 'Only .csv files are accepted. Uploaded .' . ($extension ?: 'unknown') . ' file is not allowed.'])
+                    ->with('error', 'Only .csv files are accepted. Please upload a valid .csv file.');
+            }
 
-        $headers = array_map(
-            fn ($h) => strtolower(trim((string) preg_replace('/[^a-zA-Z0-9_]+/', '_', trim((string) $h)), '_')),
-            $rows[0]
-        );
+            $csvRaw = (string) file_get_contents($file->getRealPath());
+            $csvRaw = (string) preg_replace('/^\xEF\xBB\xBF/', '', $csvRaw);
+            $rows = $this->parseCsvRows($csvRaw);
 
-        $hasTitleHeader = count(array_intersect($headers, ['title', 'course_title', 'course_name', 'name'])) > 0;
-        if (!$hasTitleHeader) {
-            return back()
-                ->withErrors(['csv_file' => 'CSV header must include a "title" column.'])
-                ->with('error', 'Invalid CSV columns: header row must include a "title" column.');
-        }
+            if (count($rows) < 2) {
+                return back()
+                    ->withErrors(['csv_file' => 'Your CSV file must contain a header row and at least one data row.'])
+                    ->with('error', 'Your CSV file must contain column headers and at least one data row. Download the sample CSV to check the format.');
+            }
 
-        $records = [];
-        foreach (array_slice($rows, 1) as $row) {
-            $assoc = [];
-            foreach ($headers as $idx => $key) {
-                if ($key !== '') {
-                    $assoc[$key] = isset($row[$idx]) ? trim((string) $row[$idx]) : '';
+            $headers = array_map(
+                fn ($h) => strtolower(trim((string) preg_replace('/[^a-zA-Z0-9_]+/', '_', trim((string) $h)), '_')),
+                $rows[0]
+            );
+
+            $hasTitleHeader = count(array_intersect($headers, ['title', 'course_title', 'course_name', 'name'])) > 0;
+            if (!$hasTitleHeader) {
+                return back()
+                    ->withErrors(['csv_file' => 'CSV header must include a "title" column.'])
+                    ->with('error', 'Invalid CSV columns: header row must include a "title" column.');
+            }
+
+            $records = [];
+            foreach (array_slice($rows, 1) as $row) {
+                $assoc = [];
+                foreach ($headers as $idx => $key) {
+                    if ($key !== '') {
+                        $assoc[$key] = isset($row[$idx]) ? trim((string) $row[$idx]) : '';
+                    }
+                }
+                $rowTitle = trim((string) ($assoc['title'] ?? ($assoc['course_title'] ?? ($assoc['course_name'] ?? ($assoc['name'] ?? '')))));
+                if ($rowTitle !== '') {
+                    $assoc['title'] = $rowTitle;
+                    $records[] = $assoc;
                 }
             }
-            $rowTitle = trim((string) ($assoc['title'] ?? ($assoc['course_title'] ?? ($assoc['course_name'] ?? ($assoc['name'] ?? '')))));
-            if ($rowTitle !== '') {
-                $assoc['title'] = $rowTitle;
-                $records[] = $assoc;
+
+            if (empty($records)) {
+                return back()
+                    ->withErrors(['csv_file' => 'No valid data rows found with a non-empty title in the uploaded CSV file.'])
+                    ->with('error', 'No valid rows with a title were found in the uploaded CSV file.');
             }
+
+            session()->put("bulk_import_preview_{$type}", [
+                'file_name' => $file->getClientOriginalName(),
+                'records'   => $records,
+            ]);
+            session()->forget("bulk_import_uploaded_{$type}");
+
+            return redirect()
+                ->route('seller.bulk-import.index', ['type' => $type])
+                ->with('success', 'CSV parsed (' . count($records) . ' items). Please review them below and click Confirm & Submit.');
+        }
+
+        // Confirm & import from session preview
+        $preview = session("bulk_import_preview_{$type}");
+        $allRecords = $preview['records'] ?? [];
+        if (empty($allRecords)) {
+            return redirect()
+                ->route('seller.bulk-import.index', ['type' => $type])
+                ->with('error', 'Preview session expired or empty. Please upload your CSV file again.');
+        }
+
+        $selectedIndices = $request->input('selected_indices');
+        if (is_array($selectedIndices)) {
+            $selectedMap = array_flip(array_map('intval', $selectedIndices));
+            $records = [];
+            foreach ($allRecords as $idx => $rec) {
+                if (isset($selectedMap[$idx])) {
+                    $records[] = $rec;
+                }
+            }
+        } else {
+            $records = $allRecords;
         }
 
         if (empty($records)) {
-            return back()
-                ->withErrors(['csv_file' => 'No valid data rows found with a non-empty title in the uploaded CSV file.'])
-                ->with('error', 'No valid rows with a title were found in the uploaded CSV file.');
+            return redirect()
+                ->route('seller.bulk-import.index', ['type' => $type])
+                ->with('error', 'Please select at least one row to submit.');
         }
 
         $createdCount = 0;
+        $uploadedSummary = [];
 
         DB::beginTransaction();
         try {
@@ -192,7 +243,7 @@ class SellerBulkCatalogController extends Controller
                         $slug = $baseSlug . '-' . $suffix++;
                     }
 
-                    Course::create([
+                    $created = Course::create([
                         'seller_id'            => $seller->id,
                         'title'                => $title,
                         'slug'                 => $slug,
@@ -212,6 +263,16 @@ class SellerBulkCatalogController extends Controller
                         'qa_enabled'           => true,
                         'status'               => 'pending',
                     ]);
+                    $uploadedSummary[] = [
+                        'id'         => $created->id,
+                        'title'      => $created->title,
+                        'category'   => $created->category,
+                        'meta'       => $created->level,
+                        'price'      => $created->is_free ? 'Free' : '₹' . number_format((float) ($created->discount_price ?? $created->price), 2),
+                        'thumbnail'  => $created->thumbnail,
+                        'status'     => 'Pending Approval',
+                        'created_at' => now()->format('d M Y, h:i A'),
+                    ];
                     $createdCount++;
                 } elseif ($type === 'services') {
                     $priceRaw = preg_replace('/[^0-9.]/', '', (string) ($row['price'] ?? '0'));
@@ -224,7 +285,7 @@ class SellerBulkCatalogController extends Controller
                     $shortDesc = trim((string) ($row['short_description'] ?? ''));
                     $fullDesc = trim((string) ($row['description'] ?? ''));
 
-                    Service::create([
+                    $created = Service::create([
                         'seller_id'          => $seller->id,
                         'title'              => $title,
                         'slug'               => Service::generateUniqueSlug($title),
@@ -240,6 +301,16 @@ class SellerBulkCatalogController extends Controller
                         'cover_image'        => $imgUrl,
                         'status'             => 'pending',
                     ]);
+                    $uploadedSummary[] = [
+                        'id'         => $created->id,
+                        'title'      => $created->title,
+                        'category'   => $created->category,
+                        'meta'       => $created->package_name,
+                        'price'      => '₹' . number_format((float) $created->price, 2),
+                        'thumbnail'  => $created->thumbnail,
+                        'status'     => 'Pending Approval',
+                        'created_at' => now()->format('d M Y, h:i A'),
+                    ];
                     $createdCount++;
                 } else {
                     $priceRaw = preg_replace('/[^0-9.]/', '', (string) ($row['price'] ?? '0'));
@@ -258,7 +329,7 @@ class SellerBulkCatalogController extends Controller
                         $sku = 'SKU-' . strtoupper(Str::random(6));
                     }
 
-                    Product::create([
+                    $created = Product::create([
                         'seller_id'        => $seller->id,
                         'title'            => $title,
                         'slug'             => Product::generateUniqueSlug($title),
@@ -275,6 +346,16 @@ class SellerBulkCatalogController extends Controller
                         'cover_image'      => $imgUrl,
                         'status'           => 'pending',
                     ]);
+                    $uploadedSummary[] = [
+                        'id'         => $created->id,
+                        'title'      => $created->title,
+                        'category'   => $created->category,
+                        'meta'       => $created->product_type,
+                        'price'      => '₹' . number_format((float) $created->price, 2),
+                        'thumbnail'  => $created->thumbnail,
+                        'status'     => 'Pending Approval',
+                        'created_at' => now()->format('d M Y, h:i A'),
+                    ];
                     $createdCount++;
                 }
             }
@@ -293,14 +374,11 @@ class SellerBulkCatalogController extends Controller
             default    => $createdCount === 1 ? 'course' : 'courses',
         };
 
-        $redirectRoute = match ($type) {
-            'services' => 'seller.services.index',
-            'products' => 'seller.products.index',
-            default    => 'seller.courses.index',
-        };
+        session()->forget("bulk_import_preview_{$type}");
+        session()->put("bulk_import_uploaded_{$type}", $uploadedSummary);
 
         return redirect()
-            ->route($redirectRoute)
+            ->route('seller.bulk-import.index', ['type' => $type])
             ->with('success', "Bulk uploaded {$createdCount} {$label} successfully! Submitted for Super Admin approval.");
     }
 
