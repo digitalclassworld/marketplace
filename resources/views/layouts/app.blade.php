@@ -776,6 +776,7 @@
 </head>
 <body>
 
+    @if(!View::hasSection('hide_header'))
     <!-- Top Announcement Bar -->
     <div class="dc-top-alert">
         <div class="container-fluid px-lg-4 d-flex justify-content-between align-items-center">
@@ -1058,6 +1059,7 @@
             </div>
         </div>
     </nav>
+    @endif
 
     <!-- Global Floating Toast Notifications -->
     @include('partials.toast-notifications')
@@ -1091,6 +1093,7 @@
     </div>
 
     <!-- Footer -->
+    @if(!View::hasSection('hide_footer'))
     <footer class="dc-footer">
         <div class="container">
             <!-- Trust Metric Highlights Strip -->
@@ -1226,6 +1229,7 @@
             </div>
         </div>
     </footer>
+    @endif
 
     <!-- ============================================================================
          SHOPPING CART OFFCANVAS DRAWER (100% Workable)

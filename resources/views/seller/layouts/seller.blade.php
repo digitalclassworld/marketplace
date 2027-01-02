@@ -446,14 +446,12 @@
             </li>
 
             <!-- 2. My Store -->
-            @if($sidebarVis['my_store'] ?? true)
-                <li class="dc-menu-item">
-                    <a href="{{ route('seller.profile') }}" class="dc-menu-link {{ request()->routeIs('seller.profile') ? 'active' : '' }}">
-                        <i class="fa-solid fa-store menu-icon"></i>
-                        <span>My Store</span>
-                    </a>
-                </li>
-            @endif
+            <li class="dc-menu-item">
+                <a href="{{ route('seller.store.preview') }}" class="dc-menu-link {{ request()->routeIs('seller.store.preview') ? 'active' : '' }}">
+                    <i class="fa-solid fa-store menu-icon"></i>
+                    <span>My Store</span>
+                </a>
+            </li>
 
             <!-- 3. Courses ▾ -->
             @if($sidebarVis['courses'] ?? true)
@@ -702,7 +700,7 @@
 
             <!-- 13. Store Settings -->
             <li class="dc-menu-item">
-                <a href="{{ route('seller.profile') }}" class="dc-menu-link">
+                <a href="{{ route('seller.profile') }}" class="dc-menu-link {{ request()->routeIs('seller.profile') ? 'active' : '' }}">
                     <i class="fa-solid fa-gear menu-icon"></i>
                     <span>Store Settings</span>
                 </a>

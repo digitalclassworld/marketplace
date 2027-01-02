@@ -86,6 +86,23 @@ class AdminCatalogController extends Controller
                 $pageItems = $pageItems->concat($elearnRows);
             }
 
+            $buyersMap = \App\Services\SellerLegacyDataService::getCourseBuyersSummaryMap($pageItems);
+            $pageItems = $pageItems->map(function (array $item) use ($buyersMap) {
+                $src = strtolower((string) ($item['source'] ?? 'catalog'));
+                $bKey = $src . ':' . (int) ($item['id'] ?? 0);
+                $item['buyers_summary'] = $buyersMap[$bKey] ?? [
+                    'course_title'      => $item['title'] ?? 'Course',
+                    'buyers_count'      => 0,
+                    'completed_count'   => 0,
+                    'total_business'    => 0,
+                    'commission_rate'   => 30,
+                    'commission_amount' => 0,
+                    'net_earning'       => 0,
+                    'buyers'            => [],
+                ];
+                return $item;
+            });
+
             $coursesPaginator = (new LengthAwarePaginator(
                 $pageItems->values(),
                 $combinedTotal,
@@ -151,6 +168,23 @@ class AdminCatalogController extends Controller
             }
 
             $allValues = $allCourses->values();
+            $buyersMap = \App\Services\SellerLegacyDataService::getCourseBuyersSummaryMap($pageItems);
+            $pageItems = $pageItems->map(function (array $item) use ($buyersMap) {
+                $src = strtolower((string) ($item['source'] ?? 'catalog'));
+                $bKey = $src . ':' . (int) ($item['id'] ?? 0);
+                $item['buyers_summary'] = $buyersMap[$bKey] ?? [
+                    'course_title'      => $item['title'] ?? 'Course',
+                    'buyers_count'      => 0,
+                    'completed_count'   => 0,
+                    'total_business'    => 0,
+                    'commission_rate'   => 30,
+                    'commission_amount' => 0,
+                    'net_earning'       => 0,
+                    'buyers'            => [],
+                ];
+                return $item;
+            });
+
             $coursesPaginator = (new LengthAwarePaginator(
                 $allValues->forPage($currentPage, $perPage)->values(),
                 $allValues->count(),

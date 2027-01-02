@@ -282,7 +282,7 @@
                                 <h6 class="fw-bold text-dark mb-0">
                                     <i class="fa-solid fa-sliders text-primary me-1.5"></i> Sidebar Menu Visibility
                                 </h6>
-                                <small class="text-muted">Turn sidebar tabs On or Off for your Seller Portal. <strong>Dashboard</strong> and <strong>Store Settings</strong> always remain visible.</small>
+                                <small class="text-muted">Turn sidebar tabs On or Off for your Seller Portal. <strong>Dashboard</strong>, <strong>My Store</strong>, and <strong>Store Settings</strong> always remain visible.</small>
                             </div>
                         </div>
                         <div class="row g-2 mt-1">

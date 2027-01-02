@@ -106,28 +106,28 @@
     <!-- Store Catalog Stats Row -->
     <div class="row g-3 mb-4">
         <div class="col-md-3 col-6">
-            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100">
+            <a href="{{ route('seller.courses.index') }}" class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100 d-block text-decoration-none">
                 <div class="text-muted small fw-semibold">Courses</div>
                 <h3 class="fw-bold text-dark mb-0 mt-1">{{ $courses->count() }}</h3>
-            </div>
+            </a>
         </div>
         <div class="col-md-3 col-6">
-            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100">
+            <a href="{{ route('seller.services.index') }}" class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100 d-block text-decoration-none">
                 <div class="text-muted small fw-semibold">Services</div>
                 <h3 class="fw-bold text-dark mb-0 mt-1">{{ $services->count() }}</h3>
-            </div>
+            </a>
         </div>
         <div class="col-md-3 col-6">
-            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100">
+            <a href="{{ route('seller.products.index') }}" class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100 d-block text-decoration-none">
                 <div class="text-muted small fw-semibold">Products</div>
                 <h3 class="fw-bold text-dark mb-0 mt-1">{{ $products->count() }}</h3>
-            </div>
+            </a>
         </div>
         <div class="col-md-3 col-6">
-            <div class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100">
+            <a href="{{ route('seller.listings.index') }}" class="card border-0 shadow-sm rounded-4 p-3 bg-white h-100 d-block text-decoration-none">
                 <div class="text-muted small fw-semibold">Business Listings</div>
                 <h3 class="fw-bold text-dark mb-0 mt-1">{{ $listings->count() }}</h3>
-            </div>
+            </a>
         </div>
     </div>
 

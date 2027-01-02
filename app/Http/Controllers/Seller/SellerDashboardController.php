@@ -286,6 +286,7 @@ class SellerDashboardController extends Controller
      */
     public function storePreview(): View
     {
+        @set_time_limit(120);
         /** @var \App\Models\User $user */
         $user = Auth::user();
         $seller = SellerLegacyDataService::resolveSellerForUser($user);

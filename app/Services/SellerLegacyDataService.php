@@ -22,6 +22,16 @@ use Illuminate\Support\Facades\Schema;
 
 class SellerLegacyDataService
 {
+    private static array $tableExistsCache = [];
+
+    private static function tableExists(string $table): bool
+    {
+        if (!array_key_exists($table, self::$tableExistsCache)) {
+            self::$tableExistsCache[$table] = Schema::hasTable($table);
+        }
+        return self::$tableExistsCache[$table];
+    }
+
     /**
      * Resolve the active Seller record for an authenticated User across
      * direct relation, matching email/business_email, or Super Admin fallback.
@@ -33,18 +43,18 @@ class SellerLegacyDataService
         }
 
         $seller = $user->seller;
-        if (!$seller && Schema::hasTable('sellers')) {
+        if (!$seller && static::tableExists('sellers')) {
             $seller = Seller::where('user_id', $user->id)->first();
         }
 
-        if (!$seller && Schema::hasTable('sellers') && !empty($user->email)) {
+        if (!$seller && static::tableExists('sellers') && !empty($user->email)) {
             $emailLower = strtolower(trim((string) $user->email));
             $seller = Seller::whereHas('user', fn ($q) => $q->whereRaw('LOWER(TRIM(email)) = ?', [$emailLower]))
                 ->orWhereHas('businessDetail', fn ($q) => $q->whereRaw('LOWER(TRIM(business_email)) = ?', [$emailLower]))
                 ->first();
         }
 
-        if (!$seller && $allowSuperAdminFallback && $user->isSuperAdmin() && Schema::hasTable('sellers')) {
+        if (!$seller && $allowSuperAdminFallback && $user->isSuperAdmin() && static::tableExists('sellers')) {
             $seller = Seller::first();
         }
 
@@ -95,7 +105,7 @@ class SellerLegacyDataService
         $ids = [(int) $seller->id];
         $emails = static::sellerEmails($seller);
 
-        if (!empty($emails) && Schema::hasTable('sellers')) {
+        if (!empty($emails) && static::tableExists('sellers')) {
             try {
                 $extra = Seller::query()
                     ->whereHas('user', function ($q) use ($emails) {
@@ -132,7 +142,7 @@ class SellerLegacyDataService
 
         // 1. Extract from seller_code convention: DC-SELL-T000117 -> 117
         $codes = [$seller->seller_code];
-        if (count($sellerIds) > 1 && Schema::hasTable('sellers')) {
+        if (count($sellerIds) > 1 && static::tableExists('sellers')) {
             $codes = array_merge($codes, Seller::whereIn('id', $sellerIds)->pluck('seller_code')->all());
         }
         foreach (array_filter($codes) as $code) {
@@ -142,7 +152,7 @@ class SellerLegacyDataService
         }
 
         // 2. Query migration_id_mappings
-        if (Schema::hasTable('migration_id_mappings')) {
+        if (static::tableExists('migration_id_mappings')) {
             try {
                 $mapped = DB::table('migration_id_mappings')
                     ->whereIn('entity_type', ['seller_tutor', 'tutor'])
@@ -166,7 +176,7 @@ class SellerLegacyDataService
         }
 
         // 3. Direct match on dc_elearn_tutor by email or exact name/company_name
-        if (Schema::hasTable('dc_elearn_tutor') && (!empty($emails) || !empty($names))) {
+        if (static::tableExists('dc_elearn_tutor') && (!empty($emails) || !empty($names))) {
             try {
                 $cols = Schema::getColumnListing('dc_elearn_tutor');
                 $q = DB::table('dc_elearn_tutor')->where(function ($sub) use ($cols, $emails, $names) {
@@ -229,7 +239,7 @@ class SellerLegacyDataService
         }
 
         // 3. From migration_id_mappings
-        if (Schema::hasTable('migration_id_mappings')) {
+        if (static::tableExists('migration_id_mappings')) {
             try {
                 $listingIds = $listings->pluck('id')->filter()->all();
                 $mapped = DB::table('migration_id_mappings')
@@ -257,7 +267,7 @@ class SellerLegacyDataService
         }
 
         // 4. Direct match on dc_affiliate table by email or exact name
-        if (Schema::hasTable('dc_affiliate') && (!empty($emails) || !empty($names))) {
+        if (static::tableExists('dc_affiliate') && (!empty($emails) || !empty($names))) {
             try {
                 $cols = Schema::getColumnListing('dc_affiliate');
                 $q = DB::table('dc_affiliate')->where(function ($sub) use ($cols, $emails, $names) {
@@ -296,7 +306,7 @@ class SellerLegacyDataService
      */
     public static function getUnifiedBusinessListings(Seller $seller): Collection
     {
-        if (!Schema::hasTable('business_listings')) {
+        if (!static::tableExists('business_listings')) {
             return collect();
         }
 
@@ -322,7 +332,7 @@ class SellerLegacyDataService
      */
     public static function getLegacyElearnCourses(Seller $seller): Collection
     {
-        if (!Schema::hasTable('dc_elearn_course')) {
+        if (!static::tableExists('dc_elearn_course')) {
             return collect();
         }
 
@@ -342,7 +352,7 @@ class SellerLegacyDataService
      */
     public static function getLegacyInstituteCourses(Seller $seller): Collection
     {
-        if (!Schema::hasTable('dc_affiliate_institute_course')) {
+        if (!static::tableExists('dc_affiliate_institute_course')) {
             return collect();
         }
 
@@ -394,7 +404,7 @@ class SellerLegacyDataService
         $seenTitles = [];
 
         // 1. Modern catalog courses
-        if (Schema::hasTable('courses')) {
+        if (static::tableExists('courses')) {
             $catalogCourses = Course::with('contents')
                 ->whereIn('seller_id', $sellerIds)
                 ->latest('id')
@@ -451,7 +461,7 @@ class SellerLegacyDataService
         if ($elearnCourses->isNotEmpty()) {
             $eIds = $elearnCourses->pluck('id')->all();
             $curriculumCounts = [];
-            if (Schema::hasTable('dc_elearn_course_curriculam')) {
+            if (static::tableExists('dc_elearn_course_curriculam')) {
                 try {
                     $curriculumCounts = DB::table('dc_elearn_course_curriculam')
                         ->selectRaw('course_id, COUNT(*) as cnt')
@@ -463,7 +473,7 @@ class SellerLegacyDataService
                 }
             }
             $videoCounts = [];
-            if (Schema::hasTable('dc_elearn_course_video')) {
+            if (static::tableExists('dc_elearn_course_video')) {
                 try {
                     $videoCounts = DB::table('dc_elearn_course_video')
                         ->selectRaw('course_id, COUNT(*) as cnt')
@@ -597,12 +607,12 @@ class SellerLegacyDataService
      */
     public static function getSellerEnrollments(Seller $seller): Collection
     {
-        if (!Schema::hasTable('course_enrollments')) {
+        if (!static::tableExists('course_enrollments')) {
             return collect();
         }
 
         $sellerIds = static::relatedSellerIds($seller);
-        $catalogCourseIds = Schema::hasTable('courses')
+        $catalogCourseIds = static::tableExists('courses')
             ? Course::whereIn('seller_id', $sellerIds)->pluck('id')->all()
             : [];
         $elearnCourseIds = static::getLegacyElearnCourses($seller)->pluck('id')->all();
@@ -632,10 +642,10 @@ class SellerLegacyDataService
             ->get();
 
         // Preload lookup titles cleanly
-        $elearnTitles = !empty($elearnCourseIds) && Schema::hasTable('dc_elearn_course')
+        $elearnTitles = !empty($elearnCourseIds) && static::tableExists('dc_elearn_course')
             ? ElearnCourse::whereIn('id', $elearnCourseIds)->pluck('course_name', 'id')->all()
             : [];
-        $catalogTitles = !empty($catalogCourseIds) && Schema::hasTable('courses')
+        $catalogTitles = !empty($catalogCourseIds) && static::tableExists('courses')
             ? Course::whereIn('id', $catalogCourseIds)->pluck('title', 'id')->all()
             : [];
 
@@ -656,7 +666,7 @@ class SellerLegacyDataService
      */
     public static function getUnifiedOrders(Seller $seller): Collection
     {
-        if (!Schema::hasTable('orders')) {
+        if (!static::tableExists('orders')) {
             return collect();
         }
 
@@ -674,7 +684,7 @@ class SellerLegacyDataService
 
         $defaultSellerId = Seller::min('id');
         // Exclude titles already owned by an explicit non-default modern Course of another seller
-        if (!empty($courseTitlesLower) && Schema::hasTable('courses')) {
+        if (!empty($courseTitlesLower) && static::tableExists('courses')) {
             try {
                 $otherCatalogTitles = Course::whereNotIn('seller_id', $sellerIds)
                     ->whereIn(DB::raw('LOWER(TRIM(title))'), $courseTitlesLower)
@@ -719,21 +729,21 @@ class SellerLegacyDataService
      */
     public static function getUnifiedReviews(Seller $seller): Collection
     {
-        if (!Schema::hasTable('reviews')) {
+        if (!static::tableExists('reviews')) {
             return collect();
         }
 
         $sellerIds = static::relatedSellerIds($seller);
-        $catalogCourseIds = Schema::hasTable('courses')
+        $catalogCourseIds = static::tableExists('courses')
             ? Course::whereIn('seller_id', $sellerIds)->pluck('id')->all()
             : [];
         $elearnCourseIds = static::getLegacyElearnCourses($seller)->pluck('id')->all();
         $courseIds = array_values(array_unique(array_merge($catalogCourseIds, $elearnCourseIds)));
 
-        $serviceIds = Schema::hasTable('services')
+        $serviceIds = static::tableExists('services')
             ? Service::whereIn('seller_id', $sellerIds)->pluck('id')->all()
             : [];
-        $productIds = Schema::hasTable('products')
+        $productIds = static::tableExists('products')
             ? Product::whereIn('seller_id', $sellerIds)->pluck('id')->all()
             : [];
         $listingIds = static::getUnifiedBusinessListings($seller)->pluck('id')->all();
@@ -784,7 +794,7 @@ class SellerLegacyDataService
         }
 
         $tutorIds = static::relatedTutorIds($seller);
-        if (!empty($tutorIds) && Schema::hasTable('dc_elearn_tutor')) {
+        if (!empty($tutorIds) && static::tableExists('dc_elearn_tutor')) {
             try {
                 $tutor = ElearnTutor::whereIn('id', $tutorIds)->first();
                 if ($tutor) {
@@ -804,7 +814,7 @@ class SellerLegacyDataService
     {
         $tutorId = (int) ($course->tutor_id ?? 0);
         if ($tutorId > 0) {
-            if (Schema::hasTable('migration_id_mappings')) {
+            if (static::tableExists('migration_id_mappings')) {
                 $mapped = DB::table('migration_id_mappings')
                     ->whereIn('entity_type', ['seller_tutor', 'tutor'])
                     ->where('old_id', (string) $tutorId)
@@ -838,7 +848,7 @@ class SellerLegacyDataService
     {
         $affiliateId = (int) ($course->affiliate_id ?? 0);
         if ($affiliateId > 0) {
-            if (Schema::hasTable('business_listings')) {
+            if (static::tableExists('business_listings')) {
                 $listingSeller = BusinessListing::where('slug', 'like', "%-{$affiliateId}")
                     ->whereNotNull('seller_id')
                     ->value('seller_id');
@@ -847,7 +857,7 @@ class SellerLegacyDataService
                 }
             }
 
-            if (Schema::hasTable('migration_id_mappings')) {
+            if (static::tableExists('migration_id_mappings')) {
                 $mapped = DB::table('migration_id_mappings')
                     ->whereIn('entity_type', ['seller_affiliate', 'affiliate'])
                     ->where('old_id', (string) $affiliateId)
@@ -869,5 +879,166 @@ class SellerLegacyDataService
         }
 
         return null;
+    }
+
+    /**
+     * Build per-course buyers, user-wise completion status, commission, total business, and logs
+     * for both Seller Courses and Super Admin Courses views.
+     */
+    public static function getCourseBuyersSummaryMap(iterable $courses, float $defaultCommissionRate = 30.0): array
+    {
+        $catalogIds = [];
+        $elearnIds = [];
+        $courseMeta = [];
+
+        foreach ($courses as $c) {
+            $id = (int) (is_array($c) ? ($c['id'] ?? 0) : ($c->id ?? 0));
+            $source = strtolower((string) (is_array($c) ? ($c['source'] ?? 'catalog') : ($c->source ?? 'catalog')));
+            if ($id <= 0) {
+                continue;
+            }
+            $key = $source . ':' . $id;
+            $isFree = (bool) (is_array($c) ? ($c['is_free'] ?? false) : ($c->is_free ?? false));
+            $origPrice = (float) (is_array($c) ? ($c['original_price'] ?? ($c['price'] ?? 0)) : ($c->price ?? 0));
+            $salePrice = (float) (is_array($c) ? ($c['sale_price'] ?? ($c['discount_price'] ?? 0)) : ($c->discount_price ?? 0));
+            $effectivePrice = $isFree ? 0.0 : (($salePrice > 0 && ($origPrice <= 0 || $salePrice < $origPrice)) ? $salePrice : $origPrice);
+
+            $courseMeta[$key] = [
+                'id'              => $id,
+                'source'          => $source,
+                'title'           => (string) (is_array($c) ? ($c['title'] ?? 'Course') : ($c->title ?? 'Course')),
+                'effective_price' => $effectivePrice,
+            ];
+
+            if ($source === 'elearn') {
+                $elearnIds[] = $id;
+            } elseif ($source === 'catalog') {
+                $catalogIds[] = $id;
+            }
+        }
+
+        $catalogIds = array_values(array_unique($catalogIds));
+        $elearnIds = array_values(array_unique($elearnIds));
+
+        $enrollmentsByKey = [];
+        if (static::tableExists('course_enrollments') && (!empty($catalogIds) || !empty($elearnIds))) {
+            $enrQuery = \App\Models\CourseEnrollment::with('user')->where(function ($q) use ($catalogIds, $elearnIds) {
+                if (!empty($catalogIds)) {
+                    $q->orWhere(function ($sub) use ($catalogIds) {
+                        $sub->whereIn('course_id', $catalogIds)
+                            ->where(function ($t) {
+                                $t->where('course_type', 'catalog')->orWhereNull('course_type')->orWhere('course_type', '');
+                            });
+                    });
+                }
+                if (!empty($elearnIds)) {
+                    $q->orWhere(function ($sub) use ($elearnIds) {
+                        $sub->whereIn('course_id', $elearnIds)->where('course_type', 'elearn');
+                    });
+                }
+            })->latest('updated_at');
+
+            foreach ($enrQuery->get() as $enr) {
+                $typeKey = ($enr->course_type === 'elearn') ? 'elearn' : 'catalog';
+                $key = $typeKey . ':' . (int) $enr->course_id;
+                $enrollmentsByKey[$key][] = $enr;
+            }
+        }
+
+        $ordersByTitleEmail = [];
+        if (static::tableExists('orders') && !empty($courseMeta)) {
+            $titles = array_values(array_unique(array_filter(array_map(fn ($m) => $m['title'], $courseMeta))));
+            if (!empty($titles)) {
+                $orders = Order::where('order_type', 'Course')
+                    ->where('status', '!=', 'cancelled')
+                    ->whereIn('item_title', $titles)
+                    ->get();
+                foreach ($orders as $ord) {
+                    $tKey = mb_strtolower(trim((string) $ord->item_title));
+                    $eKey = mb_strtolower(trim((string) ($ord->customer_email ?? '')));
+                    $ordersByTitleEmail[$tKey . '|' . $eKey] = $ord;
+                }
+            }
+        }
+
+        $result = [];
+        foreach ($courseMeta as $key => $meta) {
+            $enrs = $enrollmentsByKey[$key] ?? [];
+            $buyers = [];
+            $completedCount = 0;
+            $totalBusiness = 0.0;
+            $totalCommission = 0.0;
+            $titleLower = mb_strtolower(trim($meta['title']));
+
+            foreach ($enrs as $enr) {
+                $u = $enr->user;
+                $name = trim((string) ($u?->name ?? '')) ?: 'Student';
+                $email = trim((string) ($u?->email ?? ''));
+                $phone = trim((string) ($u?->phone ?? '—')) ?: '—';
+
+                $matchedOrder = $email !== '' ? ($ordersByTitleEmail[$titleLower . '|' . mb_strtolower($email)] ?? null) : null;
+                $amount = $matchedOrder ? (float) $matchedOrder->amount : $meta['effective_price'];
+                $commAmt = round($amount * ($defaultCommissionRate / 100), 2);
+                $netAmt = round($amount - $commAmt, 2);
+
+                $progress = (int) min(100, max(0, (int) ($enr->progress_percent ?? 0)));
+                $isDone = $progress >= 100
+                    || !empty($enr->completed_at)
+                    || strtolower((string) ($enr->status ?? '')) === 'completed';
+                if ($isDone) {
+                    $progress = 100;
+                    $completedCount++;
+                }
+
+                $statusLabel = $isDone ? 'Completed' : ($progress > 0 || !empty($enr->last_watched_lesson_id) ? 'In Progress' : 'Not Started');
+                $enrolledAt = $enr->enrolled_at ?? $enr->created_at;
+                $completedAt = $enr->completed_at;
+                $lastActivity = $enr->updated_at ?? $completedAt ?? $enrolledAt;
+
+                $logParts = [];
+                if ($enrolledAt) {
+                    $logParts[] = 'Enrolled: ' . \Carbon\Carbon::parse($enrolledAt)->format('d M Y');
+                }
+                if ($matchedOrder) {
+                    $logParts[] = 'Order #' . $matchedOrder->order_number;
+                }
+                if ($isDone && $completedAt) {
+                    $logParts[] = 'Completed: ' . \Carbon\Carbon::parse($completedAt)->format('d M Y');
+                } else {
+                    $logParts[] = 'Progress: ' . $progress . '%';
+                }
+
+                $totalBusiness += $amount;
+                $totalCommission += $commAmt;
+
+                $buyers[] = [
+                    'name'              => $name,
+                    'email'             => $email ?: '—',
+                    'phone'             => $phone,
+                    'amount'            => $amount,
+                    'commission_amount' => $commAmt,
+                    'net_amount'        => $netAmt,
+                    'progress_percent'  => $progress,
+                    'status'            => $statusLabel,
+                    'enrolled_at'       => $enrolledAt ? \Carbon\Carbon::parse($enrolledAt)->format('d M Y, h:i A') : '—',
+                    'completed_at'      => $completedAt ? \Carbon\Carbon::parse($completedAt)->format('d M Y, h:i A') : '—',
+                    'last_activity'     => $lastActivity ? \Carbon\Carbon::parse($lastActivity)->format('d M Y, h:i A') : '—',
+                    'log'               => implode(' • ', $logParts),
+                ];
+            }
+
+            $result[$key] = [
+                'course_title'      => $meta['title'],
+                'buyers_count'      => count($buyers),
+                'completed_count'   => $completedCount,
+                'total_business'    => round($totalBusiness, 2),
+                'commission_rate'   => $defaultCommissionRate,
+                'commission_amount' => round($totalCommission, 2),
+                'net_earning'       => round($totalBusiness - $totalCommission, 2),
+                'buyers'            => $buyers,
+            ];
+        }
+
+        return $result;
     }
 }

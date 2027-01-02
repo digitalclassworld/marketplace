@@ -187,10 +187,9 @@ class Seller extends Model
     }
 
     /**
-     * All toggleable sidebar tabs (Dashboard and Store Settings remain always visible).
+     * All toggleable sidebar tabs (Dashboard, My Store, and Store Settings remain always visible).
      */
     public const SIDEBAR_TABS = [
-        'my_store'         => 'My Store',
         'courses'          => 'Courses',
         'services'         => 'Services',
         'products'         => 'Products',

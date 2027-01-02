@@ -178,6 +178,7 @@
                             <th class="py-3">Category &amp; Level</th>
                             <th class="py-3">Price</th>
                             <th class="py-3">Lectures / Sessions</th>
+                            <th class="py-3">Buyers &amp; Business</th>
                             <th class="py-3">Status &amp; Rejection Reason</th>
                             <th class="py-3">Submit &amp; Approve Dates</th>
                             <th class="pe-4 py-3 text-end">Action</th>
@@ -233,6 +234,26 @@
                                     <span class="badge bg-light text-secondary border">
                                         <i class="fa-solid fa-film me-1"></i> {{ $course->contents_count }} {{ ($course->source ?? '') === 'institute' ? 'Sessions' : 'Lectures' }}
                                     </span>
+                                </td>
+                                <td style="min-width: 175px;">
+                                    @php
+                                        $bs = $course->buyers_summary ?? ['buyers_count' => 0, 'completed_count' => 0, 'total_business' => 0, 'commission_rate' => 30, 'commission_amount' => 0, 'net_earning' => 0, 'buyers' => []];
+                                    @endphp
+                                    <div class="d-flex flex-column gap-1">
+                                        <div class="small fw-bold text-dark">
+                                            {{ $bs['buyers_count'] }} {{ $bs['buyers_count'] === 1 ? 'Buyer' : 'Buyers' }}
+                                            <span class="text-success fw-semibold ms-1">({{ $bs['completed_count'] }} Completed)</span>
+                                        </div>
+                                        <div class="small text-muted">
+                                            Business: <strong class="text-dark">₹{{ number_format($bs['total_business'], 2) }}</strong>
+                                        </div>
+                                        <button type="button"
+                                                class="btn btn-xs btn-outline-primary py-0 px-2 fw-semibold align-self-start"
+                                                style="font-size: 0.72rem;"
+                                                onclick="openCourseBuyersModal({{ json_encode($bs) }})">
+                                            <i class="fa-solid fa-users me-1"></i> Buyers, Commission &amp; Logs
+                                        </button>
+                                    </div>
                                 </td>
                                 <td class="js-course-status-cell" style="min-width: 210px;">
                                     @if($course->status === 'approved')
@@ -711,6 +732,86 @@
     document.addEventListener('DOMContentLoaded', () => {
         setInterval(() => syncSellerCoursesLive(false), 15000);
     });
+
+    function openCourseBuyersModal(summary) {
+        const titleEl = document.getElementById('cbmCourseTitle');
+        const kpisEl = document.getElementById('cbmKpis');
+        const tbodyEl = document.getElementById('cbmTableBody');
+        if (!titleEl || !kpisEl || !tbodyEl) return;
+
+        titleEl.textContent = summary.course_title || 'Course Buyers & Logs';
+        const fmt = (n) => '₹' + Number(n || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+        kpisEl.innerHTML = `
+            <div class="col"><div class="p-2.5 rounded-3 bg-light border"><div class="text-muted" style="font-size:0.7rem;">Total Buyers</div><div class="fw-bold fs-6 text-dark">${summary.buyers_count || 0}</div></div></div>
+            <div class="col"><div class="p-2.5 rounded-3 bg-success-subtle border border-success-subtle"><div class="text-success" style="font-size:0.7rem;">Completed</div><div class="fw-bold fs-6 text-success">${summary.completed_count || 0}</div></div></div>
+            <div class="col"><div class="p-2.5 rounded-3 bg-primary-subtle border border-primary-subtle"><div class="text-primary" style="font-size:0.7rem;">Total Business</div><div class="fw-bold fs-6 text-primary">${fmt(summary.total_business)}</div></div></div>
+            <div class="col"><div class="p-2.5 rounded-3 bg-warning-subtle border border-warning-subtle"><div class="text-warning-emphasis" style="font-size:0.7rem;">Commission (${summary.commission_rate || 30}%)</div><div class="fw-bold fs-6 text-warning-emphasis">${fmt(summary.commission_amount)}</div></div></div>
+            <div class="col"><div class="p-2.5 rounded-3 bg-info-subtle border border-info-subtle"><div class="text-info-emphasis" style="font-size:0.7rem;">Net Earning</div><div class="fw-bold fs-6 text-info-emphasis">${fmt(summary.net_earning)}</div></div></div>
+        `;
+
+        const buyers = Array.isArray(summary.buyers) ? summary.buyers : [];
+        if (buyers.length === 0) {
+            tbodyEl.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-4">No buyers or enrollments recorded for this course yet.</td></tr>';
+        } else {
+            const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            tbodyEl.innerHTML = buyers.map(b => {
+                const badge = b.status === 'Completed'
+                    ? '<span class="badge bg-success-subtle text-success border border-success-subtle">Completed (100%)</span>'
+                    : (b.status === 'In Progress'
+                        ? `<span class="badge bg-primary-subtle text-primary border border-primary-subtle">In Progress (${b.progress_percent}%)</span>`
+                        : '<span class="badge bg-light text-secondary border">Not Started (0%)</span>');
+                return `
+                    <tr>
+                        <td>
+                            <div class="fw-bold text-dark">${esc(b.name)}</div>
+                            <div class="text-muted" style="font-size:0.74rem;">${esc(b.email)} &bull; ${esc(b.phone)}</div>
+                        </td>
+                        <td class="font-monospace">
+                            <div class="fw-bold text-dark">${fmt(b.amount)}</div>
+                            <div class="text-muted" style="font-size:0.72rem;">Comm: ${fmt(b.commission_amount)} | Net: ${fmt(b.net_amount)}</div>
+                        </td>
+                        <td>${badge}</td>
+                        <td class="text-muted" style="font-size:0.75rem;">${esc(b.log)}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        const modal = new bootstrap.Modal(document.getElementById('courseBuyersModal'));
+        modal.show();
+    }
 </script>
+
+<!-- Per-Course Buyers, Commission & Logs Modal -->
+<div class="modal fade" id="courseBuyersModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header border-bottom px-4 py-3">
+                <div>
+                    <h5 class="modal-title fw-bold text-dark mb-0" id="cbmCourseTitle">Course Buyers &amp; Logs</h5>
+                    <small class="text-muted">User-wise purchase, commission, completion status, and activity logs</small>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <div class="row row-cols-2 row-cols-md-5 g-2 mb-3" id="cbmKpis"></div>
+                <div class="table-responsive border rounded-3">
+                    <table class="table table-hover align-middle mb-0 small">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Buyer / Student</th>
+                                <th>Amount &amp; Commission</th>
+                                <th>Status &amp; Progress</th>
+                                <th>Logs</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cbmTableBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 @endsection
 

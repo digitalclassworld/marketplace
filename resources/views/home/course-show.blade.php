@@ -12,6 +12,8 @@
 @section('og_description', $courseSeo['og_description'])
 @section('og_image', $courseSeo['og_image'])
 @section('og_type', 'article')
+@section('hide_header', '1')
+@section('hide_footer', '1')
 
 @section('styles')
 @if($courseSeo['enable_json_ld'])
@@ -47,18 +49,19 @@
 @endif
 
 <style>
-    /* Udemy-Style Sticky Scroll Top Header */
+    /* Clean Frosted Sticky Top Header on Scroll */
     .udemy-sticky-topbar {
         position: fixed;
-        top: 66px;
+        top: 0;
         left: 0;
         right: 0;
-        background: #1c1d1f;
-        color: #ffffff;
+        background: rgba(255, 255, 255, 0.96);
+        backdrop-filter: blur(12px);
+        color: #0f172a;
         z-index: 1025;
-        padding: 0.65rem 0;
-        box-shadow: 0 6px 24px rgba(15, 23, 42, 0.35);
-        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+        padding: 0.7rem 0;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+        border-bottom: 1px solid #e2e8f0;
         transform: translateY(-120%);
         opacity: 0;
         pointer-events: none;
@@ -70,61 +73,78 @@
         pointer-events: auto;
     }
 
-    /* Full-Width Udemy Dark Hero Header */
+    body {
+        background-color: #f1f5f9;
+    }
+
+    /* Full-Width Modern Bento Hero Showcase */
     .udemy-dark-hero {
-        background: linear-gradient(135deg, #111827 0%, #1c1d1f 58%, #1e293b 100%);
-        color: #ffffff;
-        padding: 2rem 0 3.25rem;
+        background: transparent;
+        color: #0f172a;
+        padding: 1.5rem 0 0.5rem;
         position: relative;
+        border-bottom: none;
+    }
+    .dc-bento-hero-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 24px;
+        padding: 2rem;
+        box-shadow: 0 12px 32px -8px rgba(15, 23, 42, 0.08);
     }
     .udemy-hero-breadcrumb {
-        font-size: 0.8rem;
-        color: #c4b5fd;
-        margin-bottom: 0.9rem;
+        font-size: 0.78rem;
+        color: #64748b;
+        margin-bottom: 0.85rem;
     }
     .udemy-hero-breadcrumb a {
-        color: #c4b5fd;
+        color: #4f46e5;
         text-decoration: none;
         font-weight: 600;
     }
     .udemy-hero-breadcrumb a:hover {
-        color: #ffffff;
+        color: #3730a3;
         text-decoration: underline;
     }
     .udemy-hero-meta {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 1.15rem;
-        font-size: 0.82rem;
-        color: #cbd5e1;
-        margin-top: 0.9rem;
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+        gap: 0.65rem;
+        font-size: 0.78rem;
+        color: #334155;
+        margin-top: 1.25rem;
     }
     .udemy-hero-meta-item {
-        display: inline-flex;
+        display: flex;
         align-items: center;
-        gap: 0.45rem;
+        gap: 0.5rem;
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        padding: 0.55rem 0.85rem;
+        border-radius: 12px;
+        font-weight: 600;
     }
 
-    /* Right Column Floating & Sticky Sidebar Card */
+    /* Right Column Clean Sticky Sidebar Card (No Hero Overlap) */
     .sticky-purchase-outer {
         position: relative;
         height: 100%;
     }
     @media (min-width: 992px) {
         .sticky-purchase-outer {
-            margin-top: -195px;
+            margin-top: 0;
         }
     }
     .sticky-purchase-card {
         background: #ffffff;
-        border: 2px solid #ffffff;
-        border-radius: 16px;
+        border: 1px solid rgba(226, 232, 240, 0.95);
+        border-radius: 20px;
         overflow: hidden;
-        box-shadow: 0 18px 42px -6px rgba(15, 23, 42, 0.24), 0 0 0 1px rgba(226, 232, 240, 0.95);
+        box-shadow: 0 24px 54px -12px rgba(15, 23, 42, 0.28), 0 0 0 1px rgba(255, 255, 255, 0.8);
         position: sticky;
-        top: 126px;
+        top: 84px;
         z-index: 20;
-        max-height: calc(100vh - 134px);
+        max-height: calc(100vh - 100px);
         overflow-y: auto;
         scrollbar-width: thin;
     }
@@ -163,7 +183,8 @@
         z-index: 2;
         width: 100%;
         height: 100%;
-        object-fit: contain;
+        object-fit: cover;
+        object-position: center top;
         display: block;
         transition: transform 0.3s ease;
     }
@@ -183,29 +204,29 @@
         letter-spacing: 0.01em;
     }
     .sticky-card-body {
-        padding: 1.15rem 1.25rem 1.25rem;
+        padding: 1.5rem 1.5rem 1.6rem;
     }
     .huge-price-display {
-        font-size: 1.85rem;
+        font-size: 2rem;
         font-weight: 800;
         color: #0f172a;
         line-height: 1;
+        letter-spacing: -0.02em;
     }
 
-    /* Section Navigation Tabs (In-flow above sections, NOT sticky) */
+    /* Segmented Pill Navigation Tabs */
     .course-subnav-tabs {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
+        background: #e2e8f0;
+        border: none;
         border-radius: 14px;
-        padding: 0.45rem 0.65rem;
+        padding: 0.35rem;
         margin-bottom: 1.35rem;
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 0.35rem;
+        gap: 0.25rem;
         overflow-x: auto;
         white-space: nowrap;
-        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
     }
     .course-subnav-link {
         display: inline-flex;
@@ -214,7 +235,7 @@
         gap: 0.4rem;
         flex: 1 1 auto;
         padding: 0.55rem 0.95rem;
-        font-size: 0.86rem;
+        font-size: 0.84rem;
         font-weight: 600;
         color: #475569;
         text-decoration: none;
@@ -225,43 +246,39 @@
         transition: all 0.2s ease;
     }
     .course-subnav-link:hover {
-        color: #0066ff;
-        background: #eff6ff;
+        color: #0f172a;
+        background: rgba(255, 255, 255, 0.6);
     }
     .course-subnav-link.active {
-        color: #ffffff !important;
-        background: linear-gradient(135deg, #0066ff 0%, #0052cc 100%) !important;
+        color: #0f172a !important;
+        background: #ffffff !important;
         font-weight: 700;
-        box-shadow: 0 4px 12px rgba(0, 102, 255, 0.24);
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
     }
 
     .course-anchor-section {
         scroll-margin-top: 145px;
     }
 
-    /* Section Cards */
-    .section-card-white {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 16px;
-        padding: 1.5rem 1.65rem;
-        margin-bottom: 1.35rem;
-        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
-    }
+    /* Bento Section Cards */
+    .section-card-white,
     .what-you-learn-box {
         background: #ffffff;
-        border: 1px solid #d1d7dc;
-        border-radius: 16px;
-        padding: 1.5rem 1.65rem;
+        border: 1px solid #e2e8f0;
+        border-radius: 20px;
+        padding: 1.75rem 1.85rem;
         margin-bottom: 1.35rem;
-        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+        box-shadow: 0 4px 20px -4px rgba(15, 23, 42, 0.05);
     }
     .section-card-title {
-        font-size: 1.38rem;
-        font-weight: 700;
-        color: #2a2b3f;
-        letter-spacing: -0.015em;
-        margin-bottom: 0.9rem;
+        font-size: 1.25rem;
+        font-weight: 800;
+        color: #0f172a;
+        letter-spacing: -0.02em;
+        margin-bottom: 1.1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
     }
 
     /* Course Description Collapse */
@@ -331,27 +348,29 @@
         border-bottom: none;
     }
 
-    /* Related Course Card */
+    /* Related Course Card (Modern 2027 Grid) */
     .related-course-card {
         background: #ffffff;
         border: 1px solid #e2e8f0;
-        border-radius: 14px;
+        border-radius: 18px;
         overflow: hidden;
-        transition: transform 0.15s, box-shadow 0.15s;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
         height: 100%;
         display: flex;
         flex-direction: column;
+        box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
     }
     .related-course-card:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 8px 16px rgba(0, 0, 0, 0.06);
+        transform: translateY(-4px);
+        box-shadow: 0 16px 32px -8px rgba(15, 23, 42, 0.12);
         border-color: #cbd5e1;
     }
     .related-thumb-img {
         width: 100%;
-        height: 155px;
-        object-fit: contain;
-        background: #0f172a;
+        aspect-ratio: 16 / 9;
+        object-fit: cover;
+        background: #f1f5f9;
+        display: block;
     }
 
     @media (max-width: 991.98px) {
@@ -424,64 +443,51 @@
 <!-- ============================================================================
      0. UDEMY-STYLE FIXED STICKY TOP BAR ON SCROLL
      ============================================================================ -->
-<div class="udemy-sticky-topbar d-none d-lg-block" id="udemyStickyTopbar">
-    <div class="container">
-        <div class="d-flex align-items-center justify-content-between gap-3">
-            <div class="min-width-0">
-                <div class="fw-bold text-white text-truncate" style="font-size: 0.98rem;">
-                    {{ $course->title }}
-                </div>
-                <div class="d-flex align-items-center gap-2.5 small mt-0.5" style="font-size: 0.76rem; color: #cbd5e1;">
-                    @if($course->badge === 'Bestseller' || $course->id == 1 || str_contains(strtolower($course->title), 'digital marketing'))
-                        <span class="badge bg-warning text-dark fw-bold px-2 py-0.5" style="font-size: 0.65rem;">Bestseller</span>
-                    @endif
-                    @if(!empty($course->reviews_count) && $course->reviews_count > 0)
-                        <span class="text-warning fw-bold">
-                            <i class="fa-solid fa-star me-0.5"></i>{{ number_format($course->rating, 1) }}
-                            <span class="text-light fw-normal opacity-75">({{ $course->reviews_count }} ratings)</span>
-                        </span>
-                    @endif
-                    @if(!empty($course->students_count) && (int)$course->students_count > 0)
-                        <span>{{ number_format((int)$course->students_count) }} students</span>
+<!-- ============================================================================
+     0A. CLEAN STICKY COURSE PAGE HEADER
+     ============================================================================ -->
+<header class="border-bottom py-2.5 sticky-top" style="background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(12px); z-index: 1030; box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05);">
+    <div class="container d-flex align-items-center justify-content-between gap-3">
+        <div class="d-flex align-items-center gap-3 min-width-0">
+            <a href="{{ route('courses') }}" class="btn btn-sm btn-light border rounded-pill px-3 fw-semibold text-dark flex-shrink-0">
+                <i class="fa-solid fa-arrow-left me-1"></i> All Courses
+            </a>
+            <a href="{{ route('home') }}" class="d-none d-sm-inline-flex align-items-center text-decoration-none flex-shrink-0">
+                <img src="{{ asset('images/logo.png') }}" alt="Digital Class" style="height: 28px; width: auto;" onerror="this.style.display='none';">
+            </a>
+            <span class="d-none d-lg-inline text-muted text-truncate small fw-semibold">{{ $course->title }}</span>
+        </div>
+        <div class="d-flex align-items-center gap-2 flex-shrink-0">
+            @auth('web')
+                <a href="{{ route('customer.courses') }}" class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-semibold">
+                    <i class="fa-solid fa-graduation-cap me-1"></i> My Learning
+                </a>
+            @else
+                <a href="{{ route('customer.login') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3 fw-semibold">
+                    Login
+                </a>
+            @endauth
+            @if(!$isBusinessListingCourse && !$isEnrolledUser)
+                <button type="button" class="btn btn-sm btn-primary rounded-pill px-3 fw-bold" style="background-color: #0066ff;" onclick="handleCourseDirectBuy()">
+                    @if($sellPrice == 0)
+                        Enroll Free
                     @else
-                        <span>{{ $course->category ?? 'Online Course' }} &bull; By {{ $course->instructor_name }}</span>
+                        Buy Now &bull; <span id="stickyBarFinalPrice">₹{{ number_format($sellPrice) }}</span>
                     @endif
-                </div>
-            </div>
-            @if(!$isBusinessListingCourse)
-                <div class="d-flex align-items-center gap-3 flex-shrink-0">
-                    <div class="text-end">
-                        @if($sellPrice == 0)
-                            <span class="fw-bold text-success fs-5">FREE</span>
-                        @else
-                            <span class="fw-bold text-white fs-5" id="stickyBarFinalPrice">₹{{ number_format($sellPrice) }}</span>
-                            @if($mrpPrice > $sellPrice)
-                                <span class="text-decoration-line-through small text-light opacity-50 ms-1" id="stickyBarOriginalPrice">₹{{ number_format($mrpPrice) }}</span>
-                            @endif
-                        @endif
-                    </div>
-                    @if($isEnrolledUser)
-                        <a href="{{ route('customer.course.learn', ['courseId' => $course->id]) }}" class="btn btn-success btn-sm fw-bold px-3.5 py-2 rounded-2">
-                            <i class="fa-solid fa-circle-play me-1"></i> Continue Learning
-                        </a>
-                    @else
-                        <button type="button" class="btn btn-light btn-sm fw-bold px-3.5 py-2 rounded-2 text-dark" onclick="handleCourseDirectBuy()">
-                            Buy Now
-                        </button>
-                    @endif
-                </div>
+                </button>
             @endif
         </div>
     </div>
-</div>
+</header>
 
 <!-- ============================================================================
-     1. FULL-WIDTH UDEMY DARK HERO HEADER
+     1. MODERN BENTO HERO SHOWCASE
      ============================================================================ -->
 <section class="udemy-dark-hero" id="udemyCourseHero">
     <div class="container">
-        <div class="row">
-            <div class="col-lg-8">
+        <div class="dc-bento-hero-card">
+            <div class="row align-items-center g-4">
+            <div class="col-lg-7">
                 <nav class="udemy-hero-breadcrumb">
                     <a href="{{ route('home') }}">Home</a>
                     <span class="mx-1.5 opacity-50">&rsaquo;</span>
@@ -504,67 +510,81 @@
                     @endif
                 </nav>
 
-                {{-- Mobile Thumbnail inside Hero (uncropped full aspect) --}}
-                <div class="d-lg-none mb-3 rounded-3 overflow-hidden border border-secondary border-opacity-25 bg-dark">
-                    <img src="{{ $course->thumbnail ?? 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=600&auto=format&fit=crop&q=80' }}"
-                         alt="{{ $course->title }}"
-                         class="w-100 d-block"
-                         style="height: auto; max-height: 240px; object-fit: contain;"
-                         onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=600&auto=format&fit=crop&q=80';">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                    <span class="badge rounded-pill bg-primary-subtle text-primary border border-primary-subtle px-2.5 py-1 fw-semibold" style="font-size: 0.72rem;">
+                        {{ $course->category ?? 'Course' }}
+                    </span>
+                    @if(!empty($course->level))
+                        <span class="badge rounded-pill bg-white text-secondary border px-2.5 py-1 fw-semibold" style="font-size: 0.72rem;">
+                            {{ $course->level }}
+                        </span>
+                    @endif
+                    @if($course->badge === 'Bestseller' || $course->id == 1 || str_contains(strtolower($course->title), 'digital marketing'))
+                        <span class="badge rounded-pill bg-warning text-dark fw-bold px-2.5 py-1" style="font-size: 0.72rem;">Bestseller</span>
+                    @endif
                 </div>
 
-                <h1 class="fw-bold text-white mb-2" style="font-size: clamp(1.55rem, 2.6vw, 2.1rem); line-height: 1.25;">
+                <h1 class="fw-bold text-dark mb-2" style="font-size: clamp(1.65rem, 2.8vw, 2.25rem); line-height: 1.2; letter-spacing: -0.02em;">
                     {{ $course->title }}
                 </h1>
 
-                <p class="mb-3" style="color: #e2e8f0; font-size: 1rem; line-height: 1.55; max-width: 720px;">
+                <p class="mb-3 text-secondary" style="font-size: 1rem; line-height: 1.6; max-width: 680px;">
                     {{ $course->short_description ?: ($course->title . ' - comprehensive online training program by ' . $course->instructor_name . '.') }}
                 </p>
 
-                <div class="d-flex align-items-center gap-2.5 flex-wrap mb-2.5">
-                    @if($course->badge === 'Bestseller' || $course->id == 1 || str_contains(strtolower($course->title), 'digital marketing'))
-                        <span class="badge bg-warning text-dark fw-bold px-2.5 py-1" style="font-size: 0.72rem;">Bestseller</span>
-                    @endif
+                <div class="d-flex align-items-center gap-3 flex-wrap mb-3">
                     @if(!empty($course->reviews_count) && $course->reviews_count > 0)
                         <div class="d-flex align-items-center gap-1.5 text-warning small fw-bold">
                             <span>{{ number_format($course->rating, 1) }}</span>
                             <i class="fa-solid fa-star"></i>
-                            <a href="#sec-reviews" onclick="switchCourseTab('reviews')" class="text-info text-decoration-underline fw-normal">({{ $course->reviews_count }} ratings)</a>
+                            <a href="#sec-reviews" onclick="switchCourseTab('reviews')" class="text-primary text-decoration-underline fw-semibold">({{ $course->reviews_count }} ratings)</a>
                         </div>
-                    @else
-                        <span class="badge bg-white bg-opacity-10 text-light fw-normal px-2.5 py-1" style="font-size: 0.72rem;">
-                            <i class="fa-regular fa-star me-1"></i> Course
-                        </span>
                     @endif
-                    @if(!empty($course->students_count) && (int)$course->students_count > 0)
-                        <span class="small text-light opacity-75">{{ number_format((int)$course->students_count) }} students</span>
-                    @elseif(!empty($course->category))
-                        <span class="small text-light opacity-75">{{ $course->category }}</span>
-                    @endif
-                </div>
-
-                <div class="small mb-2" style="color: #cbd5e1;">
-                    Created by
-                    <a href="{{ $course->instructor_url ?: '#sec-instructor' }}" class="text-info fw-semibold text-decoration-underline">
-                        {{ $course->instructor_name }}
-                    </a>
-                    <span class="opacity-75 ms-1">&bull; {{ $course->instructor_category }} Expert</span>
+                    <div class="small text-secondary">
+                        Instructor:
+                        <a href="{{ $course->instructor_url ?: '#sec-instructor' }}" class="text-primary fw-bold text-decoration-none">
+                            {{ $course->instructor_name }}
+                        </a>
+                        <span class="text-muted ms-1">&bull; {{ $course->instructor_category }}</span>
+                    </div>
                 </div>
 
                 <div class="udemy-hero-meta">
                     <div class="udemy-hero-meta-item">
-                        <i class="fa-regular fa-calendar-check text-info"></i>
-                        <span>Last updated {{ $course->updated_at ? $course->updated_at->format('m/Y') : '01/2026' }}</span>
+                        <i class="fa-regular fa-calendar-check text-primary"></i>
+                        <span>Updated {{ $course->updated_at ? $course->updated_at->format('M Y') : 'Jan 2026' }}</span>
                     </div>
                     <div class="udemy-hero-meta-item">
-                        <i class="fa-solid fa-globe text-info"></i>
+                        <i class="fa-solid fa-globe text-primary"></i>
                         <span>{{ $incLanguage }}</span>
                     </div>
                     <div class="udemy-hero-meta-item">
-                        <i class="fa-solid fa-closed-captioning text-info"></i>
+                        <i class="fa-solid fa-award text-primary"></i>
                         <span>Certificate: {{ $course->certificate_included ? 'Included' : 'Available' }}</span>
                     </div>
                 </div>
+            </div>
+
+            <div class="col-lg-5">
+                @php
+                    $heroThumbSrc = $course->thumbnail ?? 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=600&auto=format&fit=crop&q=80';
+                    $heroThumbFallback = 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=600&auto=format&fit=crop&q=80';
+                @endphp
+                <div class="rounded-4 overflow-hidden shadow-lg border bg-dark position-relative" style="cursor: pointer;" onclick="@if($isEnrolledUser) window.location.href='{{ route('customer.course.learn', ['courseId' => $course->id]) }}'; @else openCoursePreviewVideoModal(); @endif">
+                    <div class="sticky-card-thumb-stage">
+                        <img src="{{ $heroThumbSrc }}" alt="{{ $course->title }}" class="thumb-main-fg" onerror="this.onerror=null;this.src='{{ $heroThumbFallback }}';">
+                        <div class="position-absolute inset-0 d-flex align-items-center justify-content-center" style="z-index: 3; background: rgba(15, 23, 42, 0.25);">
+                            <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-white text-primary shadow-lg" style="width: 58px; height: 58px; font-size: 1.35rem;">
+                                <i class="fa-solid fa-play ms-1"></i>
+                            </span>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center justify-content-between px-3 py-3 bg-white border-top small">
+                        <span class="fw-bold text-dark d-inline-flex align-items-center gap-2"><i class="fa-solid fa-circle-play text-primary fs-6"></i><span>{{ $isEnrolledUser ? 'Continue Learning' : 'Preview this course' }}</span></span>
+                        <span class="text-muted fw-semibold">{{ $displayLectures }} {{ !empty($course->is_institute_course) ? 'Sessions' : 'Lectures' }}</span>
+                    </div>
+                </div>
+            </div>
             </div>
         </div>
     </div>
@@ -579,25 +599,25 @@
         <!-- Left Column (8 Cols): Sticky Anchor Nav + All Course Sections -->
         <div class="col-lg-8 order-2 order-lg-1">
 
-            <!-- Section Navigation Tabs (Static strip right above overview, not sticky) -->
+            <!-- Section Navigation Tabs (Switches clean organized panes) -->
             <div class="course-subnav-tabs" id="courseSubnavTabs">
                 <button type="button" class="course-subnav-link active" data-tab="learn" onclick="switchCourseTab('learn', this)">
                     <i class="fa-regular fa-compass"></i><span>Overview</span>
                 </button>
-                <button type="button" class="course-subnav-link" data-tab="topics" onclick="switchCourseTab('topics', this)">
-                    <i class="fa-solid fa-layer-group"></i><span>{{ !empty($course->is_institute_course) ? 'Highlights' : 'Topics' }}</span>
-                </button>
                 <button type="button" class="course-subnav-link" data-tab="curriculum" onclick="switchCourseTab('curriculum', this)">
                     <i class="fa-solid fa-list-check"></i><span>{{ !empty($course->is_institute_course) ? 'Course Duration' : 'Curriculum' }}</span>
-                </button>
-                <button type="button" class="course-subnav-link" data-tab="faqs" onclick="switchCourseTab('faqs', this)">
-                    <i class="fa-regular fa-circle-question"></i><span>FAQ's</span>
                 </button>
                 <button type="button" class="course-subnav-link" data-tab="instructor" onclick="switchCourseTab('instructor', this)">
                     <i class="fa-solid fa-chalkboard-user"></i><span>{{ !empty($course->is_institute_course) ? 'Institute & Trainer' : 'Instructor' }}</span>
                 </button>
                 <button type="button" class="course-subnav-link" data-tab="reviews" onclick="switchCourseTab('reviews', this)">
                     <i class="fa-regular fa-star"></i><span>Reviews</span>
+                </button>
+                <button type="button" class="course-subnav-link" data-tab="faqs" onclick="switchCourseTab('faqs', this)">
+                    <i class="fa-regular fa-circle-question"></i><span>FAQ's</span>
+                </button>
+                <button type="button" class="course-subnav-link" data-tab="all" onclick="switchCourseTab('all', this)">
+                    <i class="fa-solid fa-layer-group"></i><span>All</span>
                 </button>
             </div>
 
@@ -773,30 +793,45 @@
                         @foreach($curriculum as $idx => $mod)
                             <div class="accordion-item">
                                 <h3 class="accordion-header" id="heading{{ $idx }}">
-                                    <button class="accordion-button {{ $idx > 1 ? 'collapsed' : '' }}" type="button" data-bs-toggle="collapse" data-bs-target="#collapse{{ $idx }}" aria-expanded="{{ $idx <= 1 ? 'true' : 'false' }}">
+                                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#collapse{{ $idx }}" aria-expanded="false">
                                         <div class="d-flex align-items-center justify-content-between w-100 me-2">
                                             <span>{{ $mod['section'] }}</span>
-                                            <span class="text-muted fw-normal small" style="font-size: 0.72rem;">
+                                            <span class="text-muted fw-normal small" style="font-size: 0.74rem;">
                                                 {{ $mod['lectures'] }} &bull; {{ $mod['duration'] }}
                                             </span>
                                         </div>
                                     </button>
                                 </h3>
-                                <div id="collapse{{ $idx }}" class="accordion-collapse collapse {{ $idx <= 1 ? 'show' : '' }}">
+                                <div id="collapse{{ $idx }}" class="accordion-collapse collapse">
                                     <div class="accordion-body p-0">
                                         @foreach($mod['items'] as $item)
-                                            <div class="lecture-item-row">
-                                                <div class="d-flex align-items-center gap-2">
-                                                    <i class="fa-solid fa-circle-play text-primary"></i>
-                                                    <span>{{ $item['title'] }}</span>
+                                            @if($isEnrolledUser)
+                                                <a href="{{ route('customer.course.learn', ['courseId' => $course->id]) }}" class="lecture-item-row text-decoration-none text-dark">
+                                                    <div class="d-flex align-items-center gap-2.5">
+                                                        <i class="fa-solid fa-circle-play text-success"></i>
+                                                        <span class="fw-medium">{{ $item['title'] }}</span>
+                                                    </div>
+                                                    <div class="d-flex align-items-center gap-2">
+                                                        <span class="badge bg-success-subtle text-success" style="font-size: 0.65rem;">Unlocked</span>
+                                                        <span class="text-muted">{{ $item['duration'] }}</span>
+                                                    </div>
+                                                </a>
+                                            @else
+                                                <div class="lecture-item-row" style="cursor: pointer;" onclick="handleCourseDirectBuy()" title="Enroll to unlock this lecture">
+                                                    <div class="d-flex align-items-center gap-2.5">
+                                                        <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-light border text-secondary" style="width: 26px; height: 26px;">
+                                                            <i class="fa-solid fa-lock" style="font-size: 0.68rem;"></i>
+                                                        </span>
+                                                        <span class="text-dark fw-medium">{{ $item['title'] }}</span>
+                                                    </div>
+                                                    <div class="d-flex align-items-center gap-2">
+                                                        <span class="badge bg-light text-secondary border" style="font-size: 0.66rem;">
+                                                            <i class="fa-solid fa-lock me-1" style="font-size: 0.58rem;"></i>Locked
+                                                        </span>
+                                                        <span class="text-muted">{{ $item['duration'] }}</span>
+                                                    </div>
                                                 </div>
-                                                <div class="d-flex align-items-center gap-2">
-                                                    @if(!empty($item['preview']))
-                                                        <span class="badge bg-primary-subtle text-primary" style="font-size: 0.65rem;">Lesson</span>
-                                                    @endif
-                                                    <span class="text-muted">{{ $item['duration'] }}</span>
-                                                </div>
-                                            </div>
+                                            @endif
                                         @endforeach
                                     </div>
                                 </div>
@@ -999,21 +1034,6 @@
                 @if(!$isBusinessListingCourse)
                     <div class="sticky-purchase-card">
                         <!-- Top Video/Thumbnail Preview Inside Sticky Card (Uncropped 16:9 with blurred ambient stage; auto-hides when docked so entire card fits in viewport) -->
-                        @php
-                            $heroThumbSrc = $course->thumbnail ?? 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?w=600&auto=format&fit=crop&q=80';
-                            $heroThumbFallback = 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=600&auto=format&fit=crop&q=80';
-                        @endphp
-                        <div class="sticky-card-thumb-wrap d-none d-lg-block">
-                            <div class="sticky-card-thumb-stage">
-                                <img src="{{ $heroThumbSrc }}" alt="" aria-hidden="true" class="thumb-ambient-bg" onerror="this.style.display='none';">
-                                <img src="{{ $heroThumbSrc }}" alt="{{ $course->title }}" class="thumb-main-fg" onerror="this.onerror=null;this.src='{{ $heroThumbFallback }}';">
-                            </div>
-                            <div class="sticky-card-preview-strip">
-                                <i class="fa-solid fa-circle-play text-info"></i>
-                                <span>Preview this course</span>
-                            </div>
-                        </div>
-
                         <div class="sticky-card-body">
                             <!-- Pricing Header -->
                             <div class="d-flex align-items-baseline gap-2 mb-1 flex-wrap">
@@ -1049,27 +1069,27 @@
                                     <span>Continue Learning / Watch Lectures</span>
                                 </a>
                             @else
-                                <button type="button" class="btn w-100 fw-bold py-2.5 mb-2 shadow-sm text-white" id="btnCourseBuyNow" style="background: linear-gradient(135deg, #6d28d9 0%, #7c3aed 100%); border: none; font-size: 0.92rem; border-radius: 10px;" onclick="handleCourseDirectBuy()">
+                                <button type="button" class="btn w-100 fw-bold py-2.5 mb-2 shadow-sm text-white" id="btnCourseBuyNow" style="background: linear-gradient(135deg, #0066ff 0%, #2563eb 100%); border: none; font-size: 0.92rem; border-radius: 10px;" onclick="handleCourseDirectBuy()">
                                     Buy Now
                                 </button>
 
-                                <button type="button" class="btn w-100 fw-bold py-2 mb-3" id="btnCourseAddToCart" style="border: 2px solid #7c3aed; color: #6d28d9; background: #ffffff; font-size: 0.85rem; border-radius: 10px;" onclick="handleCourseAddToCart()">
+                                <button type="button" class="btn w-100 fw-bold py-2 mb-3" id="btnCourseAddToCart" style="border: 2px solid #0066ff; color: #0066ff; background: #ffffff; font-size: 0.85rem; border-radius: 10px;" onclick="handleCourseAddToCart()">
                                     <i class="fa-solid fa-cart-shopping me-1"></i> Add to Cart
                                 </button>
                             @endif
 
                             <!-- Coupon Code Apply Box -->
-                            <div class="course-coupon-container mb-3 p-2.5 rounded-3 border" style="background: #faf5ff; border-color: #e9d5ff !important;">
+                            <div class="course-coupon-container mb-3 p-2.5 rounded-3 border" style="background: #f8fafc; border-color: #dbeafe !important;">
                                 <div class="d-flex align-items-center justify-content-between mb-1.5">
                                     <span class="fw-bold text-dark d-flex align-items-center gap-1.5" style="font-size: 0.78rem;">
                                         <i class="fa-solid fa-tags text-primary"></i> Have a Coupon Code?
                                     </span>
-                                    <span class="badge fw-semibold" style="font-size: 0.65rem; background: #f3e8ff; color: #7c3aed;">Save Extra</span>
+                                    <span class="badge fw-semibold" style="font-size: 0.65rem; background: #dbeafe; color: #0066ff;">Save Extra</span>
                                 </div>
 
                                 <div class="input-group input-group-sm mb-1.5" id="courseCouponInputRow">
-                                    <input type="text" id="courseCouponCodeInput" class="form-control text-uppercase fw-bold shadow-none" placeholder="Enter coupon code" style="font-size: 0.78rem; letter-spacing: 0.5px; border-color: #d8b4fe;" value="">
-                                    <button class="btn text-white fw-bold px-3 shadow-none" type="button" id="btnApplyCourseCoupon" onclick="applyCourseCouponAction()" style="background: #7c3aed; font-size: 0.75rem;">
+                                    <input type="text" id="courseCouponCodeInput" class="form-control text-uppercase fw-bold shadow-none" placeholder="Enter coupon code" style="font-size: 0.78rem; letter-spacing: 0.5px; border-color: #bfdbfe;" value="">
+                                    <button class="btn text-white fw-bold px-3 shadow-none" type="button" id="btnApplyCourseCoupon" onclick="applyCourseCouponAction()" style="background: #0066ff; font-size: 0.75rem;">
                                         Apply
                                     </button>
                                 </div>
@@ -1190,54 +1210,64 @@
     </div>
 
     <!-- ========================================================================
-         3. "YOU MAY ALSO LIKE" RELATED COURSES (BOTTOM SECTION)
+         3. "RECOMMENDED FOR YOU" RELATED COURSES (MODERN GRID)
          ======================================================================== -->
-    <div class="mt-5 pt-4 border-top">
+    <div class="mt-5 pt-4">
         <div class="d-flex align-items-center justify-content-between mb-3">
-            <h2 class="section-card-title mb-0" style="font-size: 1.25rem;">You May Also Like</h2>
-            <a href="{{ route('courses') }}" class="text-primary text-decoration-none fw-semibold small">
-                View All &rarr;
+            <div>
+                <h2 class="section-card-title mb-0" style="font-size: 1.35rem;">Recommended Courses</h2>
+                <p class="text-muted small mb-0">Hand-picked programs to continue your learning journey</p>
+            </div>
+            <a href="{{ route('courses') }}" class="btn btn-sm btn-white bg-white border rounded-pill px-3 fw-semibold text-primary shadow-sm">
+                Explore All &rarr;
             </a>
         </div>
 
-        <div class="row g-3">
+        <div class="row g-4">
             @foreach($relatedCourses as $rc)
+                @php
+                    $rSellPrice = (float)($rc->selling_price ?? 0);
+                    $rMrpPrice = (float)($rc->original_price ?? 0);
+                    if ($rSellPrice == 0) {
+                        if (isset($rc->discount_price) && $rc->discount_price > 0 && $rc->price > $rc->discount_price) {
+                            $rSellPrice = (float)$rc->discount_price;
+                            $rMrpPrice = (float)$rc->price;
+                        } else {
+                            $rSellPrice = (float)($rc->price ?? 0);
+                        }
+                    }
+                    if ($rMrpPrice == 0 && isset($rc->price) && $rc->price > $rSellPrice) {
+                        $rMrpPrice = (float)$rc->price;
+                    }
+                @endphp
                 <div class="col-lg-3 col-md-6 col-sm-6">
                     <div class="related-course-card">
-                        <a href="{{ route('course.show', $rc->slug) }}">
+                        <a href="{{ route('course.show', $rc->slug) }}" class="position-relative d-block">
                             <img src="{{ $rc->thumbnail }}" alt="{{ $rc->title }}" class="related-thumb-img" onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=600&auto=format&fit=crop&q=80';">
+                            <span class="badge bg-white text-dark shadow-sm position-absolute top-0 start-0 m-2 fw-semibold" style="font-size: 0.68rem;">
+                                {{ $rc->category ?? 'Course' }}
+                            </span>
                         </a>
                         <div class="p-3 d-flex flex-column flex-grow-1">
-                            <h4 class="fw-bold mb-1" style="font-size: 0.85rem; line-height: 1.35;">
+                            <div class="d-flex align-items-center justify-content-between mb-1.5">
+                                <span class="text-muted text-truncate" style="font-size: 0.72rem; max-width: 65%;">{{ $rc->instructor_name ?? 'Digital Class' }}</span>
+                                <span class="badge bg-warning-subtle text-warning-emphasis fw-bold" style="font-size: 0.68rem;">
+                                    <i class="fa-solid fa-star text-warning me-0.5"></i>{{ number_format($rc->rating, 1) }}
+                                </span>
+                            </div>
+                            <h4 class="fw-bold mb-2" style="font-size: 0.92rem; line-height: 1.4;">
                                 <a href="{{ route('course.show', $rc->slug) }}" class="text-dark text-decoration-none">
-                                    {{ $rc->title }}
+                                    {{ Str::limit($rc->title, 54) }}
                                 </a>
                             </h4>
-                            <div class="text-warning small mb-2" style="font-size: 0.72rem;">
-                                <i class="fa-solid fa-star"></i> {{ number_format($rc->rating, 1) }}
-                                <span class="text-muted ms-1">({{ $rc->reviews_count }})</span>
-                            </div>
-                            @php
-                                $rSellPrice = (float)($rc->selling_price ?? 0);
-                                $rMrpPrice = (float)($rc->original_price ?? 0);
-                                if ($rSellPrice == 0) {
-                                    if (isset($rc->discount_price) && $rc->discount_price > 0 && $rc->price > $rc->discount_price) {
-                                        $rSellPrice = (float)$rc->discount_price;
-                                        $rMrpPrice = (float)$rc->price;
-                                    } else {
-                                        $rSellPrice = (float)($rc->price ?? 0);
-                                    }
-                                }
-                                if ($rMrpPrice == 0 && isset($rc->price) && $rc->price > $rSellPrice) {
-                                    $rMrpPrice = (float)$rc->price;
-                                }
-                            @endphp
-                            <div class="mt-auto d-flex align-items-baseline gap-2">
-                                <span class="fw-bold text-dark" style="font-size: 0.92rem;">₹{{ number_format($rSellPrice) }}</span>
-                                @if($rMrpPrice > $rSellPrice && $rSellPrice > 0)
-                                    <span class="text-muted text-decoration-line-through small" style="font-size: 0.72rem;">₹{{ number_format($rMrpPrice) }}</span>
-                                    <span class="badge bg-success-subtle text-success py-0 px-1" style="font-size: 0.62rem;">{{ $rc->discount_percentage ?? $rc->discount_text ?? round((($rMrpPrice - $rSellPrice)/$rMrpPrice)*100) . '% off' }}</span>
-                                @endif
+                            <div class="mt-auto pt-2.5 border-top d-flex align-items-center justify-content-between">
+                                <div class="d-flex align-items-baseline gap-1.5">
+                                    <span class="fw-bold text-dark" style="font-size: 1rem;">{{ $rSellPrice <= 0 ? 'FREE' : '₹' . number_format($rSellPrice) }}</span>
+                                    @if($rMrpPrice > $rSellPrice && $rSellPrice > 0)
+                                        <span class="text-muted text-decoration-line-through" style="font-size: 0.74rem;">₹{{ number_format($rMrpPrice) }}</span>
+                                    @endif
+                                </div>
+                                <a href="{{ route('course.show', $rc->slug) }}" class="small fw-bold text-primary text-decoration-none">View &rarr;</a>
                             </div>
                         </div>
                     </div>
@@ -1246,6 +1276,84 @@
         </div>
     </div>
 
+</div>
+
+<!-- Course Videos / Lectures Preview Modal (Locked until payment) -->
+<div class="modal fade" id="coursePreviewVideoModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content rounded-4 border-0 shadow-lg overflow-hidden">
+            <div class="modal-header border-bottom px-4 py-3 bg-white">
+                <div>
+                    <h5 class="modal-title fw-bold text-dark mb-0">{{ $course->title }}</h5>
+                    <small class="text-muted">
+                        <i class="fa-solid fa-lock text-warning me-1"></i>
+                        {{ $displayModules }} Modules &bull; {{ $displayLectures }} Videos (Locked until purchase)
+                    </small>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-0 bg-light">
+                @if(!empty($curriculum) && count($curriculum) > 0)
+                    <div class="list-group list-group-flush">
+                        @foreach($curriculum as $mod)
+                            <div class="list-group-item bg-white px-4 py-2.5 border-bottom fw-bold text-dark small d-flex justify-content-between align-items-center">
+                                <span>{{ $mod['section'] }}</span>
+                                <span class="text-muted fw-normal">{{ $mod['lectures'] }} &bull; {{ $mod['duration'] }}</span>
+                            </div>
+                            @foreach($mod['items'] ?? [] as $item)
+                                <div class="list-group-item px-4 py-2.5 d-flex align-items-center justify-content-between bg-light" style="cursor: pointer;" onclick="handleCourseDirectBuy()">
+                                    <div class="d-flex align-items-center gap-2.5">
+                                        <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-white border text-secondary flex-shrink-0" style="width: 28px; height: 28px;">
+                                            <i class="fa-solid fa-lock" style="font-size: 0.7rem;"></i>
+                                        </span>
+                                        <span class="text-dark small fw-medium">{{ $item['title'] }}</span>
+                                    </div>
+                                    <div class="d-flex align-items-center gap-2 flex-shrink-0">
+                                        <span class="badge bg-white text-secondary border" style="font-size: 0.68rem;">
+                                            <i class="fa-solid fa-lock me-1" style="font-size: 0.6rem;"></i>Locked
+                                        </span>
+                                        <span class="text-muted small">{{ $item['duration'] }}</span>
+                                    </div>
+                                </div>
+                            @endforeach
+                        @endforeach
+                    </div>
+                @elseif(!empty($curriculumDirectItems) && count($curriculumDirectItems) > 0)
+                    <div class="list-group list-group-flush">
+                        @foreach($curriculumDirectItems as $cItem)
+                            <div class="list-group-item px-4 py-2.5 d-flex align-items-center justify-content-between bg-light" style="cursor: pointer;" onclick="handleCourseDirectBuy()">
+                                <div class="d-flex align-items-center gap-2.5">
+                                    <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-white border text-secondary flex-shrink-0" style="width: 28px; height: 28px;">
+                                        <i class="fa-solid fa-lock" style="font-size: 0.7rem;"></i>
+                                    </span>
+                                    <span class="text-dark small fw-medium">{{ $cItem }}</span>
+                                </div>
+                                <span class="badge bg-white text-secondary border" style="font-size: 0.68rem;">
+                                    <i class="fa-solid fa-lock me-1" style="font-size: 0.6rem;"></i>Locked
+                                </span>
+                            </div>
+                        @endforeach
+                    </div>
+                @else
+                    <div class="p-5 text-center text-muted">
+                        <i class="fa-solid fa-lock fs-2 text-warning mb-2"></i>
+                        <div class="fw-bold text-dark">All {{ $displayLectures }} Videos Are Locked</div>
+                        <div class="small">Complete payment to unlock full access to this course.</div>
+                    </div>
+                @endif
+            </div>
+            <div class="modal-footer bg-white border-top px-4 py-3 d-flex justify-content-between align-items-center">
+                <span class="small text-muted">
+                    <i class="fa-solid fa-shield-check text-success me-1"></i> Instant unlock after payment
+                </span>
+                @if(!$isBusinessListingCourse)
+                    <button type="button" class="btn btn-primary rounded-pill px-4 fw-bold" style="background-color: #0066ff;" data-bs-dismiss="modal" onclick="handleCourseDirectBuy()">
+                        {{ $sellPrice == 0 ? 'Enroll Free to Unlock' : 'Pay ₹' . number_format($sellPrice) . ' to Unlock' }}
+                    </button>
+                @endif
+            </div>
+        </div>
+    </div>
 </div>
 
 <!-- Write Review Modal -->
@@ -1289,6 +1397,13 @@
 
 <!-- JavaScript Logic -->
 <script>
+    function openCoursePreviewVideoModal() {
+        const el = document.getElementById('coursePreviewVideoModal');
+        if (el) {
+            new bootstrap.Modal(el).show();
+        }
+    }
+
     function switchCourseTab(tabKey, btn) {
         const btns = document.querySelectorAll('.course-subnav-link');
         btns.forEach(b => b.classList.remove('active'));
@@ -1299,12 +1414,35 @@
             if (match) match.classList.add('active');
         }
 
-        const sectionId = tabKey === 'overview' ? 'sec-overview' : ('sec-' + tabKey);
-        const target = document.getElementById(sectionId) || document.getElementById('sec-learn');
-        if (target) {
-            target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        const groups = {
+            learn: ['sec-learn', 'sec-overview', 'sec-topics', 'sec-requirements'],
+            overview: ['sec-learn', 'sec-overview', 'sec-topics', 'sec-requirements'],
+            topics: ['sec-topics'],
+            curriculum: ['sec-curriculum'],
+            instructor: ['sec-instructor'],
+            reviews: ['sec-reviews'],
+            faqs: ['sec-faqs'],
+        };
+
+        const allSections = document.querySelectorAll('.course-anchor-section');
+        if (tabKey === 'all') {
+            allSections.forEach(sec => sec.classList.remove('d-none'));
+            return;
         }
+
+        const visibleIds = groups[tabKey] || groups.learn;
+        allSections.forEach(sec => {
+            if (visibleIds.includes(sec.id)) {
+                sec.classList.remove('d-none');
+            } else {
+                sec.classList.add('d-none');
+            }
+        });
     }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        switchCourseTab('learn');
+    });
 
     function toggleAllCurriculumSections() {
         const btn = document.getElementById('btnToggleAllSections');

@@ -74,6 +74,21 @@ class SellerCourseController extends Controller
             ['path' => $request->url(), 'query' => $request->query()]
         );
 
+        $buyersMap = SellerLegacyDataService::getCourseBuyersSummaryMap($courses->items());
+        foreach ($courses->items() as $courseItem) {
+            $bKey = strtolower((string) ($courseItem->source ?? 'catalog')) . ':' . (int) ($courseItem->id ?? 0);
+            $courseItem->buyers_summary = $buyersMap[$bKey] ?? [
+                'course_title'      => $courseItem->title ?? 'Course',
+                'buyers_count'      => 0,
+                'completed_count'   => 0,
+                'total_business'    => 0,
+                'commission_rate'   => 30,
+                'commission_amount' => 0,
+                'net_earning'       => 0,
+                'buyers'            => [],
+            ];
+        }
+
         if ($request->query('format') === 'json' || $request->wantsJson()) {
             return response()->json([
                 'stats'     => $courseStats,
