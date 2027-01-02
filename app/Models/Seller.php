@@ -185,5 +185,60 @@ class Seller extends Model
     {
         return $this->isActive();
     }
+
+    /**
+     * All toggleable sidebar tabs (Dashboard and Store Settings remain always visible).
+     */
+    public const SIDEBAR_TABS = [
+        'my_store'         => 'My Store',
+        'courses'          => 'Courses',
+        'services'         => 'Services',
+        'products'         => 'Products',
+        'business_listing' => 'Business Listing',
+        'orders'           => 'Orders',
+        'earnings'         => 'Earnings & Payouts',
+        'messages'         => 'Messages',
+        'customers'        => 'Customer / Students',
+        'reviews'          => 'Reviews & Ratings',
+        'promotions'       => 'Promotions',
+        'analytics'        => 'Analytics',
+    ];
+
+    public static function ensureSidebarSettingsColumnExist(): void
+    {
+        try {
+            if (
+                \Illuminate\Support\Facades\Schema::hasTable('seller_business_details')
+                && !\Illuminate\Support\Facades\Schema::hasColumn('seller_business_details', 'sidebar_settings')
+            ) {
+                \Illuminate\Support\Facades\Schema::table('seller_business_details', function ($table) {
+                    $table->text('sidebar_settings')->nullable()->after('logo');
+                });
+            }
+        } catch (\Throwable $e) {
+            // Ignore if schema alteration is unavailable
+        }
+    }
+
+    /**
+     * Return boolean visibility map for each toggleable sidebar tab.
+     */
+    public function getSidebarVisibility(): array
+    {
+        $saved = $this->businessDetail?->sidebar_settings;
+        if (is_string($saved)) {
+            $decoded = json_decode($saved, true);
+            $saved = is_array($decoded) ? $decoded : [];
+        } elseif (!is_array($saved)) {
+            $saved = [];
+        }
+
+        $visibility = [];
+        foreach (array_keys(self::SIDEBAR_TABS) as $key) {
+            $visibility[$key] = array_key_exists($key, $saved) ? (bool) $saved[$key] : true;
+        }
+
+        return $visibility;
+    }
 }
 

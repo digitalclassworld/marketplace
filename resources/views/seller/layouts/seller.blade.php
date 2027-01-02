@@ -434,6 +434,7 @@
             $sellerUnreadMsgCount = ($layoutSeller && !empty($layoutSellerIds) && \Illuminate\Support\Facades\Schema::hasTable('conversations'))
                 ? (int) \App\Models\Conversation::whereIn('seller_id', $layoutSellerIds)->sum('unread_count')
                 : 0;
+            $sidebarVis = $layoutSeller ? $layoutSeller->getSidebarVisibility() : [];
         @endphp
         <ul class="dc-sidebar-menu mt-1">
             <!-- 1. Dashboard (Active Blue Pill) -->
@@ -445,15 +446,18 @@
             </li>
 
             <!-- 2. My Store -->
-            <li class="dc-menu-item">
-                <a href="{{ route('seller.profile') }}" class="dc-menu-link {{ request()->routeIs('seller.profile') ? 'active' : '' }}">
-                    <i class="fa-solid fa-store menu-icon"></i>
-                    <span>My Store</span>
-                </a>
-            </li>
+            @if($sidebarVis['my_store'] ?? true)
+                <li class="dc-menu-item">
+                    <a href="{{ route('seller.profile') }}" class="dc-menu-link {{ request()->routeIs('seller.profile') ? 'active' : '' }}">
+                        <i class="fa-solid fa-store menu-icon"></i>
+                        <span>My Store</span>
+                    </a>
+                </li>
+            @endif
 
             <!-- 3. Courses ▾ -->
-            <li class="dc-menu-item">
+            @if($sidebarVis['courses'] ?? true)
+                <li class="dc-menu-item">
                 <a href="{{ route('seller.courses.index') }}" class="dc-menu-link {{ request()->routeIs('seller.courses.*') ? 'active' : '' }} d-flex justify-content-between align-items-center">
                     <div class="d-flex align-items-center">
                         <i class="fa-solid fa-video menu-icon"></i>
@@ -481,22 +485,37 @@
                     </ul>
                 @endif
             </li>
-
-            <!-- 4. Services ▾ (Only shown when seller has added services) -->
-            @if($sellerServicesCount > 0)
-                <li class="dc-menu-item">
-                    <a href="{{ route('seller.services.index') }}" class="dc-menu-link {{ request()->routeIs('seller.services.*') ? 'active' : '' }} d-flex justify-content-between align-items-center">
-                        <div class="d-flex align-items-center">
-                            <i class="fa-solid fa-handshake-angle menu-icon"></i>
-                            <span>Services</span>
-                        </div>
-                        <i class="fa-solid fa-chevron-down text-secondary" style="font-size: 0.65rem;"></i>
-                    </a>
-                </li>
             @endif
 
-            <!-- 5. Products ▾ (Only shown when seller has added products) -->
-            @if($sellerProductsCount > 0)
+            <!-- 4. Services ▾ -->
+            @if($sidebarVis['services'] ?? true)
+                <li class="dc-menu-item">
+                <a href="{{ route('seller.services.index') }}" class="dc-menu-link {{ request()->routeIs('seller.services.*') ? 'active' : '' }} d-flex justify-content-between align-items-center">
+                    <div class="d-flex align-items-center">
+                        <i class="fa-solid fa-handshake-angle menu-icon"></i>
+                        <span>Services</span>
+                    </div>
+                    <i class="fa-solid fa-chevron-down text-secondary" style="font-size: 0.65rem;"></i>
+                </a>
+                @if(request()->routeIs('seller.services.*'))
+                    <ul class="list-unstyled ps-4 mt-1 mb-2">
+                        <li class="mb-1">
+                            <a href="{{ route('seller.services.index') }}" class="text-decoration-none d-flex align-items-center gap-2 py-1 px-2 rounded-2 {{ request()->routeIs('seller.services.index') ? 'text-white fw-semibold' : 'text-secondary' }}" style="font-size: 0.8rem;">
+                                <span style="font-size: 0.7rem;">•</span> All Services
+                            </a>
+                        </li>
+                        <li>
+                            <a href="{{ route('seller.services.create') }}" class="text-decoration-none d-flex align-items-center gap-2 py-1 px-2 rounded-2 {{ request()->routeIs('seller.services.create') ? 'text-white fw-semibold' : 'text-secondary' }}" style="font-size: 0.8rem;">
+                                <span style="font-size: 0.7rem;">•</span> Add New Service
+                            </a>
+                        </li>
+                    </ul>
+                @endif
+            </li>
+            @endif
+
+            <!-- 5. Products ▾ -->
+            @if($sidebarVis['products'] ?? true)
                 <li class="dc-menu-item">
                     <a href="{{ route('seller.products.index') }}" class="dc-menu-link {{ request()->routeIs('seller.products.*') ? 'active' : '' }} d-flex justify-content-between align-items-center">
                         <div class="d-flex align-items-center">
@@ -509,7 +528,8 @@
             @endif
 
             <!-- 6. Business Listing ▾ (Expandable matching screenshot) -->
-            <li class="dc-menu-item">
+            @if($sidebarVis['business_listing'] ?? true)
+                <li class="dc-menu-item">
                 <a href="{{ route('seller.listings.index') }}" class="dc-menu-link {{ request()->routeIs('seller.listings.*') ? 'active' : '' }} d-flex justify-content-between align-items-center">
                     <div class="d-flex align-items-center">
                         <i class="fa-solid fa-building menu-icon"></i>
@@ -542,9 +562,11 @@
                     </ul>
                 @endif
             </li>
+            @endif
 
             <!-- 7. Orders -->
-            <li class="dc-menu-item">
+            @if($sidebarVis['orders'] ?? true)
+                <li class="dc-menu-item">
                 <a href="{{ route('seller.orders.index') }}" class="dc-menu-link {{ request()->routeIs('seller.orders.*') ? 'active' : '' }} d-flex justify-content-between align-items-center">
                     <div class="d-flex align-items-center">
                         <i class="fa-solid fa-cart-shopping menu-icon"></i>
@@ -584,46 +606,56 @@
                     </ul>
                 @endif
             </li>
+            @endif
 
             <!-- 8. Earnings & Payouts -->
-            <li class="dc-menu-item">
-                <a href="{{ route('seller.earnings.index') }}" class="dc-menu-link {{ request()->routeIs('seller.earnings.*') ? 'active' : '' }}">
-                    <i class="fa-solid fa-wallet menu-icon"></i>
-                    <span>Earnings &amp; Payouts</span>
-                </a>
-            </li>
+            @if($sidebarVis['earnings'] ?? true)
+                <li class="dc-menu-item">
+                    <a href="{{ route('seller.earnings.index') }}" class="dc-menu-link {{ request()->routeIs('seller.earnings.*') ? 'active' : '' }}">
+                        <i class="fa-solid fa-wallet menu-icon"></i>
+                        <span>Earnings &amp; Payouts</span>
+                    </a>
+                </li>
+            @endif
 
             <!-- 9. Messages (Page 41 Chat & Communications) -->
-            <li class="dc-menu-item">
-                <a href="{{ route('seller.messages.index') }}" class="dc-menu-link {{ request()->routeIs('seller.messages.*') ? 'active' : '' }} d-flex justify-content-between align-items-center">
-                    <div class="d-flex align-items-center">
-                        <i class="fa-solid fa-comments menu-icon"></i>
-                        <span>Messages</span>
-                    </div>
-                    @if($sellerUnreadMsgCount > 0)
-                        <span class="badge rounded-pill fw-bold" style="background: {{ request()->routeIs('seller.messages.*') ? 'rgba(255,255,255,0.25)' : '#0066ff' }}; color: #ffffff; font-size: 0.65rem; padding: 0.2rem 0.5rem;">{{ $sellerUnreadMsgCount }}</span>
-                    @endif
-                </a>
-            </li>
+            @if($sidebarVis['messages'] ?? true)
+                <li class="dc-menu-item">
+                    <a href="{{ route('seller.messages.index') }}" class="dc-menu-link {{ request()->routeIs('seller.messages.*') ? 'active' : '' }} d-flex justify-content-between align-items-center">
+                        <div class="d-flex align-items-center">
+                            <i class="fa-solid fa-comments menu-icon"></i>
+                            <span>Messages</span>
+                        </div>
+                        @if($sellerUnreadMsgCount > 0)
+                            <span class="badge rounded-pill fw-bold" style="background: {{ request()->routeIs('seller.messages.*') ? 'rgba(255,255,255,0.25)' : '#0066ff' }}; color: #ffffff; font-size: 0.65rem; padding: 0.2rem 0.5rem;">{{ $sellerUnreadMsgCount }}</span>
+                        @endif
+                    </a>
+                </li>
+            @endif
 
             <!-- 10. Customer / Students -->
-            <li class="dc-menu-item">
-                <a href="{{ route('seller.customers.index') }}" class="dc-menu-link {{ request()->routeIs('seller.customers.*') ? 'active' : '' }}">
-                    <i class="fa-solid fa-users menu-icon"></i>
-                    <span>Customer / Students</span>
-                </a>
-            </li>
+            @if($sidebarVis['customers'] ?? true)
+                <li class="dc-menu-item">
+                    <a href="{{ route('seller.customers.index') }}" class="dc-menu-link {{ request()->routeIs('seller.customers.*') ? 'active' : '' }}">
+                        <i class="fa-solid fa-users menu-icon"></i>
+                        <span>Customer / Students</span>
+                    </a>
+                </li>
+            @endif
 
             <!-- 10. Reviews & Ratings -->
-            <li class="dc-menu-item">
-                <a href="{{ route('seller.reviews.index') }}" class="dc-menu-link {{ request()->routeIs('seller.reviews.*') ? 'active' : '' }}">
-                    <i class="fa-solid fa-star menu-icon"></i>
-                    <span>Reviews &amp; Ratings</span>
-                </a>
-            </li>
+            @if($sidebarVis['reviews'] ?? true)
+                <li class="dc-menu-item">
+                    <a href="{{ route('seller.reviews.index') }}" class="dc-menu-link {{ request()->routeIs('seller.reviews.*') ? 'active' : '' }}">
+                        <i class="fa-solid fa-star menu-icon"></i>
+                        <span>Reviews &amp; Ratings</span>
+                    </a>
+                </li>
+            @endif
 
             <!-- 11. Promotions (Expandable matching screenshot) -->
-            <li class="dc-menu-item">
+            @if($sidebarVis['promotions'] ?? true)
+                <li class="dc-menu-item">
                 <a href="{{ route('seller.promotions.index') }}" class="dc-menu-link {{ request()->routeIs('seller.promotions.*') ? 'active' : '' }} d-flex justify-content-between align-items-center">
                     <div class="d-flex align-items-center">
                         <i class="fa-solid fa-bullhorn menu-icon"></i>
@@ -656,14 +688,17 @@
                     </ul>
                 @endif
             </li>
+            @endif
 
             <!-- 12. Analytics -->
-            <li class="dc-menu-item">
-                <a href="{{ route('seller.analytics.index') }}" class="dc-menu-link {{ request()->routeIs('seller.analytics.*') ? 'active' : '' }}">
-                    <i class="fa-solid fa-chart-line menu-icon"></i>
-                    <span>Analytics</span>
-                </a>
-            </li>
+            @if($sidebarVis['analytics'] ?? true)
+                <li class="dc-menu-item">
+                    <a href="{{ route('seller.analytics.index') }}" class="dc-menu-link {{ request()->routeIs('seller.analytics.*') ? 'active' : '' }}">
+                        <i class="fa-solid fa-chart-line menu-icon"></i>
+                        <span>Analytics</span>
+                    </a>
+                </li>
+            @endif
 
             <!-- 13. Store Settings -->
             <li class="dc-menu-item">

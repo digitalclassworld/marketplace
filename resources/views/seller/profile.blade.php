@@ -271,6 +271,39 @@
                         </div>
                     </div>
 
+                    @php
+                        $sidebarTabsList = \App\Models\Seller::SIDEBAR_TABS;
+                        $currentSidebarVis = $seller ? $seller->getSidebarVisibility() : array_fill_keys(array_keys($sidebarTabsList), true);
+                    @endphp
+                    <div class="mb-4 pt-3 border-top">
+                        <input type="hidden" name="sidebar_settings_submitted" value="1">
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+                            <div>
+                                <h6 class="fw-bold text-dark mb-0">
+                                    <i class="fa-solid fa-sliders text-primary me-1.5"></i> Sidebar Menu Visibility
+                                </h6>
+                                <small class="text-muted">Turn sidebar tabs On or Off for your Seller Portal. <strong>Dashboard</strong> and <strong>Store Settings</strong> always remain visible.</small>
+                            </div>
+                        </div>
+                        <div class="row g-2 mt-1">
+                            @foreach($sidebarTabsList as $tabKey => $tabLabel)
+                                <div class="col-md-4 col-sm-6">
+                                    <label class="d-flex align-items-center justify-content-between p-2.5 rounded-3 border bg-light-subtle cursor-pointer" style="cursor: pointer;">
+                                        <span class="small fw-semibold text-dark">{{ $tabLabel }}</span>
+                                        <div class="form-check form-switch m-0">
+                                            <input class="form-check-input"
+                                                   type="checkbox"
+                                                   role="switch"
+                                                   name="sidebar_tabs[{{ $tabKey }}]"
+                                                   value="1"
+                                                   {{ ($currentSidebarVis[$tabKey] ?? true) ? 'checked' : '' }}>
+                                        </div>
+                                    </label>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+
                     <div class="d-flex justify-content-end gap-2 pt-3 border-top">
                         <a href="{{ route('seller.dashboard') }}" class="btn btn-outline-secondary px-4">Cancel</a>
                         <button type="submit" class="btn btn-dc-primary px-4">

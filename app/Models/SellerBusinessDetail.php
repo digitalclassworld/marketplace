@@ -26,6 +26,11 @@ class SellerBusinessDetail extends Model
         'country',
         'pincode',
         'logo',
+        'sidebar_settings',
+    ];
+
+    protected $casts = [
+        'sidebar_settings' => 'array',
     ];
 
     /**

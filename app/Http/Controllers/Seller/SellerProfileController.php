@@ -49,6 +49,7 @@ class SellerProfileController extends Controller
         $validated = $request->validated();
 
         // Persist uploaded avatar outside the DB transaction so DDL checks never commit prematurely
+        \App\Models\Seller::ensureSidebarSettingsColumnExist();
         $newAvatar = null;
         if ($request->hasFile('avatar') && $request->file('avatar')->isValid()) {
             $file = $request->file('avatar');
@@ -115,6 +116,14 @@ class SellerProfileController extends Controller
             ];
             if (array_key_exists('business_category', $validated)) {
                 $bizPayload['business_category'] = trim((string) ($validated['business_category'] ?? '')) ?: null;
+            }
+            if ($request->boolean('sidebar_settings_submitted')) {
+                $submittedTabs = $request->input('sidebar_tabs', []);
+                $sidebarVis = [];
+                foreach (array_keys(\App\Models\Seller::SIDEBAR_TABS) as $tabKey) {
+                    $sidebarVis[$tabKey] = !empty($submittedTabs[$tabKey]);
+                }
+                $bizPayload['sidebar_settings'] = $sidebarVis;
             }
 
             // Update or create SellerBusinessDetail across this seller and any linked/duplicate seller rows
