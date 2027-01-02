@@ -140,31 +140,9 @@
         </div>
     </div>
 
-    <!-- Quick Filter Pills + Search Bar -->
+    <!-- Search Bar & Status Filter -->
     <div class="card border-0 shadow-sm rounded-4 mb-4">
         <div class="card-body p-3">
-            <div class="d-flex flex-wrap gap-2 mb-3 pb-2 border-bottom">
-                <a href="{{ route('seller.courses.index', array_filter(['search' => $search ?? null, 'status' => 'all'])) }}"
-                   class="btn btn-sm rounded-pill {{ $activeFilter === 'all' ? 'btn-primary fw-semibold' : 'btn-light border text-secondary' }}">
-                    Total (<span class="js-tab-total">{{ $stats['total'] }}</span>)
-                </a>
-                <a href="{{ route('seller.courses.index', array_filter(['search' => $search ?? null, 'status' => 'live'])) }}"
-                   class="btn btn-sm rounded-pill {{ $activeFilter === 'live' ? 'btn-success fw-semibold' : 'btn-light border text-secondary' }}">
-                    Live (<span class="js-tab-live">{{ $stats['live'] }}</span>)
-                </a>
-                <a href="{{ route('seller.courses.index', array_filter(['search' => $search ?? null, 'status' => 'approved'])) }}"
-                   class="btn btn-sm rounded-pill {{ $activeFilter === 'approved' ? 'btn-info text-white fw-semibold' : 'btn-light border text-secondary' }}">
-                    Approved (<span class="js-tab-approved">{{ $stats['approved'] }}</span>)
-                </a>
-                <a href="{{ route('seller.courses.index', array_filter(['search' => $search ?? null, 'status' => 'pending'])) }}"
-                   class="btn btn-sm rounded-pill {{ $activeFilter === 'pending' ? 'btn-warning fw-semibold' : 'btn-light border text-secondary' }}">
-                    Pending Approval (<span class="js-tab-pending">{{ $stats['pending'] }}</span>)
-                </a>
-                <a href="{{ route('seller.courses.index', array_filter(['search' => $search ?? null, 'status' => 'rejected'])) }}"
-                   class="btn btn-sm rounded-pill {{ $activeFilter === 'rejected' ? 'btn-danger fw-semibold' : 'btn-light border text-secondary' }}">
-                    Rejected (<span class="js-tab-rejected">{{ $stats['rejected'] }}</span>)
-                </a>
-            </div>
             <form method="GET" action="{{ route('seller.courses.index') }}" class="row g-2 align-items-center justify-content-between">
                 <div class="col-md-5">
                     <div class="input-group">

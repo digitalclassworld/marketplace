@@ -80,8 +80,21 @@ class CustomerDashboardController extends Controller
                     ->toArray();
 
                 $completedCount = count($completedLessonIds);
-                $progressPercent = $totalLessons > 0 ? (int)round(($completedCount / $totalLessons) * 100) : $enrollment->progress_percent;
-                if ($progressPercent > 100) $progressPercent = 100;
+                $progressPercent = $totalLessons > 0
+                    ? (int) round(($completedCount / $totalLessons) * 100)
+                    : (int) ($enrollment->progress_percent ?? 0);
+                $isMarkedCompleted = !empty($enrollment->completed_at)
+                    || strtolower((string) ($enrollment->status ?? '')) === 'completed'
+                    || (int) ($enrollment->progress_percent ?? 0) >= 100;
+                if ($isMarkedCompleted && $progressPercent < 100) {
+                    $progressPercent = 100;
+                }
+                if ($progressPercent > 100) {
+                    $progressPercent = 100;
+                }
+                if ($isMarkedCompleted && $totalLessons > 0 && $completedCount < $totalLessons) {
+                    $completedCount = $totalLessons;
+                }
 
                 $nextUpLesson = null;
                 if ($enrollment->last_watched_lesson_id) {

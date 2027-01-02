@@ -81,11 +81,24 @@ class CustomerCourseController extends Controller
                 ->toArray();
 
             $completedLessonsCount = count($completedLessonIds);
-            $totalLecturesFinishedAll += $completedLessonsCount;
 
-            // Progress percentage
-            $progressPercent = $totalLessons > 0 ? (int) round(($completedLessonsCount / $totalLessons) * 100) : $enrollment->progress_percent;
-            if ($progressPercent > 100) $progressPercent = 100;
+            // Progress percentage (respect enrollment completion status/timestamp just like SellerCustomerController)
+            $progressPercent = $totalLessons > 0
+                ? (int) round(($completedLessonsCount / $totalLessons) * 100)
+                : (int) ($enrollment->progress_percent ?? 0);
+            $isMarkedCompleted = !empty($enrollment->completed_at)
+                || strtolower((string) ($enrollment->status ?? '')) === 'completed'
+                || (int) ($enrollment->progress_percent ?? 0) >= 100;
+            if ($isMarkedCompleted && $progressPercent < 100) {
+                $progressPercent = 100;
+            }
+            if ($progressPercent > 100) {
+                $progressPercent = 100;
+            }
+            if ($isMarkedCompleted && $totalLessons > 0 && $completedLessonsCount < $totalLessons) {
+                $completedLessonsCount = $totalLessons;
+            }
+            $totalLecturesFinishedAll += $completedLessonsCount;
 
             // Resolve last watched or next up lesson
             $nextUpLesson = null;
