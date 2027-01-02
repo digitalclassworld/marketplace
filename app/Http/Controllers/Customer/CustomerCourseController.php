@@ -505,9 +505,16 @@ class CustomerCourseController extends Controller
         if ($enrollment) {
             $enrollment->progress_percent = $progressPercent;
             $enrollment->last_watched_lesson_id = $lessonId;
-            if ($progressPercent >= 100 && !$enrollment->completed_at) {
-                $enrollment->completed_at = now();
+            if ($progressPercent >= 100) {
+                if (!$enrollment->completed_at) {
+                    $enrollment->completed_at = now();
+                }
                 $enrollment->status = 'completed';
+            } else {
+                $enrollment->completed_at = null;
+                if ($enrollment->status === 'completed') {
+                    $enrollment->status = 'active';
+                }
             }
             $enrollment->save();
         }

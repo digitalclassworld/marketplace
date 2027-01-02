@@ -354,7 +354,7 @@
                             <div class="flex-grow-1" style="max-width: 380px;">
                                 <div class="d-flex justify-content-between small fw-semibold text-muted mb-1">
                                     <span>Course Progress</span>
-                                    <span class="text-primary">{{ $heroCourse->progress_percent }}% ({{ $heroCourse->completed_lessons }}/{{ $heroCourse->total_lessons }} Lectures)</span>
+                                    <span class="text-primary">{{ $heroCourse->progress_percent }}% @if($heroCourse->total_lessons > 0)({{ $heroCourse->completed_lessons }}/{{ $heroCourse->total_lessons }} Lectures)@elseif($heroCourse->completed_lessons > 0)({{ $heroCourse->completed_lessons }} Lectures)@endif</span>
                                 </div>
                                 <div class="progress" style="height: 7px; border-radius: 999px; background-color: #e2e8f0;">
                                     <div class="progress-bar progress-bar-learning" role="progressbar" style="width: {{ $heroCourse->progress_percent }}%;"></div>
