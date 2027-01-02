@@ -468,10 +468,10 @@
             </div>
         </div>
 
-        <!-- ================= ROW 1: 4 STAT METRIC CARDS ================= -->
-        <div class="row g-3 mb-4">
+        <!-- ================= ROW 1: 5 STAT METRIC CARDS ================= -->
+        <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-5 g-3 mb-4">
             <!-- 1. Total Orders -->
-            <div class="col-xl-3 col-sm-6">
+            <div class="col">
                 <a href="{{ route('seller.orders.index') }}" class="dc-metric-card h-100 d-block text-decoration-none">
                     <div class="d-flex align-items-center gap-3 mb-2">
                         <div class="dc-metric-icon" style="background: #e0f2fe; color: #0284c7;">
@@ -494,7 +494,7 @@
             </div>
 
             <!-- 2. Total Earnings -->
-            <div class="col-xl-3 col-sm-6">
+            <div class="col">
                 <a href="{{ route('seller.earnings.index') }}" class="dc-metric-card h-100 d-block text-decoration-none">
                     <div class="d-flex align-items-center gap-3 mb-2">
                         <div class="dc-metric-icon" style="background: #dcfce7; color: #16a34a;">
@@ -517,7 +517,7 @@
             </div>
 
             <!-- 3. Total Views -->
-            <div class="col-xl-3 col-sm-6">
+            <div class="col">
                 <a href="{{ route('seller.analytics.index') }}" class="dc-metric-card h-100 d-block text-decoration-none">
                     <div class="d-flex align-items-center gap-3 mb-2">
                         <div class="dc-metric-icon" style="background: #f3e8ff; color: #9333ea;">
@@ -540,7 +540,7 @@
             </div>
 
             <!-- 4. Total Customers -->
-            <div class="col-xl-3 col-sm-6">
+            <div class="col">
                 <a href="{{ route('seller.customers.index') }}" class="dc-metric-card h-100 d-block text-decoration-none">
                     <div class="d-flex align-items-center gap-3 mb-2">
                         <div class="dc-metric-icon" style="background: #ffedd5; color: #ea580c;">
@@ -559,6 +559,29 @@
                         </span>
                     </div>
                     <span class="text-muted small" style="font-size: 0.75rem;">{{ $stats['customers_sub'] ?? '+34 this month' }}</span>
+                </a>
+            </div>
+
+            <!-- 5. Total Courses -->
+            <div class="col">
+                <a href="{{ route('seller.courses.index') }}" class="dc-metric-card h-100 d-block text-decoration-none">
+                    <div class="d-flex align-items-center gap-3 mb-2">
+                        <div class="dc-metric-icon" style="background: #fee2e2; color: #dc2626;">
+                            <i class="fa-solid fa-video"></i>
+                        </div>
+                        <div>
+                            <span class="text-muted fw-semibold small" style="font-size: 0.8rem;">Total Courses</span>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-baseline gap-2 mb-1">
+                        <h3 class="display-heading text-dark mb-0 font-mono-code" style="font-size: 1.75rem;">
+                            {{ $stats['courses_count'] ?? 0 }}
+                        </h3>
+                        <span class="badge rounded-pill fw-bold bg-primary-subtle text-primary" style="font-size: 0.725rem;">
+                            {{ $stats['courses_approved'] ?? 0 }} Approved
+                        </span>
+                    </div>
+                    <span class="text-muted small" style="font-size: 0.75rem;">{{ $stats['courses_approved'] ?? 0 }} Approved &bull; {{ $stats['courses_pending'] ?? 0 }} Pending</span>
                 </a>
             </div>
         </div>

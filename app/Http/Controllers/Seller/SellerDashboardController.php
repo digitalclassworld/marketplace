@@ -150,6 +150,7 @@ class SellerDashboardController extends Controller
         $thisMonthCustomers = $thisMonthCustomerKeys->unique()->count();
 
         $coursesCount = $unifiedCourses->count();
+        $coursesApprovedCount = $unifiedCourses->filter(fn ($c) => in_array(strtolower((string) ($c->status ?? '')), ['approved', 'active', 'published']))->count();
         $coursesPendingCount = $unifiedCourses->where('status', 'pending')->count();
         $servicesCount = $services->count();
         $servicesPendingCount = $services->where('status', 'pending')->count();
@@ -245,6 +246,7 @@ class SellerDashboardController extends Controller
             'customers_growth'  => $totalCustomers > 0 ? '+0%' : '0%',
             'customers_sub'     => $thisMonthCustomers . ' this month',
             'courses_count'     => $coursesCount,
+            'courses_approved'  => $coursesApprovedCount,
             'courses_pending'   => $coursesPendingCount,
             'services_count'    => $servicesCount,
             'services_pending'  => $servicesPendingCount,
