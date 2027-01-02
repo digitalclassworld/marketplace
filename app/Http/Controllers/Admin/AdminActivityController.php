@@ -25,7 +25,7 @@ class AdminActivityController extends Controller
 
         // 1. Recent Orders
         if (in_array($type, ['all', 'orders'])) {
-            $orders = Order::with('user')->latest()->take(25)->get();
+            $orders = Order::latest()->take(25)->get();
             foreach ($orders as $order) {
                 $activities->push([
                     'id' => 'ORD-' . $order->id,
@@ -33,8 +33,8 @@ class AdminActivityController extends Controller
                     'icon' => 'bi-bag-check-fill',
                     'color' => 'success',
                     'action' => 'Order Placed',
-                    'description' => "Order #{$order->order_number} for ₹" . number_format($order->total_amount, 2) . " placed with status [{$order->status}]",
-                    'actor' => $order->user->name ?? 'Guest User',
+                    'description' => "Order #{$order->order_number} for ₹" . number_format((float) ($order->amount ?? $order->total_amount ?? 0), 2) . " placed with status [{$order->status}]",
+                    'actor' => $order->customer_name ?? 'Guest User',
                     'actor_role' => 'Customer',
                     'ip_address' => '127.0.0.1',
                     'created_at' => $order->created_at ?? Carbon::now(),
@@ -72,8 +72,8 @@ class AdminActivityController extends Controller
                     'icon' => 'bi-star-fill',
                     'color' => 'warning',
                     'action' => 'Review Submitted',
-                    'description' => "Submitted {$review->rating}-star review: \"" . \Illuminate\Support\Str::limit($review->comment, 40) . "\"",
-                    'actor' => $review->user->name ?? 'Student',
+                    'description' => "Submitted {$review->rating}-star review: \"" . \Illuminate\Support\Str::limit($review->review_text ?? $review->comment ?? '', 40) . "\"",
+                    'actor' => $review->user->name ?? $review->user_name ?? 'Student',
                     'actor_role' => 'Customer',
                     'ip_address' => '127.0.0.1',
                     'created_at' => $review->created_at ?? Carbon::now(),

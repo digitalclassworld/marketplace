@@ -727,6 +727,48 @@ class HomeController extends Controller
                 }
             }
 
+            // 6. Fallback: Match an approved/previewable Seller store even if no BusinessListing row exists yet
+            if (!$business && !empty($targetSlug) && Schema::hasTable('sellers')) {
+                $cleanName = str_replace('-', ' ', preg_replace('/-\d+$/', '', $targetSlug));
+                $matchedSeller = \App\Models\Seller::with(['user', 'businessDetail'])
+                    ->where(function ($q) use ($targetSlug, $cleanName) {
+                        if (is_numeric($targetSlug)) {
+                            $q->where('id', (int) $targetSlug);
+                        }
+                        $q->orWhere('seller_code', $targetSlug)
+                          ->orWhereHas('businessDetail', function ($bd) use ($cleanName) {
+                              $bd->where('business_name', 'like', "%{$cleanName}%");
+                          })
+                          ->orWhereHas('user', function ($u) use ($cleanName) {
+                              $u->where('name', 'like', "%{$cleanName}%");
+                          });
+                    })
+                    ->first();
+
+                if ($matchedSeller) {
+                    $business = BusinessListing::where('seller_id', $matchedSeller->id)->first();
+                    if (!$business) {
+                        $bd = $matchedSeller->businessDetail;
+                        $u = $matchedSeller->user;
+                        $business = new BusinessListing([
+                            'seller_id'     => $matchedSeller->id,
+                            'business_name' => $bd?->business_name ?: ($u?->name ?: 'Seller Store'),
+                            'slug'          => $targetSlug,
+                            'category'      => $bd?->business_category ?: 'Coaching',
+                            'city'          => $bd?->city ?: 'Ahmedabad',
+                            'state'         => $bd?->state ?: 'Gujarat',
+                            'phone'         => $bd?->business_phone ?: $u?->phone,
+                            'email'         => $bd?->business_email ?: $u?->email,
+                            'description'   => $bd?->about ?: ($matchedSeller->bio ?? ''),
+                            'logo'          => $bd?->logo ?: $u?->avatar,
+                            'status'        => $matchedSeller->seller_status === \App\Models\Seller::STATUS_ACTIVE ? 'approved' : 'pending',
+                            'is_verified'   => strcasecmp((string) ($matchedSeller->verification_status ?? ''), \App\Models\Seller::VERIFICATION_VERIFIED) === 0,
+                        ]);
+                        $business->setRelation('seller', $matchedSeller);
+                    }
+                }
+            }
+
             if (!$business) {
                 // If this slug was accidentally a course request, redirect cleanly to the authentic course URL
                 if (Schema::hasTable('dc_elearn_course') && !empty($targetSlug)) {
@@ -754,7 +796,7 @@ class HomeController extends Controller
 
             // Canonical 301 redirect: If user visits an old URL (e.g. with -11696 or non-canonical category like educational-institute),
             // seamlessly redirect to the exact target format: /business-listing/coaching/prarthna-paramedical-institute
-            if ($business && $request->isMethod('get') && !$request->ajax()) {
+            if ($business && $business->exists && $request->isMethod('get') && !$request->ajax()) {
                 $canonicalCategory = $business->category_slug;
                 $canonicalSlug = $business->clean_slug;
                 $expectedPath = 'business-listing/' . $canonicalCategory . '/' . $canonicalSlug;
@@ -764,7 +806,14 @@ class HomeController extends Controller
                 }
             }
         } catch (\Throwable $e) {
+            if ($e instanceof \Symfony\Component\HttpKernel\Exception\HttpExceptionInterface) {
+                throw $e;
+            }
             \Illuminate\Support\Facades\Log::warning('Database connection failed on businessProfile: ' . $e->getMessage());
+        }
+
+        if (!$business) {
+            abort(404, 'Business listing not found.');
         }
 
         // Domain Detection: Determine institute industry/niche

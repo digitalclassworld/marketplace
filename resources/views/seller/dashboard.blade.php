@@ -442,11 +442,28 @@
             </div>
             <div class="d-flex align-items-center gap-2">
                 <div class="dropdown">
-                    <button class="btn btn-white bg-white border shadow-sm px-3 py-2 rounded-3 text-secondary small fw-semibold d-flex align-items-center gap-2" style="font-size: 0.825rem;">
+                    <button type="button" class="btn btn-white bg-white border shadow-sm px-3 py-2 rounded-3 text-secondary small fw-semibold d-flex align-items-center gap-2 dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" style="font-size: 0.825rem;">
                         <i class="fa-regular fa-calendar text-muted"></i>
-                        <span>Oct 1, 2026 - Oct 31, 2026</span>
-                        <i class="fa-solid fa-chevron-down text-muted ms-1" style="font-size: 0.65rem;"></i>
+                        <span>{{ $dateRangeLabel ?? 'All Time' }}</span>
                     </button>
+                    <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 rounded-3 p-2" style="min-width: 260px;">
+                        <li><a class="dropdown-item rounded-2 small {{ ($dateRange ?? 'all') === 'all' ? 'active' : '' }}" href="{{ route('seller.dashboard', ['range' => 'all']) }}">All Time</a></li>
+                        <li><a class="dropdown-item rounded-2 small {{ ($dateRange ?? '') === 'today' ? 'active' : '' }}" href="{{ route('seller.dashboard', ['range' => 'today']) }}">Today</a></li>
+                        <li><a class="dropdown-item rounded-2 small {{ ($dateRange ?? '') === 'last_7_days' ? 'active' : '' }}" href="{{ route('seller.dashboard', ['range' => 'last_7_days']) }}">Last 7 Days</a></li>
+                        <li><a class="dropdown-item rounded-2 small {{ ($dateRange ?? '') === 'last_30_days' ? 'active' : '' }}" href="{{ route('seller.dashboard', ['range' => 'last_30_days']) }}">Last 30 Days</a></li>
+                        <li><a class="dropdown-item rounded-2 small {{ ($dateRange ?? '') === 'this_month' ? 'active' : '' }}" href="{{ route('seller.dashboard', ['range' => 'this_month']) }}">This Month</a></li>
+                        <li><a class="dropdown-item rounded-2 small {{ ($dateRange ?? '') === 'last_month' ? 'active' : '' }}" href="{{ route('seller.dashboard', ['range' => 'last_month']) }}">Last Month</a></li>
+                        <li><hr class="dropdown-divider my-2"></li>
+                        <li class="px-2 py-1" onclick="event.stopPropagation();">
+                            <form method="GET" action="{{ route('seller.dashboard') }}" class="d-flex flex-column gap-2">
+                                <input type="hidden" name="range" value="custom">
+                                <div class="small fw-semibold text-muted">Custom Range</div>
+                                <input type="date" name="start_date" class="form-control form-control-sm" value="{{ $startDate ?? '' }}" required>
+                                <input type="date" name="end_date" class="form-control form-control-sm" value="{{ $endDate ?? '' }}" required>
+                                <button type="submit" class="btn btn-primary btn-sm fw-semibold">Apply</button>
+                            </form>
+                        </li>
+                    </ul>
                 </div>
             </div>
         </div>
@@ -455,7 +472,7 @@
         <div class="row g-3 mb-4">
             <!-- 1. Total Orders -->
             <div class="col-xl-3 col-sm-6">
-                <div class="dc-metric-card h-100">
+                <a href="{{ route('seller.orders.index') }}" class="dc-metric-card h-100 d-block text-decoration-none">
                     <div class="d-flex align-items-center gap-3 mb-2">
                         <div class="dc-metric-icon" style="background: #e0f2fe; color: #0284c7;">
                             <i class="fa-solid fa-cart-shopping"></i>
@@ -473,12 +490,12 @@
                         </span>
                     </div>
                     <span class="text-muted small" style="font-size: 0.75rem;">{{ $stats['orders_sub'] ?? '18 this month' }}</span>
-                </div>
+                </a>
             </div>
 
             <!-- 2. Total Earnings -->
             <div class="col-xl-3 col-sm-6">
-                <div class="dc-metric-card h-100">
+                <a href="{{ route('seller.earnings.index') }}" class="dc-metric-card h-100 d-block text-decoration-none">
                     <div class="d-flex align-items-center gap-3 mb-2">
                         <div class="dc-metric-icon" style="background: #dcfce7; color: #16a34a;">
                             <i class="fa-solid fa-indian-rupee-sign"></i>
@@ -496,12 +513,12 @@
                         </span>
                     </div>
                     <span class="text-muted small" style="font-size: 0.75rem;">{{ $stats['earnings_sub'] ?? '+₹24,560 this month' }}</span>
-                </div>
+                </a>
             </div>
 
             <!-- 3. Total Views -->
             <div class="col-xl-3 col-sm-6">
-                <div class="dc-metric-card h-100">
+                <a href="{{ route('seller.analytics.index') }}" class="dc-metric-card h-100 d-block text-decoration-none">
                     <div class="d-flex align-items-center gap-3 mb-2">
                         <div class="dc-metric-icon" style="background: #f3e8ff; color: #9333ea;">
                             <i class="fa-solid fa-eye"></i>
@@ -519,12 +536,12 @@
                         </span>
                     </div>
                     <span class="text-muted small" style="font-size: 0.75rem;">{{ $stats['views_sub'] ?? '+4,820 this month' }}</span>
-                </div>
+                </a>
             </div>
 
             <!-- 4. Total Customers -->
             <div class="col-xl-3 col-sm-6">
-                <div class="dc-metric-card h-100">
+                <a href="{{ route('seller.customers.index') }}" class="dc-metric-card h-100 d-block text-decoration-none">
                     <div class="d-flex align-items-center gap-3 mb-2">
                         <div class="dc-metric-icon" style="background: #ffedd5; color: #ea580c;">
                             <i class="fa-solid fa-users"></i>
@@ -542,7 +559,7 @@
                         </span>
                     </div>
                     <span class="text-muted small" style="font-size: 0.75rem;">{{ $stats['customers_sub'] ?? '+34 this month' }}</span>
-                </div>
+                </a>
             </div>
         </div>
 
@@ -754,9 +771,15 @@
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <h5 class="display-heading fw-bold text-dark mb-0" style="font-size: 1.1rem;">Sales Overview</h5>
                         <div class="dropdown">
-                            <button class="btn btn-light btn-sm border text-secondary px-2 py-1 rounded-2 fw-medium" style="font-size: 0.75rem;">
-                                Last 30 Days <i class="fa-solid fa-chevron-down ms-1" style="font-size: 0.65rem;"></i>
+                            <button type="button" class="btn btn-light btn-sm border text-secondary px-2 py-1 rounded-2 fw-medium dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" style="font-size: 0.75rem;">
+                                {{ $dateRangeLabel ?? 'Last 7 Days' }}
                             </button>
+                            <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 rounded-3 p-1">
+                                <li><a class="dropdown-item rounded-2 small" href="{{ route('seller.dashboard', ['range' => 'last_7_days']) }}">Last 7 Days</a></li>
+                                <li><a class="dropdown-item rounded-2 small" href="{{ route('seller.dashboard', ['range' => 'last_30_days']) }}">Last 30 Days</a></li>
+                                <li><a class="dropdown-item rounded-2 small" href="{{ route('seller.dashboard', ['range' => 'this_month']) }}">This Month</a></li>
+                                <li><a class="dropdown-item rounded-2 small" href="{{ route('seller.dashboard', ['range' => 'all']) }}">All Time</a></li>
+                            </ul>
                         </div>
                     </div>
 

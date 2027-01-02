@@ -8,6 +8,8 @@ use App\Models\Promotion;
 use App\Models\Seller;
 use App\Models\Service;
 use App\Services\SellerLegacyDataService;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
@@ -17,7 +19,7 @@ class SellerDashboardController extends Controller
     /**
      * Display the initial seller dashboard.
      */
-    public function index(): View
+    public function index(Request $request): View
     {
         /** @var \App\Models\User $user */
         $user = Auth::user();
@@ -30,6 +32,77 @@ class SellerDashboardController extends Controller
         $unifiedEnrollments = $seller ? SellerLegacyDataService::getSellerEnrollments($seller) : collect();
         $unifiedReviews = $seller ? SellerLegacyDataService::getUnifiedReviews($seller) : collect();
 
+        // Date Range Filter
+        $range = (string) $request->query('range', 'all');
+        $startDate = null;
+        $endDate = null;
+        $dateRangeLabel = 'All Time';
+
+        switch ($range) {
+            case 'today':
+                $startDate = now()->startOfDay();
+                $endDate = now()->endOfDay();
+                $dateRangeLabel = $startDate->format('M j, Y');
+                break;
+            case 'last_7_days':
+                $startDate = now()->subDays(6)->startOfDay();
+                $endDate = now()->endOfDay();
+                $dateRangeLabel = $startDate->format('M j, Y') . ' - ' . $endDate->format('M j, Y');
+                break;
+            case 'last_30_days':
+                $startDate = now()->subDays(29)->startOfDay();
+                $endDate = now()->endOfDay();
+                $dateRangeLabel = $startDate->format('M j, Y') . ' - ' . $endDate->format('M j, Y');
+                break;
+            case 'this_month':
+                $startDate = now()->startOfMonth();
+                $endDate = now()->endOfMonth();
+                $dateRangeLabel = $startDate->format('M j, Y') . ' - ' . $endDate->format('M j, Y');
+                break;
+            case 'last_month':
+                $startDate = now()->subMonthNoOverflow()->startOfMonth();
+                $endDate = now()->subMonthNoOverflow()->endOfMonth();
+                $dateRangeLabel = $startDate->format('M j, Y') . ' - ' . $endDate->format('M j, Y');
+                break;
+            case 'custom':
+                try {
+                    $rawStart = $request->query('start_date');
+                    $rawEnd = $request->query('end_date');
+                    if ($rawStart && $rawEnd) {
+                        $startDate = Carbon::parse($rawStart)->startOfDay();
+                        $endDate = Carbon::parse($rawEnd)->endOfDay();
+                        if ($startDate->gt($endDate)) {
+                            [$startDate, $endDate] = [$endDate->copy()->startOfDay(), $startDate->copy()->endOfDay()];
+                        }
+                        $dateRangeLabel = $startDate->format('M j, Y') . ' - ' . $endDate->format('M j, Y');
+                    } else {
+                        $range = 'all';
+                    }
+                } catch (\Throwable $e) {
+                    $range = 'all';
+                    $startDate = null;
+                    $endDate = null;
+                }
+                break;
+            default:
+                $range = 'all';
+                break;
+        }
+
+        $filteredOrders = ($startDate && $endDate)
+            ? $unifiedOrders->filter(function ($o) use ($startDate, $endDate) {
+                $dt = $o->placed_at ?? $o->created_at;
+                return $dt && $dt->betweenIncluded($startDate, $endDate);
+            })->values()
+            : $unifiedOrders;
+
+        $filteredEnrollments = ($startDate && $endDate)
+            ? $unifiedEnrollments->filter(function ($enr) use ($startDate, $endDate) {
+                $dt = $enr->enrolled_at ?? $enr->created_at;
+                return $dt && $dt->betweenIncluded($startDate, $endDate);
+            })->values()
+            : $unifiedEnrollments;
+
         $services = !empty($sellerIds) && Schema::hasTable('services')
             ? Service::whereIn('seller_id', $sellerIds)->get()
             : collect();
@@ -38,8 +111,8 @@ class SellerDashboardController extends Controller
             : collect();
 
         // Real Database Metric Aggregations across modern + legacy seller records
-        $ordersCount = $unifiedOrders->count();
-        $activeOrders = $unifiedOrders->where('status', '!=', 'cancelled');
+        $ordersCount = $filteredOrders->count();
+        $activeOrders = $filteredOrders->where('status', '!=', 'cancelled');
         $totalEarnings = (float) $activeOrders->sum('amount');
 
         $monthStart = now()->startOfMonth();
@@ -49,22 +122,28 @@ class SellerDashboardController extends Controller
 
         $customerKeys = collect();
         $thisMonthCustomerKeys = collect();
-        foreach ($unifiedOrders as $o) {
+        foreach ($filteredOrders as $o) {
             $key = strtolower(trim((string) ($o->customer_email ?: ($o->customer_name ?? ''))));
             if ($key !== '') {
                 $customerKeys->push($key);
-                if (($o->placed_at ?? $o->created_at)?->gte($monthStart)) {
-                    $thisMonthCustomerKeys->push($key);
-                }
+            }
+        }
+        foreach ($filteredEnrollments as $enr) {
+            $key = strtolower(trim((string) ($enr->user?->email ?: ($enr->user?->name ?? ''))));
+            if ($key !== '') {
+                $customerKeys->push($key);
+            }
+        }
+        foreach ($unifiedOrders as $o) {
+            $key = strtolower(trim((string) ($o->customer_email ?: ($o->customer_name ?? ''))));
+            if ($key !== '' && ($o->placed_at ?? $o->created_at)?->gte($monthStart)) {
+                $thisMonthCustomerKeys->push($key);
             }
         }
         foreach ($unifiedEnrollments as $enr) {
             $key = strtolower(trim((string) ($enr->user?->email ?: ($enr->user?->name ?? ''))));
-            if ($key !== '') {
-                $customerKeys->push($key);
-                if (($enr->enrolled_at ?? $enr->created_at)?->gte($monthStart)) {
-                    $thisMonthCustomerKeys->push($key);
-                }
+            if ($key !== '' && ($enr->enrolled_at ?? $enr->created_at)?->gte($monthStart)) {
+                $thisMonthCustomerKeys->push($key);
             }
         }
         $totalCustomers = $customerKeys->unique()->count();
@@ -109,16 +188,24 @@ class SellerDashboardController extends Controller
             ],
         ];
 
-        // 7-day sales timeline for chart
+        // Sales timeline for chart (up to 14 days within selected range, or last 7 days for All Time)
         $chartLabels = [];
         $chartCourses = [];
         $chartServices = [];
         $chartProducts = [];
         $chartListings = [];
 
-        for ($i = 6; $i >= 0; $i--) {
-            $dayStr = now()->subDays($i)->toDateString();
-            $chartLabels[] = now()->subDays($i)->format('M d');
+        $chartEnd = ($endDate && $endDate->lt(now())) ? $endDate->copy()->startOfDay() : now()->startOfDay();
+        $chartDays = 7;
+        if ($startDate && $endDate) {
+            $diffDays = (int) $startDate->copy()->startOfDay()->diffInDays($chartEnd) + 1;
+            $chartDays = max(1, min(14, $diffDays));
+        }
+
+        for ($i = $chartDays - 1; $i >= 0; $i--) {
+            $dayCarbon = $chartEnd->copy()->subDays($i);
+            $dayStr = $dayCarbon->toDateString();
+            $chartLabels[] = $dayCarbon->format('M d');
 
             if ($ordersCount > 0) {
                 $dayOrders = $activeOrders->filter(fn ($o) => ($o->placed_at ?? $o->created_at)?->toDateString() === $dayStr);
@@ -153,7 +240,7 @@ class SellerDashboardController extends Controller
             'earnings_sub'      => '₹' . number_format($thisMonthEarnings) . ' this month',
             'total_views'       => $totalViews,
             'views_growth'      => $totalViews > 0 ? 'Live' : '0%',
-            'views_sub'         => number_format($unifiedEnrollments->count()) . ' enrolled learners',
+            'views_sub'         => number_format($filteredEnrollments->count()) . ' enrolled learners',
             'total_customers'   => $totalCustomers,
             'customers_growth'  => $totalCustomers > 0 ? '+0%' : '0%',
             'customers_sub'     => $thisMonthCustomers . ' this month',
@@ -170,7 +257,7 @@ class SellerDashboardController extends Controller
             'enrollments_count' => $unifiedEnrollments->count(),
         ];
 
-        $recentOrders = $unifiedOrders->take(5)->values();
+        $recentOrders = $filteredOrders->take(5)->values();
         $recentReviews = $unifiedReviews->take(4)->values();
         $recentCourses = $unifiedCourses->take(5)->values();
         $storePublicUrl = $seller ? SellerLegacyDataService::getSellerPublicUrl($seller) : route('home');
@@ -185,6 +272,10 @@ class SellerDashboardController extends Controller
             'recentReviews'  => $recentReviews,
             'recentCourses'  => $recentCourses,
             'storePublicUrl' => $storePublicUrl,
+            'dateRange'      => $range,
+            'dateRangeLabel' => $dateRangeLabel,
+            'startDate'      => $startDate?->toDateString() ?? '',
+            'endDate'        => $endDate?->toDateString() ?? '',
         ]);
     }
 
